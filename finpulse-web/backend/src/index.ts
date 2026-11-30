@@ -2,6 +2,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import http from 'node:http';
 import cors from 'cors';
 import compression from 'compression';
+import helmet from 'helmet';
 import 'dotenv/config';
 import { prisma } from './prisma.js';
 import searchRoutes from './routes/search.js';
@@ -21,6 +22,24 @@ const isProduction = process.env.NODE_ENV === 'production';
 app.set('trust proxy', 1);
 
 app.use(compression());
+
+// SEC-06 FIX: Add helmet for security headers — CSP, HSTS, X-Frame-Options,
+// X-Content-Type-Options, Referrer-Policy, and more. Configured to allow the
+// frontend origin and the external CDN/API domains the app depends on.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"], // Vite injects inline scripts in dev
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      connectSrc: ["'self'", 'https://generativelanguage.googleapis.com', 'https://api.groq.com'],
+      frameAncestors: ["'none'"],
+      objectSrc: ["'none'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false, // Disable for iframe-embedded charts compatibility
+}));
 const allowedOrigins = isProduction ? [] : ['http://localhost:5173', 'http://localhost:3000'];
 if (process.env.FRONTEND_URL) {
   allowedOrigins.push(...process.env.FRONTEND_URL.split(',').map(o => o.trim()).filter(Boolean));

@@ -768,6 +768,7 @@ router.post('/login', authLimiter, async (req: any, res: any) => {
 });
 
 // 6.5 Verify Login OTP
+// SEC-05 FIX: authLimiter prevents brute-force of login OTP.
 router.post('/login-verify-otp', authLimiter, async (req: any, res: any) => {
   try {
     const { email, password, code } = req.body;
@@ -1009,11 +1010,17 @@ router.post('/reset-password', async (req: any, res: any) => {
 });
 
 // 11. Update Profile (during signup setup)
-router.post('/update-profile', async (req: any, res: any) => {
+// SEC-02 FIX: Require a valid JWT. The userId is derived from the verified
+// token — the client-supplied userId in the body is ignored, eliminating the
+// IDOR vulnerability that allowed updating any user's profile.
+router.post('/update-profile', protect, async (req: AuthenticatedRequest, res: any) => {
   try {
-    const { userId, name, bio } = req.body;
-    if (!userId || !name) {
-      return res.status(400).json({ error: 'User ID and Display Name are required' });
+    const userId = req.userId;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    const { name, bio } = req.body;
+    if (!name) {
+      return res.status(400).json({ error: 'Display Name is required' });
     }
 
     const user = await prisma.user.update({
@@ -1047,9 +1054,16 @@ router.post('/update-profile', async (req: any, res: any) => {
 });
 
 // GET /profile-stats/:userId
-router.get('/profile-stats/:userId', async (req: any, res: any) => {
+// SEC-02 FIX: Require a valid JWT and enforce that the token's userId matches
+// the requested :userId param — prevents IDOR exposure of other users' stats.
+router.get('/profile-stats/:userId', protect, async (req: AuthenticatedRequest, res: any) => {
   try {
     const userId = req.params.userId;
+
+    // IDOR guard: a user may only fetch their own stats
+    if (userId !== req.userId) {
+      return res.status(403).json({ error: 'Forbidden: You may not access another user\'s profile stats.' });
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: userId },

@@ -519,31 +519,12 @@ router.get('/portfolio/rolling-cagr', protect, async (req: AuthenticatedRequest,
     }
 
     if (portfolioValues.length === 0) {
-      // Dynamic realistic market variation (moving up and down according to natural market volatility)
-      const marketFluctuations = [-0.038, 0.042, -0.015, 0.051, -0.024, 0.035, -0.041, 0.062, -0.018, 0.045, -0.012, 0.0];
-      
-      for (let i = 11; i >= 0; i--) {
-        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const monthStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        
-        const progress = (12 - i) / 12;
-        const fluct = marketFluctuations[11 - i] || 0;
-        
-        // Invested amount builds gradually
-        const stepInvested = totalInvested * (0.55 + 0.45 * progress);
-        
-        // Current value moves up and down dynamically across months
-        const baseValue = finalValue * (0.60 + 0.40 * progress);
-        const stepValue = i === 0 ? finalValue : baseValue * (1 + fluct);
-        const stepProfit = stepValue - stepInvested;
-
-        portfolioValues.push({
-          month: monthStr,
-          value: Math.round(stepValue * 100) / 100,
-          invested: Math.round(stepInvested * 100) / 100,
-          profit: Math.round(stepProfit * 100) / 100
-        });
-      }
+      // FIN-03 FIX: Previously, a hardcoded synthetic market-fluctuation curve
+      // was served when real historical data was unavailable — this fabricated
+      // data could mislead users about their actual portfolio performance.
+      // The correct behaviour is to return an empty array and let the UI render
+      // an "Insufficient data" state rather than showing fictional numbers.
+      return res.json({ portfolioValues: [], insufficientData: true });
     }
 
     res.json({ portfolioValues });
