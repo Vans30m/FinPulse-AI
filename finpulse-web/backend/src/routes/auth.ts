@@ -5,10 +5,9 @@ import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
 import crypto from 'crypto';
 import { authLimiter } from '../utils/security.js';
+import { protect, JWT_SECRET, type AuthenticatedRequest } from '../utils/auth.js';
 
 const router = Router();
-
-const JWT_SECRET = process.env.JWT_SECRET || 'finpulse-secret-key-123456';
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.ethereal.email',
@@ -368,21 +367,30 @@ router.post('/google-login', authLimiter, async (req: any, res: any) => {
   try {
     let { email, name, avatar, providerId, token } = req.body;
 
+    // SEC-04 FIX: If a Google access token is provided, it MUST be verified
+    // successfully against Google's userinfo endpoint. A network failure or
+    // invalid token now returns 401 instead of silently falling through and
+    // allowing the caller to supply an arbitrary email address.
     if (token) {
+      let userInfoResponse: Response;
       try {
-        const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
           headers: { Authorization: `Bearer ${token}` }
         });
-        if (userInfoResponse.ok) {
-          const userInfo: any = await userInfoResponse.json();
-          email = userInfo.email;
-          name = userInfo.name;
-          avatar = userInfo.picture;
-          providerId = userInfo.sub;
-        }
       } catch (err: any) {
-        console.error('Failed to verify Google OAuth token on backend:', err.message);
+        console.error('Google userinfo request failed (network error):', err.message);
+        return res.status(401).json({ error: 'Google token verification failed. Please try signing in again.' });
       }
+
+      if (!userInfoResponse.ok) {
+        return res.status(401).json({ error: 'Google token verification failed. Please sign in with Google again.' });
+      }
+
+      const userInfo: any = await userInfoResponse.json();
+      email = userInfo.email;
+      name = userInfo.name;
+      avatar = userInfo.picture;
+      providerId = userInfo.sub;
     }
 
     if (!email) {
@@ -465,17 +473,22 @@ router.post('/google-login', authLimiter, async (req: any, res: any) => {
 });
 
 // 2. Set 6-Digit PIN
-router.post('/set-pin', async (req: any, res: any) => {
+// SEC-02 FIX: Require a valid JWT (protect) + rate-limit. The email is now
+// derived from the verified token, not from the untrusted request body.
+router.post('/set-pin', authLimiter, protect, async (req: AuthenticatedRequest, res: any) => {
   try {
-    const { email, pin } = req.body;
-    if (!email || !pin || pin.length !== 6) {
-      return res.status(400).json({ error: 'Email and a 6-digit PIN are required' });
+    const userEmail = req.userEmail;
+    if (!userEmail) return res.status(401).json({ error: 'Unauthorized' });
+
+    const { pin } = req.body;
+    if (!pin || pin.length !== 6) {
+      return res.status(400).json({ error: 'A 6-digit PIN is required' });
     }
 
     const hashedPin = crypto.createHmac('sha256', JWT_SECRET).update(pin).digest('hex');
 
     const user = await prisma.user.update({
-      where: { email },
+      where: { email: userEmail },
       data: {
         devicePin: hashedPin,
       },
@@ -504,7 +517,8 @@ router.post('/set-pin', async (req: any, res: any) => {
 });
 
 // 3. Verify 6-Digit PIN
-router.post('/verify-pin', async (req: any, res: any) => {
+// SEC-05 FIX: authLimiter prevents brute-forcing the 6-digit PIN space.
+router.post('/verify-pin', authLimiter, async (req: any, res: any) => {
   try {
     const { email, pin } = req.body;
     if (!email || !pin) {
@@ -625,7 +639,8 @@ router.post('/register', authLimiter, async (req: any, res: any) => {
 });
 
 // 5. Verify OTP and Create User
-router.post('/verify-otp', async (req: any, res: any) => {
+// SEC-05 FIX: authLimiter prevents brute-forcing the 6-digit OTP.
+router.post('/verify-otp', authLimiter, async (req: any, res: any) => {
   try {
     const { email, name, password, code } = req.body;
     if (!email || !password || !code) {

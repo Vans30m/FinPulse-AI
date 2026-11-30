@@ -1,4 +1,5 @@
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
+import http from 'node:http';
 import cors from 'cors';
 import compression from 'compression';
 import 'dotenv/config';
@@ -13,30 +14,22 @@ import watchlistRoutes from './routes/watchlists.js';
 import portfolioRoutes from './routes/portfolio.js';
 import { globalLimiter, sqlInjectionSanitizer } from './utils/security.js';
 
-// Global error handlers to prevent silent crashes
-process.on('uncaughtException', (err) => {
-  console.error('CRITICAL: Uncaught Exception:', err);
-});
-process.on('unhandledRejection', (reason, promise) => {
-  console.error('CRITICAL: Unhandled Rejection at:', promise, 'reason:', reason);
-});
-
 const app = express();
 const PORT = process.env.PORT || 3000;
+const isProduction = process.env.NODE_ENV === 'production';
 
 app.set('trust proxy', 1);
 
 app.use(compression());
-const allowedOrigins = ['http://localhost:5173', 'http://localhost:3000'];
+const allowedOrigins = isProduction ? [] : ['http://localhost:5173', 'http://localhost:3000'];
 if (process.env.FRONTEND_URL) {
-  allowedOrigins.push(...process.env.FRONTEND_URL.split(',').map(o => o.trim()));
+  allowedOrigins.push(...process.env.FRONTEND_URL.split(',').map(o => o.trim()).filter(Boolean));
 }
 
 app.use(cors({
   origin: (origin, cb) => {
-    // Allow requests with no origin (like mobile apps or curl) or matching allowedOrigins
-    // Also allow any localhost origin (e.g. http://localhost:5174) for local development flexibility
-    if (!origin || allowedOrigins.includes(origin) || /^https?:\/\/localhost:\d+$/.test(origin)) {
+    const isLocalhostDev = !isProduction && origin && /^https?:\/\/localhost:\d+$/.test(origin);
+    if (!origin || allowedOrigins.includes(origin) || isLocalhostDev) {
       return cb(null, true);
     }
     cb(new Error(`Blocked by CORS: ${origin}`));
@@ -68,20 +61,6 @@ app.get('/health', (req: Request, res: Response) => {
   });
 });
 
-// Start server immediately
-app.listen(Number(PORT), '0.0.0.0', () => {
-  console.error(`[Server] running on port ${PORT}`);
-});
-
-// Test database connection in the background
-prisma.$connect()
-  .then(() => {
-    console.log('[Database] Connected successfully');
-  })
-  .catch((err: any) => {
-    console.error('[Database] Connection failed:', err);
-  });
-  
 // Search API
 app.use('/api', searchRoutes);
 
@@ -105,3 +84,67 @@ app.use('/api', watchlistRoutes);
 
 // Portfolio API
 app.use('/api', portfolioRoutes);
+
+// Clean JSON 404 handler
+app.use((req: Request, res: Response) => {
+  res.status(404).json({ error: 'Endpoint not found', path: req.originalUrl });
+});
+
+// Global Express error handler
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('[Server] Unhandled route error:', err.message);
+  res.status(500).json({ error: 'Internal server error' });
+});
+
+let server: http.Server | null = null;
+let isShuttingDown = false;
+
+async function shutdown(signal: string, exitCode = 0) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.error(`[Server] Shutting down (${signal})...`);
+
+  const forceExitTimer = setTimeout(() => {
+    console.error('[Server] Forced exit after shutdown timeout');
+    process.exit(exitCode || 1);
+  }, 10_000);
+  forceExitTimer.unref();
+
+  try {
+    if (server) {
+      await new Promise<void>((resolve) => server!.close(() => resolve()));
+    }
+    await prisma.$disconnect();
+  } catch (err) {
+    console.error('[Server] Error during shutdown:', err);
+  } finally {
+    process.exit(exitCode);
+  }
+}
+
+process.on('SIGINT', () => void shutdown('SIGINT', 0));
+process.on('SIGTERM', () => void shutdown('SIGTERM', 0));
+process.on('uncaughtException', (err) => {
+  console.error('CRITICAL: Uncaught Exception:', err);
+  void shutdown('uncaughtException', 1);
+});
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('CRITICAL: Unhandled Rejection at:', promise, 'reason:', reason);
+  void shutdown('unhandledRejection', 1);
+});
+
+async function startServer() {
+  try {
+    await prisma.$connect();
+    console.log('[Database] Connected successfully');
+
+    server = app.listen(Number(PORT), '0.0.0.0', () => {
+      console.error(`[Server] running on port ${PORT}`);
+    });
+  } catch (err) {
+    console.error('[Database] Connection failed on startup:', err);
+    process.exit(1);
+  }
+}
+
+void startServer();
