@@ -51,7 +51,7 @@ function ProtectedRoute({ isLoggedIn, children }: { isLoggedIn: boolean; childre
 
 export default function App() {
   const location = useLocation();
-  const { theme, setTheme } = useTheme();
+  const { setTheme } = useTheme();
   const isSecondaryPage = location.pathname !== '/pulse' && !location.pathname.startsWith('/screener');
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem('finpulse_token'));
 
@@ -68,7 +68,7 @@ export default function App() {
       profileService.getProfile()
         .then(data => {
           if (data?.preferences?.theme) {
-            setTheme(data.preferences.theme as any);
+            setTheme(data.preferences.theme as Parameters<typeof setTheme>[0]);
           }
         })
         .catch(() => {
@@ -77,17 +77,12 @@ export default function App() {
     }
   }, [setTheme]);
 
-  // Set this to false so it doesn't pop up on load
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-
   // Force PIN verification on reload/load if logged in (only when token seems valid)
-  useEffect(() => {
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(() => {
     const token = localStorage.getItem('finpulse_token');
     const pinVerified = sessionStorage.getItem('finpulse_pin_verified');
-    if (token && pinVerified !== 'true') {
-      setIsLoginModalOpen(true);
-    }
-  }, []);
+    return Boolean(token && pinVerified !== 'true');
+  });
 
   // Listen for force-login events dispatched by any page when their API call returns 401
   useEffect(() => {

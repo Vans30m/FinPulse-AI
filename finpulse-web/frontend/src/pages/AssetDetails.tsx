@@ -616,11 +616,16 @@ function EtfDetails({ symbol, data, meta }: { symbol: string; data: any; meta: a
 
 export default function AssetDetails() {
   const { symbol = "AAPL" } = useParams();
-  const navigate = useNavigate();
 
   if (isIndexSymbol(symbol)) {
     return <IndexDetails symbol={symbol} />;
   }
+
+  return <StandardAssetDetails symbol={symbol} />;
+}
+
+function StandardAssetDetails({ symbol }: { symbol: string }) {
+  const navigate = useNavigate();
 
   const tabContentRef = useRef<HTMLDivElement>(null);
 

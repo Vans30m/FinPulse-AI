@@ -19,7 +19,7 @@ export interface BenchmarkComparisonResponse {
     portfolioReturn: number;
     benchmarkReturn: number;
   };
-  constituents: any[];
+  constituents: Record<string, unknown>[];
 }
 
 // In-memory cache for API requests

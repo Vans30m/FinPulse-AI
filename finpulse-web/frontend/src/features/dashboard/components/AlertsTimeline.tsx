@@ -20,7 +20,7 @@ interface AlertsTimelineProps {
 export default function AlertsTimeline({
   fullPage = false,
 }: AlertsTimelineProps) {
-  const cachedNews = pageCache.get('liveNews');
+  const cachedNews = pageCache.get<LiveNewsItem[]>('liveNews');
   const [liveNews, setLiveNews] = useState<LiveNewsItem[]>(cachedNews || []);
   const [isLoading, setIsLoading] = useState(!cachedNews);
   const [isMobile, setIsMobile] = useState(false);
@@ -76,6 +76,7 @@ export default function AlertsTimeline({
         });
 
         setLiveNews(combinedNews);
+        setNow(Date.now());
         pageCache.set('liveNews', combinedNews);
       } catch (error) {
         console.error("Failed to fetch dual news feeds:", error);
@@ -87,8 +88,9 @@ export default function AlertsTimeline({
     fetchAllNews();
   }, []);
 
+  const [now, setNow] = useState(() => Date.now());
+
   const formatTime = (unixTime: number) => {
-    const now = Date.now();
     const diffMs = now - unixTime * 1000;
     const diffMin = Math.floor(diffMs / 60000);
     const diffHr = Math.floor(diffMs / 3600000);
