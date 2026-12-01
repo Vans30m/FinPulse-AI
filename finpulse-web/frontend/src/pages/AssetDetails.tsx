@@ -344,13 +344,13 @@ function IndexDetails({ symbol }: { symbol: string }) {
           <ArrowLeft className="h-4 w-4 stroke-[3]" />
           <span>Back</span>
         </button>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-end">
           <button
             type="button"
             onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(symbol)},^GSPC`)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-[11px] sm:text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm whitespace-nowrap shrink-0"
           >
-            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <ArrowLeftRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
             <span>Compare Index</span>
           </button>
           <WatchlistToggleButton symbol={symbol} />
@@ -612,13 +612,13 @@ function EtfDetails({ symbol, data, meta }: { symbol: string; data: any; meta: a
           <ArrowLeft className="h-4 w-4 stroke-[3]" />
           <span>Back</span>
         </button>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-end">
           <button
             type="button"
             onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(symbol)}`)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-[11px] sm:text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm whitespace-nowrap shrink-0"
           >
-            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <ArrowLeftRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
             <span>Compare Assets</span>
           </button>
           <WatchlistToggleButton symbol={symbol} />
@@ -1212,13 +1212,13 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
           <ArrowLeft className="h-4 w-4 stroke-[3]" />
           <span>Back</span>
         </button>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-end">
           <button
             type="button"
             onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(symbol)}`)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-[11px] sm:text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm whitespace-nowrap shrink-0"
           >
-            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <ArrowLeftRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
             <span>Compare Assets</span>
           </button>
           <WatchlistToggleButton symbol={symbol} />

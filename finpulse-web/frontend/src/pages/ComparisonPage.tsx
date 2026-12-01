@@ -325,116 +325,124 @@ export default function ComparisonPage() {
   return (
     <div className="p-3 sm:p-4 md:p-6 max-w-7xl mx-auto space-y-5 text-slate-900 dark:text-slate-100 transition-colors">
       {/* Top Control Bar */}
-      <header className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#090d1a] p-3 sm:p-4 shadow-sm dark:shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Back</span>
-          </button>
-
-          {/* Left Asset Search */}
-          <div className="relative flex-1 sm:flex-initial min-w-[130px]">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                applySymbol("left", leftInput);
-              }}
-              className="flex items-center h-9 px-3 rounded-xl border border-sky-500/40 bg-slate-50 dark:bg-[#0c1022] gap-2 focus-within:border-sky-500 transition-colors"
+      <header className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#090d1a] p-3 sm:p-4 shadow-sm dark:shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 w-full sm:w-auto min-w-0">
+          <div className="flex items-center justify-between sm:justify-start gap-2">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 sm:px-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shrink-0"
             >
-              <Search className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-              <input
-                value={leftInput}
-                onChange={(e) => handleSearchChange("left", e.target.value)}
-                placeholder="Asset 1"
-                className="bg-transparent text-xs font-mono font-semibold text-slate-900 dark:text-white focus:outline-none w-full sm:w-32"
-              />
-              {leftInput && (
-                <button
-                  type="button"
-                  onClick={() => clearSymbol("left")}
-                  title="Clear Asset 1"
-                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </form>
-            {suggestions.side === "left" && suggestions.items.length > 0 && (
-              <div className="absolute left-0 top-10 z-30 w-64 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1022] shadow-xl overflow-hidden">
-                {suggestions.items.map((item) => (
-                  <button
-                    key={item.symbol}
-                    type="button"
-                    onClick={() => applySymbol("left", item.symbol)}
-                    className="w-full px-3 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800/70 flex items-center justify-between"
-                  >
-                    <span className="font-mono font-bold text-sky-600 dark:text-sky-400">{item.symbol}</span>
-                    <span className="text-slate-500 dark:text-slate-400 truncate ml-2">{item.shortname || item.name}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+              <ArrowLeft className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Back</span>
+            </button>
+            <div className="flex sm:hidden items-center gap-1.5 font-mono text-[10px] text-slate-500 dark:text-slate-400 shrink-0">
+              {isLoading && <Loader2 className="w-3 h-3 animate-spin text-blue-500" />}
+              <span className="uppercase tracking-wider font-bold">Side-by-Side Terminal</span>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={swapSymbols}
-            title="Swap assets"
-            className="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-500 hover:text-blue-500 dark:hover:text-blue-400 transition-colors shrink-0"
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Right Asset Search */}
-          <div className="relative flex-1 sm:flex-initial min-w-[130px]">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                applySymbol("right", rightInput);
-              }}
-              className="flex items-center h-9 px-3 rounded-xl border border-emerald-500/40 bg-slate-50 dark:bg-[#0c1022] gap-2 focus-within:border-emerald-500 transition-colors"
-            >
-              <Search className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <input
-                value={rightInput}
-                onChange={(e) => handleSearchChange("right", e.target.value)}
-                placeholder="Asset 2"
-                className="bg-transparent text-xs font-mono font-semibold text-slate-900 dark:text-white focus:outline-none w-full sm:w-32"
-              />
-              {rightInput && (
-                <button
-                  type="button"
-                  onClick={() => clearSymbol("right")}
-                  title="Clear Asset 2"
-                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </form>
-            {suggestions.side === "right" && suggestions.items.length > 0 && (
-              <div className="absolute left-0 sm:right-0 sm:left-auto top-10 z-30 w-64 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1022] shadow-xl overflow-hidden">
-                {suggestions.items.map((item) => (
+          <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0">
+            {/* Left Asset Search */}
+            <div className="relative flex-1 sm:flex-initial min-w-0">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  applySymbol("left", leftInput);
+                }}
+                className="flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-sky-500/40 bg-slate-50 dark:bg-[#0c1022] gap-1.5 sm:gap-2 focus-within:border-sky-500 transition-colors"
+              >
+                <Search className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                <input
+                  value={leftInput}
+                  onChange={(e) => handleSearchChange("left", e.target.value)}
+                  placeholder="Asset 1"
+                  className="bg-transparent text-xs font-mono font-semibold text-slate-900 dark:text-white focus:outline-none w-full min-w-0 sm:w-32"
+                />
+                {leftInput && (
                   <button
-                    key={item.symbol}
                     type="button"
-                    onClick={() => applySymbol("right", item.symbol)}
-                    className="w-full px-3 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800/70 flex items-center justify-between"
+                    onClick={() => clearSymbol("left")}
+                    title="Clear Asset 1"
+                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors shrink-0"
                   >
-                    <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{item.symbol}</span>
-                    <span className="text-slate-500 dark:text-slate-400 truncate ml-2">{item.shortname || item.name}</span>
+                    <X className="w-3.5 h-3.5" />
                   </button>
-                ))}
-              </div>
-            )}
+                )}
+              </form>
+              {suggestions.side === "left" && suggestions.items.length > 0 && (
+                <div className="absolute left-0 top-10 z-30 w-64 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1022] shadow-xl overflow-hidden">
+                  {suggestions.items.map((item) => (
+                    <button
+                      key={item.symbol}
+                      type="button"
+                      onClick={() => applySymbol("left", item.symbol)}
+                      className="w-full px-3 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800/70 flex items-center justify-between"
+                    >
+                      <span className="font-mono font-bold text-sky-600 dark:text-sky-400">{item.symbol}</span>
+                      <span className="text-slate-500 dark:text-slate-400 truncate ml-2">{item.shortname || item.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={swapSymbols}
+              title="Swap assets"
+              className="inline-flex items-center justify-center w-8 h-9 sm:h-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-500 hover:text-blue-500 dark:hover:text-blue-400 transition-colors shrink-0"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+            </button>
+
+            {/* Right Asset Search */}
+            <div className="relative flex-1 sm:flex-initial min-w-0">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  applySymbol("right", rightInput);
+                }}
+                className="flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-violet-500/40 bg-slate-50 dark:bg-[#0c1022] gap-1.5 sm:gap-2 focus-within:border-violet-500 transition-colors"
+              >
+                <Search className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                <input
+                  value={rightInput}
+                  onChange={(e) => handleSearchChange("right", e.target.value)}
+                  placeholder="Asset 2"
+                  className="bg-transparent text-xs font-mono font-semibold text-slate-900 dark:text-white focus:outline-none w-full min-w-0 sm:w-32"
+                />
+                {rightInput && (
+                  <button
+                    type="button"
+                    onClick={() => clearSymbol("right")}
+                    title="Clear Asset 2"
+                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </form>
+              {suggestions.side === "right" && suggestions.items.length > 0 && (
+                <div className="absolute right-0 left-auto top-10 z-30 w-64 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1022] shadow-xl overflow-hidden">
+                  {suggestions.items.map((item) => (
+                    <button
+                      key={item.symbol}
+                      type="button"
+                      onClick={() => applySymbol("right", item.symbol)}
+                      className="w-full px-3 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800/70 flex items-center justify-between"
+                    >
+                      <span className="font-mono font-bold text-violet-600 dark:text-violet-400">{item.symbol}</span>
+                      <span className="text-slate-500 dark:text-slate-400 truncate ml-2">{item.shortname || item.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+        <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
           {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-500" />}
           <span className="uppercase tracking-wider font-bold">Side-by-Side Terminal</span>
         </div>
@@ -475,7 +483,7 @@ export default function ComparisonPage() {
       <section aria-label="Asset quote summary" className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {[
           { side: "left" as const, data: leftData, p: lp, s: lsStat, cur: lCur, dotColor: "#38BDF8", titleClass: "text-sky-600 dark:text-sky-400", placeholder: "Select Asset 1 above" },
-          { side: "right" as const, data: rightData, p: rp, s: rsStat, cur: rCur, dotColor: "#10B981", titleClass: "text-emerald-600 dark:text-emerald-400", placeholder: "Select Asset 2 above to compare" },
+          { side: "right" as const, data: rightData, p: rp, s: rsStat, cur: rCur, dotColor: "#A855F7", titleClass: "text-violet-600 dark:text-violet-400", placeholder: "Select Asset 2 above to compare" },
         ].map(({ side, data, p, s, cur, dotColor, titleClass, placeholder }) => {
           if (!data.symbol) {
             return (
@@ -581,7 +589,7 @@ export default function ComparisonPage() {
                 onClick={() => setChartMode("split")}
                 className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                   chartMode === "split"
-                    ? "bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm"
+                    ? "bg-white dark:bg-slate-800 text-violet-600 dark:text-violet-400 shadow-sm"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
@@ -624,7 +632,7 @@ export default function ComparisonPage() {
               lCur={rCur}
               rCur={lCur}
               loading={chartsLoading}
-              accentColor="#10B981"
+              accentColor="#A855F7"
             />
           </div>
         )}
@@ -690,7 +698,6 @@ export default function ComparisonPage() {
                 { label: "Sector", left: fmtStr(lp.sector), right: fmtStr(rp.sector) },
                 { label: "Industry", left: fmtStr(lp.industry), right: fmtStr(rp.industry) },
                 { label: "Country", left: fmtStr(lp.country), right: fmtStr(rp.country) },
-                { label: "CEO", left: fmtStr(lp.ceo), right: fmtStr(rp.ceo) },
                 { label: "Employees", left: fmtCompact(lp.employees), right: fmtCompact(rp.employees) },
               ]}
             />
@@ -817,7 +824,7 @@ export default function ComparisonPage() {
             <FiftyTwoWeekRangeBars
               items={[
                 { sym: leftSymbol, price: lsStat.price, low: lsStat.fiftyTwoWeekLow, high: lsStat.fiftyTwoWeekHigh, barClass: "bg-sky-500", textClass: "text-sky-600 dark:text-sky-400" },
-                { sym: rightSymbol, price: rsStat.price, low: rsStat.fiftyTwoWeekLow, high: rsStat.fiftyTwoWeekHigh, barClass: "bg-emerald-500", textClass: "text-emerald-600 dark:text-emerald-400" },
+                { sym: rightSymbol, price: rsStat.price, low: rsStat.fiftyTwoWeekLow, high: rsStat.fiftyTwoWeekHigh, barClass: "bg-violet-500", textClass: "text-violet-600 dark:text-violet-400" },
               ]}
             />
           </ModuleCard>
@@ -870,7 +877,7 @@ export default function ComparisonPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 { sym: leftSymbol, items: leftData.news, color: "text-sky-600 dark:text-sky-400" },
-                { sym: rightSymbol, items: rightData.news, color: "text-emerald-600 dark:text-emerald-400" },
+                { sym: rightSymbol, items: rightData.news, color: "text-violet-600 dark:text-violet-400" },
               ].filter((c) => Boolean(c.sym)).map((col) => (
                 <div key={col.sym} className="flex flex-col gap-2">
                   {col.items.length === 0 ? (
@@ -1047,7 +1054,7 @@ function ComparisonTable({
             </th>
             <th className={`py-2 pl-2 text-[11px] font-bold uppercase tracking-wider ${alignRight ? "text-right" : ""}`}>
               {rightSym ? (
-                <span className="text-emerald-600 dark:text-emerald-400">{rightSym}</span>
+                <span className="text-violet-600 dark:text-violet-400">{rightSym}</span>
               ) : null}
             </th>
           </tr>
@@ -1179,6 +1186,7 @@ function CandleComparisonView({
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: isDark ? "#94A3B8" : "#64748B",
+        attributionLogo: false,
       },
       grid: {
         vertLines: { color: isDark ? "rgba(148,163,184,0.08)" : "rgba(15,23,42,0.06)" },
@@ -1200,12 +1208,15 @@ function CandleComparisonView({
     const lRawMap = new Map(lAligned.map((c) => [c.time, c]));
     const rRawMap = new Map(rAligned.map((c) => [c.time, c]));
 
+    const isLeftPurple = accentColor.toUpperCase() === "#A855F7";
     const lSeries = chart.addCandlestickSeries({
-      upColor: "#22C55E",
-      downColor: "#EF4444",
-      borderVisible: false,
-      wickUpColor: "#22C55E",
-      wickDownColor: "#EF4444",
+      upColor: isLeftPurple ? "#A855F7" : "#3B82F6",
+      downColor: isLeftPurple ? "#7E22CE" : "#1D4ED8",
+      borderVisible: true,
+      borderUpColor: isLeftPurple ? "#A855F7" : "#3B82F6",
+      borderDownColor: isLeftPurple ? "#6B21A8" : "#1E40AF",
+      wickUpColor: isLeftPurple ? "#C084FC" : "#60A5FA",
+      wickDownColor: isLeftPurple ? "#A855F7" : "#3B82F6",
       priceFormat:
         mode === "overlay"
           ? { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` }
@@ -1227,13 +1238,13 @@ function CandleComparisonView({
 
     if (mode === "overlay" && rAligned.length > 0) {
       const rSeries = chart.addCandlestickSeries({
-        upColor: "#3B82F6",
-        downColor: "#FFFFFF",
+        upColor: "#A855F7",
+        downColor: "#7E22CE",
         borderVisible: true,
-        borderUpColor: "#3B82F6",
-        borderDownColor: "#94A3B8",
-        wickUpColor: "#60A5FA",
-        wickDownColor: "#CBD5E1",
+        borderUpColor: "#A855F7",
+        borderDownColor: "#6B21A8",
+        wickUpColor: "#C084FC",
+        wickDownColor: "#A855F7",
         priceFormat: { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` },
       });
       rSeries.setData(
@@ -1272,7 +1283,7 @@ function CandleComparisonView({
       ro.disconnect();
       chart.remove();
     };
-  }, [lAligned, rAligned, mode, lBase, rBase]);
+  }, [lAligned, rAligned, mode, lBase, rBase, accentColor]);
 
   const lShow = hoverInfo?.left ?? (lLatest ? { price: lLatest.close, pct: ((lLatest.close - lBase) / lBase) * 100 } : null);
   const rShow = hoverInfo?.right ?? (rLatest ? { price: rLatest.close, pct: ((rLatest.close - rBase) / rBase) * 100 } : null);
@@ -1283,8 +1294,8 @@ function CandleComparisonView({
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs font-mono">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span className="font-bold text-slate-800 dark:text-slate-100">{leftSym}</span>
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accentColor }} />
+            <span className={`font-bold ${accentColor.toUpperCase() === "#A855F7" ? "text-violet-600 dark:text-violet-400" : "text-blue-600 dark:text-blue-400"}`}>{leftSym}</span>
             {lShow && (
               <span className="text-slate-600 dark:text-slate-300">
                 {lCur}{lShow.price.toFixed(2)}{" "}
@@ -1297,8 +1308,8 @@ function CandleComparisonView({
 
           {mode === "overlay" && rShow && (
             <div className="flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-slate-700">
-              <span className="w-2 h-2 rounded-full bg-blue-500" />
-              <span className="font-bold text-slate-800 dark:text-slate-100">{rightSym}</span>
+              <span className="w-2 h-2 rounded-full bg-violet-500" />
+              <span className="font-bold text-violet-600 dark:text-violet-400">{rightSym}</span>
               <span className="text-slate-600 dark:text-slate-300">
                 {rCur}{rShow.price.toFixed(2)}{" "}
                 <span className={rShow.pct >= 0 ? "text-emerald-500 font-bold" : "text-rose-500 font-bold"}>

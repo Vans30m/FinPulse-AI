@@ -189,7 +189,7 @@ export default function App() {
           >
             <Routes location={location} key={location.pathname}>
 
-            <Route path="/" element={<Navigate to="/pulse" />} />
+            <Route path="/" element={<Navigate to="/pulse" replace />} />
             <Route path="/pulse" element={<Pulse />} />
             <Route path="/comparison" element={<ComparisonPage />} />
 
@@ -309,6 +309,7 @@ export default function App() {
             <Route path="/api-docs" element={<ApiDocumentation />} />
             <Route path="/cookies" element={<CookiePolicy />} />
             <Route path="/risk-disclosure" element={<RiskDisclosure />} />
+            <Route path="*" element={<Navigate to="/pulse" replace />} />
           </Routes>
           </Suspense>
         </AnimatePresence>

@@ -1590,9 +1590,9 @@ export default function PortfolioDashboard() {
           <div className="flex items-center gap-1.5 flex-wrap justify-start">
             <Link
               to="/performance"
-              className="text-[9px] font-black uppercase tracking-wider px-2.5 py-1 rounded-xl border bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/5 shadow-sm inline-flex items-center gap-1 min-h-[30px]"
+              className="text-[9px] font-black uppercase tracking-wider px-2 py-1 sm:px-2.5 rounded-lg sm:rounded-xl border bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/5 shadow-sm inline-flex items-center gap-1 min-h-[28px] sm:min-h-[30px] whitespace-nowrap shrink-0"
             >
-              <BarChart3 className="h-3 w-3" />
+              <BarChart3 className="h-3 w-3 shrink-0" />
               <span>Comparison</span>
             </Link>
 

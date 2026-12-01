@@ -88,7 +88,7 @@ export default function AiPerformanceCoachSection() {
   ];
 
   return (
-    <section className="bg-white dark:bg-[#121a2a]/45 border border-slate-200 dark:border-slate-900 rounded-3xl p-5 shadow-md relative overflow-hidden">
+    <section className="bg-white dark:bg-[#121a2a]/45 border border-slate-200 dark:border-slate-900 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-md relative overflow-hidden">
       <div className="absolute top-0 right-0 w-56 h-56 bg-cyan-500/5 blur-3xl pointer-events-none rounded-full" />
 
       <div className="flex items-center justify-between gap-4 mb-4 border-b border-slate-200 dark:border-slate-900 pb-4">
@@ -231,7 +231,7 @@ export default function AiPerformanceCoachSection() {
               <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">AI Action Center</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-2.5">
               {actions.map((action) => {
                 const Icon = action.icon;
                 const isActive = activeAction === action.id;
@@ -240,7 +240,7 @@ export default function AiPerformanceCoachSection() {
                     key={action.id}
                     type="button"
                     onClick={() => handleAction(action.id)}
-                    className="rounded-xl border border-slate-900 bg-[#050711]/85 px-3 py-2.5 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 hover:text-white hover:bg-slate-900 transition-colors inline-flex items-center justify-center gap-1.5"
+                    className="rounded-xl border border-slate-900 bg-[#050711]/85 px-2.5 py-2 sm:px-3 sm:py-2.5 text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 hover:text-white hover:bg-slate-900 transition-colors inline-flex items-center justify-center gap-1.5"
                   >
                     {isActive ? <RefreshCcw className="h-3.5 w-3.5 animate-spin text-cyan-400" /> : <Icon className="h-3.5 w-3.5 text-cyan-400" />}
                     {action.label}
@@ -249,7 +249,7 @@ export default function AiPerformanceCoachSection() {
               })}
             </div>
 
-            <div className="mt-3 flex justify-end gap-2">
+            <div className="mt-3 flex flex-wrap justify-start sm:justify-end gap-2">
               <button className="px-3 py-2 rounded-xl border border-slate-900 bg-[#050711]/85 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 hover:bg-slate-900 transition-colors">
                 <FileText className="h-3.5 w-3.5 text-blue-400" /> PDF
               </button>

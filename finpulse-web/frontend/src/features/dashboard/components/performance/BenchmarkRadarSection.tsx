@@ -349,13 +349,13 @@ export default function BenchmarkRadarSection() {
         </div>
 
         {/* Dynamic Dropdown Select */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 w-full md:w-auto">
           <span className="hidden text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 sm:inline">Benchmark</span>
           
-          <div className="relative" ref={dropdownRef}>
+          <div className="relative w-full sm:w-auto" ref={dropdownRef}>
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
-              className="flex w-44 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] font-black uppercase tracking-[0.08em] text-slate-800 shadow-sm transition-colors hover:bg-slate-100 dark:border-[#263247] dark:bg-[#080d17] dark:text-white dark:hover:bg-[#111a2b]"
+              className="flex w-full sm:w-44 items-center justify-between gap-2 sm:gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 sm:py-2 text-[10px] font-black uppercase tracking-[0.08em] text-slate-800 shadow-sm transition-colors hover:bg-slate-100 dark:border-[#263247] dark:bg-[#080d17] dark:text-white dark:hover:bg-[#111a2b]"
             >
               <span>{selectedBenchmark}</span>
               <ChevronDown size={14} className="text-slate-500 dark:text-slate-400 transition-transform" />
