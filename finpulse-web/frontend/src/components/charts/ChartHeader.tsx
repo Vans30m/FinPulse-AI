@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useRef } from "react";
+import { memo } from "react";
 
 interface ChartHeaderProps {
   name: string;
@@ -22,23 +22,7 @@ export const ChartHeader = memo<ChartHeaderProps>(({
   currency = "USD",
 }) => {
   const isPositive = change >= 0;
-  const [priceDirection, setPriceDirection] = useState<"up" | "down" | null>(null);
-  const prevPriceRef = useRef(price);
 
-  useEffect(() => {
-    if (price > prevPriceRef.current) {
-      setPriceDirection("up");
-      const timer = setTimeout(() => setPriceDirection(null), 600);
-      prevPriceRef.current = price;
-      return () => clearTimeout(timer);
-    } else if (price < prevPriceRef.current) {
-      setPriceDirection("down");
-      const timer = setTimeout(() => setPriceDirection(null), 600);
-      prevPriceRef.current = price;
-      return () => clearTimeout(timer);
-    }
-  }, [price]);
-  
   const isIndexSymbol = (sym: string) => {
     return sym.startsWith("^") || sym.includes("=F") || sym.includes("=X") || sym.toUpperCase() === "NIFTY" || sym.toUpperCase().includes("CNX");
   };
@@ -69,13 +53,7 @@ export const ChartHeader = memo<ChartHeaderProps>(({
 
       <div className="flex items-baseline md:items-center gap-4 md:text-right">
         <div>
-          <div className={`text-2xl font-black font-mono transition-all duration-300 ${
-            priceDirection === "up" 
-              ? "text-emerald-400 scale-[1.03] drop-shadow-[0_0_8px_rgba(52,211,153,0.4)]" 
-              : priceDirection === "down" 
-                ? "text-rose-400 scale-[0.97] drop-shadow-[0_0_8px_rgba(251,113,133,0.4)]" 
-                : "text-slate-900 dark:text-white"
-          }`}>
+          <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
             {formatCurrency(price)}
           </div>
           <div className={`text-xs font-bold font-mono mt-0.5 ${isPositive ? "text-emerald-500" : "text-rose-500"}`}>
@@ -84,7 +62,7 @@ export const ChartHeader = memo<ChartHeaderProps>(({
         </div>
 
         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border border-slate-200/60 dark:border-slate-800/80 bg-slate-50 dark:bg-white/[0.02]">
-          <span className={`h-2 w-2 rounded-full ${isMarketOpen ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+          <span className={`h-2 w-2 rounded-full ${isMarketOpen ? "bg-emerald-500" : "bg-slate-400"}`} />
           <span className="text-slate-600 dark:text-slate-300">
             {isMarketOpen ? "Market Open" : "Market Closed"}
           </span>

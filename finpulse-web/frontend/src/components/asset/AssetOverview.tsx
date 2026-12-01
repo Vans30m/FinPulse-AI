@@ -97,7 +97,6 @@
 // }
 
 
-import { useState, useEffect, useRef } from "react";
 import { Landmark, TrendingUp, TrendingDown, Layers, BarChart, RefreshCw } from "lucide-react";
 
 interface AssetOverviewProps {
@@ -135,22 +134,6 @@ export default function AssetOverview({
   exchange = "GLOBAL",
   assetType = "Stock"
 }: AssetOverviewProps) {
-  const [priceDirection, setPriceDirection] = useState<"up" | "down" | null>(null);
-  const prevPriceRef = useRef(price);
-
-  useEffect(() => {
-    if (price > prevPriceRef.current) {
-      setPriceDirection("up");
-      const timer = setTimeout(() => setPriceDirection(null), 600);
-      prevPriceRef.current = price;
-      return () => clearTimeout(timer);
-    } else if (price < prevPriceRef.current) {
-      setPriceDirection("down");
-      const timer = setTimeout(() => setPriceDirection(null), 600);
-      prevPriceRef.current = price;
-      return () => clearTimeout(timer);
-    }
-  }, [price]);
 
   const formatVal = (val?: number, isCap = false) => {
     if (val === undefined || val === null) return "N/A";
@@ -231,22 +214,13 @@ export default function AssetOverview({
         {/* Index Points / Valuation Display */}
         <div className="text-left md:text-right flex flex-col md:items-end justify-center">
           <div className="flex items-center gap-1.5 justify-start md:justify-end">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#22C55E]"></span>
-            </span>
+            <span className="inline-flex rounded-full h-2 w-2 bg-[#22C55E]" />
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#737373]">
               {assetType === "Index" ? "Index Points" : "Current Price"}
             </p>
           </div>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className={`text-3xl font-bold font-mono tracking-tight transition-all duration-300 ${
-              priceDirection === "up" 
-                ? "text-[#22C55E]" 
-                : priceDirection === "down" 
-                  ? "text-[#EF4444]" 
-                  : "text-slate-900 dark:text-[#F5F5F5]"
-            }`}>
+            <span className="text-3xl font-bold font-mono tracking-tight text-slate-900 dark:text-[#F5F5F5]">
               {formatVal(price)}
             </span>
             {hasChange && (

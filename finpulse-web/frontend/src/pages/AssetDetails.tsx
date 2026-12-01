@@ -2,15 +2,13 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
   ArrowLeft,
-  Newspaper,
-  Brain,
+  ArrowLeftRight,
   Activity,
   TrendingUp,
   Briefcase,
   ExternalLink,
   Compass,
   Layers,
-  Calendar,
   Users,
   Scissors,
   DollarSign,
@@ -181,7 +179,7 @@ function WatchlistToggleButton({ symbol }: { symbol: string }) {
       disabled={isPending}
       className={`asset-watchlist-button inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all shadow-sm ${isFollowing
           ? 'bg-emerald-600 hover:bg-emerald-500 text-white dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30 dark:text-emerald-400 border border-emerald-500/30'
-          : 'bg-blue-600 hover:bg-blue-500 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-night-950 border border-transparent'
+          : 'bg-blue-600 hover:bg-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 text-white border border-blue-500/30 dark:shadow-blue-500/10'
         }`}
     >
       {isPending ? (
@@ -207,8 +205,9 @@ function WatchlistToggleButton({ symbol }: { symbol: string }) {
 function IndexDetails({ symbol }: { symbol: string }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "technicals" | "ai_analysis" | "performance">("overview");
   const [timeframe] = useState("1D");
+  const tabContentRef = useRef<HTMLDivElement>(null);
   const [assetName, setAssetName] = useState(
     location.state?.name || symbol
   );
@@ -230,6 +229,7 @@ function IndexDetails({ symbol }: { symbol: string }) {
     marketCap?: number;
     currency?: string;
     marketState?: string;
+    performance?: Record<string, number | null>;
   }>({
     price: location.state?.price || 0.00,
     change: location.state?.change || 0.00,
@@ -254,17 +254,17 @@ function IndexDetails({ symbol }: { symbol: string }) {
             price: fundData.price || prev.price || 0.0,
             change: fundData.change !== undefined ? fundData.change : prev.change,
             changePercent: fundData.changePercent !== undefined ? fundData.changePercent : prev.changePercent,
-            open: fundData.open,
-            previousClose: fundData.previousClose,
-            dayHigh: fundData.dayHigh,
-            dayLow: fundData.dayLow,
-            fiftyTwoWeekHigh: fundData.fiftyTwoWeekHigh,
-            fiftyTwoWeekLow: fundData.fiftyTwoWeekLow,
-            volume: fundData.volume,
-            averageVolume: fundData.averageVolume,
-            marketCap: fundData.marketCap,
-            currency: fundData.currency || "USD",
-            marketState: fundData.marketState
+            open: fundData.open ?? prev.open,
+            previousClose: fundData.previousClose ?? prev.previousClose,
+            dayHigh: fundData.dayHigh ?? prev.dayHigh,
+            dayLow: fundData.dayLow ?? prev.dayLow,
+            fiftyTwoWeekHigh: fundData.fiftyTwoWeekHigh ?? prev.fiftyTwoWeekHigh,
+            fiftyTwoWeekLow: fundData.fiftyTwoWeekLow ?? prev.fiftyTwoWeekLow,
+            volume: fundData.volume ?? prev.volume,
+            averageVolume: fundData.averageVolume ?? prev.averageVolume,
+            marketCap: fundData.marketCap ?? prev.marketCap,
+            currency: fundData.currency || prev.currency || "USD",
+            marketState: fundData.marketState || prev.marketState
           }));
         }
       } catch (e) {
@@ -277,31 +277,66 @@ function IndexDetails({ symbol }: { symbol: string }) {
     return () => clearInterval(interval);
   }, [symbol]);
 
+  // Preload technicals, AI score, and trailing returns so all tabs respond instantly
   useEffect(() => {
-    const fetchTabDetails = async () => {
+    let ignore = false;
+    const loadAnalytics = async () => {
       setLoadingDetails(true);
       try {
-        if (activeTab === "technicals") {
-          const techData = await getTechnicals(symbol);
-          setTechnicals(techData);
-        } else if (activeTab === "ai_analysis") {
-          const aiData = await getAIScore(symbol);
-          setAiScore(aiData);
+        const [techRes, aiRes, unifiedRes] = await Promise.allSettled([
+          getTechnicals(symbol),
+          getAIScore(symbol),
+          getUnifiedAssetDetails(symbol),
+        ]);
+        if (ignore) return;
+        if (techRes.status === "fulfilled" && techRes.value) setTechnicals(techRes.value);
+        if (aiRes.status === "fulfilled" && aiRes.value) setAiScore(aiRes.value);
+        if (unifiedRes.status === "fulfilled" && unifiedRes.value) {
+          const u = unifiedRes.value;
+          setQuoteData(prev => ({
+            ...prev,
+            price: prev.price || u.statistics?.price || 0,
+            change: prev.change || u.statistics?.change || 0,
+            changePercent: prev.changePercent || u.statistics?.changePercent || 0,
+            fiftyTwoWeekHigh: prev.fiftyTwoWeekHigh ?? u.statistics?.fiftyTwoWeekHigh,
+            fiftyTwoWeekLow: prev.fiftyTwoWeekLow ?? u.statistics?.fiftyTwoWeekLow,
+            performance: u.statistics?.performance || prev.performance,
+          }));
         }
-      } catch (err) {
-        console.error("Details fetch failed for index tab", activeTab, err);
       } finally {
-        setLoadingDetails(false);
+        if (!ignore) setLoadingDetails(false);
       }
     };
+    loadAnalytics();
+    return () => { ignore = true; };
+  }, [symbol]);
 
-    fetchTabDetails();
-  }, [symbol, activeTab]);
+  const fmtIdxNum = (val?: number) => {
+    if (val === undefined || val === null || Number.isNaN(Number(val))) return "N/A";
+    return Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  const dayLow = Number(quoteData.dayLow || 0);
+  const dayHigh = Number(quoteData.dayHigh || 0);
+  const hasDayRange = dayHigh > dayLow && quoteData.price > 0;
+  const dayPct = hasDayRange ? Math.max(0, Math.min(100, ((quoteData.price - dayLow) / (dayHigh - dayLow)) * 100)) : 50;
+
+  const w52Low = Number(quoteData.fiftyTwoWeekLow || 0);
+  const w52High = Number(quoteData.fiftyTwoWeekHigh || 0);
+  const has52WRange = w52High > w52Low && quoteData.price > 0;
+  const w52Pct = has52WRange ? Math.max(0, Math.min(100, ((quoteData.price - w52Low) / (w52High - w52Low)) * 100)) : 50;
+
+  const indexTabs = [
+    { id: "overview" as const, label: "Overview" },
+    { id: "technicals" as const, label: "Structural Levels" },
+    { id: "ai_analysis" as const, label: "AI Sentiment" },
+    { id: "performance" as const, label: "Performance" },
+  ];
 
   return (
     <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6 text-slate-900 dark:text-slate-100 transition-colors">
       {/* Navigation Row */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <button
           onClick={() => navigate(-1)}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-sm font-bold bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm"
@@ -309,67 +344,234 @@ function IndexDetails({ symbol }: { symbol: string }) {
           <ArrowLeft className="h-4 w-4 stroke-[3]" />
           <span>Back</span>
         </button>
-        <WatchlistToggleButton symbol={symbol} />
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(symbol)},^GSPC`)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <span>Compare Index</span>
+          </button>
+          <WatchlistToggleButton symbol={symbol} />
+        </div>
       </div>
 
-      {/* Main Tab Controller Space */}
-      <div className="w-full space-y-6">
-        <AssetTabs
-          tabs={["overview", "chart", "technicals", "ai_analysis"]}
-          activeTab={activeTab}
-          onChangeTab={setActiveTab}
+      {/* Header Info (matches Stocks page ChartHeader) */}
+      <div className="bg-white dark:bg-[#090d1a] border border-slate-200 dark:border-slate-800/80 p-6 rounded-2xl shadow-sm dark:shadow-xl backdrop-blur-md">
+        <ChartHeader
+          name={assetName}
+          symbol={symbol}
+          exchange={assetExchange}
+          price={quoteData.price}
+          change={quoteData.change}
+          changePercent={quoteData.changePercent}
+          marketState={quoteData.marketState}
+          currency={quoteData.currency || "USD"}
         />
+      </div>
 
-        <div className="transition-all duration-300">
-          {activeTab === "chart" && (
-            <CandlestickChart symbol={symbol} timeframe={timeframe} liveQuote={quoteData} />
-          )}
-
-          {activeTab === "overview" && (
-            <AssetOverview
-              name={assetName}
+      {/* Interactive Chart + Sidebar Navigation (matches Stocks page layout) */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6">
+        {/* Left Side: Live Candlestick Chart Terminal */}
+        <div className="bg-white dark:bg-[#090d1a] border border-slate-200 dark:border-slate-800/80 rounded-2xl flex flex-col overflow-hidden shadow-sm dark:shadow-2xl backdrop-blur-xl hover:border-slate-300 dark:hover:border-slate-700/50 transition-all duration-300">
+          <div className="flex-1 min-h-[400px] relative p-3 bg-slate-50/70 dark:bg-[#060812] rounded-2xl">
+            <CandlestickChart
               symbol={symbol}
-              price={quoteData.price}
-              open={quoteData.open}
-              previousClose={quoteData.previousClose}
-              dayHigh={quoteData.dayHigh}
-              dayLow={quoteData.dayLow}
-              fiftyTwoWeekHigh={quoteData.fiftyTwoWeekHigh}
-              fiftyTwoWeekLow={quoteData.fiftyTwoWeekLow}
-              volume={quoteData.volume}
-              averageVolume={quoteData.averageVolume}
-              marketCap={quoteData.marketCap}
-              currency={quoteData.currency}
-              exchange={assetExchange}
-              assetType="Index"
+              timeframe={timeframe}
+              liveQuote={quoteData}
+              onMetaLoaded={(incoming) => {
+                queueMicrotask(() => {
+                  if (incoming.name) setAssetName(incoming.name);
+                  setQuoteData(prev => ({
+                    ...prev,
+                    price: incoming.price || prev.price,
+                    change: incoming.change ?? prev.change,
+                    changePercent: incoming.changePercent ?? prev.changePercent,
+                    marketState: incoming.marketState || prev.marketState,
+                    currency: incoming.currency || prev.currency,
+                    performance: incoming.performance || prev.performance,
+                  }));
+                });
+              }}
             />
-          )}
-
-          {activeTab === "technicals" && (
-            <TechnicalCard
-              data={technicals}
-              loading={loadingDetails}
-              price={quoteData.price}
-              dayHigh={quoteData.dayHigh}
-              dayLow={quoteData.dayLow}
-              previousClose={quoteData.previousClose}
-              isIndex={true}
-            />
-          )}
-
-          {activeTab === "ai_analysis" && (
-            <AISummaryCard
-              symbol={symbol}
-              support={quoteData.dayLow || quoteData.price * 0.98}
-              resistance={quoteData.dayHigh || quoteData.price * 1.02}
-              recommendation={(aiScore?.recommendation || aiScore?.verdict || "HOLD") as any}
-              trend={aiScore?.trend || "Neutral"}
-              momentum={aiScore?.momentum || "Neutral Momentum"}
-              score={aiScore?.score || 65}
-              isIndex={true}
-            />
-          )}
+          </div>
         </div>
+
+        {/* Right Side Sidebar: Navigation Control + Range Gauges */}
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-[#090d1a] border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2 mb-2.5">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Sections</span>
+              <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">Index</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              {indexTabs.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setTimeout(() => {
+                        tabContentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }, 80);
+                    }}
+                    className={`w-full px-3 py-2 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold border-l-2 border-l-sky-500"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/50 font-medium"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Session & 52-Week Range Card */}
+          <div className="bg-white dark:bg-[#090d1a] border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-2xl space-y-4">
+            <div className="border-b border-slate-100 dark:border-slate-800/60 pb-2">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">Index Range Telemetry</span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-[11px] font-mono">
+                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">Day Range</span>
+                <span className="font-bold text-slate-700 dark:text-slate-200">{hasDayRange ? `${dayPct.toFixed(0)}%` : "N/A"}</span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${dayPct}%`,
+                    background: "linear-gradient(90deg, #F43F5E 0%, #F59E0B 50%, #10B981 100%)",
+                  }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] font-mono text-slate-500">
+                <span>{fmtIdxNum(quoteData.dayLow)}</span>
+                <span>{fmtIdxNum(quoteData.dayHigh)}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-[11px] font-mono">
+                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">52-Week Range</span>
+                <span className="font-bold text-slate-700 dark:text-slate-200">{has52WRange ? `${w52Pct.toFixed(0)}%` : "N/A"}</span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-sky-500 transition-all duration-300"
+                  style={{ width: `${w52Pct}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] font-mono text-slate-500">
+                <span>{fmtIdxNum(quoteData.fiftyTwoWeekLow)}</span>
+                <span>{fmtIdxNum(quoteData.fiftyTwoWeekHigh)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Sub-Tab Metric Content */}
+      <div ref={tabContentRef} className="pt-4 border-t border-slate-200 dark:border-slate-800">
+        {activeTab === "overview" && (
+          <div className="bg-white dark:bg-[#090d1a] border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm dark:shadow-2xl space-y-5">
+            <h3 className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-slate-800/60 pb-3">
+              Index Session Snapshot
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { label: "Open Level", value: fmtIdxNum(quoteData.open), icon: Compass, iconColor: "text-sky-500 dark:text-sky-400", boxBg: "bg-sky-500/10 border-sky-500/20" },
+                { label: "Previous Close", value: fmtIdxNum(quoteData.previousClose), icon: Layers, iconColor: "text-amber-500 dark:text-amber-400", boxBg: "bg-amber-500/10 border-amber-500/20" },
+                { label: "Day High", value: fmtIdxNum(quoteData.dayHigh), icon: TrendingUp, iconColor: "text-emerald-500 dark:text-emerald-400", boxBg: "bg-emerald-500/10 border-emerald-500/20" },
+                { label: "Day Low", value: fmtIdxNum(quoteData.dayLow), icon: Activity, iconColor: "text-rose-500 dark:text-rose-400", boxBg: "bg-rose-500/10 border-rose-500/20" },
+                { label: "52-Week High", value: fmtIdxNum(quoteData.fiftyTwoWeekHigh), icon: TrendingUp, iconColor: "text-emerald-500 dark:text-emerald-400", boxBg: "bg-emerald-500/10 border-emerald-500/20" },
+                { label: "52-Week Low", value: fmtIdxNum(quoteData.fiftyTwoWeekLow), icon: Activity, iconColor: "text-rose-500 dark:text-rose-400", boxBg: "bg-rose-500/10 border-rose-500/20" },
+                { label: "Trading Volume", value: quoteData.volume ? quoteData.volume.toLocaleString() : "N/A", icon: Briefcase, iconColor: "text-sky-500 dark:text-sky-400", boxBg: "bg-sky-500/10 border-sky-500/20" },
+                { label: "Region / Currency", value: `${assetExchange} · ${quoteData.currency || "USD"}`, icon: Globe, iconColor: "text-emerald-500 dark:text-emerald-400", boxBg: "bg-emerald-500/10 border-emerald-500/20" },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="bg-slate-50 dark:bg-[#0c1022]/40 border border-slate-200/80 dark:border-slate-900/60 rounded-xl p-4 flex items-center gap-3.5 hover:border-slate-300 dark:hover:border-slate-800/50 transition-all"
+                >
+                  <div className={`p-2.5 rounded-lg border ${stat.boxBg} ${stat.iconColor}`}>
+                    <stat.icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-black">{stat.label}</span>
+                    <span className="text-sm font-bold font-mono text-slate-800 dark:text-slate-200 mt-0.5 block truncate">{stat.value}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === "technicals" && (
+          <TechnicalCard
+            data={technicals}
+            loading={loadingDetails}
+            price={quoteData.price}
+            dayHigh={quoteData.dayHigh}
+            dayLow={quoteData.dayLow}
+            previousClose={quoteData.previousClose}
+            isIndex={true}
+          />
+        )}
+
+        {activeTab === "ai_analysis" && (
+          <AISummaryCard
+            symbol={symbol}
+            support={quoteData.dayLow || quoteData.price * 0.98}
+            resistance={quoteData.dayHigh || quoteData.price * 1.02}
+            recommendation={(aiScore?.recommendation || aiScore?.verdict || technicals?.verdict || "HOLD") as any}
+            trend={aiScore?.trend || "Neutral"}
+            momentum={aiScore?.momentum || "Neutral Momentum"}
+            score={aiScore?.aiScore || aiScore?.score || technicals?.confidence || 65}
+            isIndex={true}
+          />
+        )}
+
+        {activeTab === "performance" && (
+          <div className="bg-white dark:bg-[#090d1a] border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm dark:shadow-2xl space-y-5">
+            <h3 className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-slate-800/60 pb-3">
+              Index Trailing Returns
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
+              {["1D", "1W", "3M", "6M", "YTD", "1Y", "5Y", "All Time"].map((period) => {
+                const val = period === "1D" ? quoteData.changePercent : quoteData.performance?.[period];
+                const hasVal = val !== undefined && val !== null && !Number.isNaN(Number(val));
+                const pos = Number(val) >= 0;
+                return (
+                  <div
+                    key={period}
+                    className="bg-slate-50 dark:bg-[#0c1022]/50 border border-slate-200/80 dark:border-slate-900 rounded-xl p-4 text-center"
+                  >
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
+                      {period}
+                    </span>
+                    <span
+                      className={`text-base font-black font-mono block mt-1.5 ${
+                        !hasVal
+                          ? "text-slate-400 dark:text-slate-500"
+                          : pos
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      }`}
+                    >
+                      {hasVal ? `${pos ? "+" : ""}${Number(val).toFixed(2)}%` : "N/A"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -410,7 +612,17 @@ function EtfDetails({ symbol, data, meta }: { symbol: string; data: any; meta: a
           <ArrowLeft className="h-4 w-4 stroke-[3]" />
           <span>Back</span>
         </button>
-        <WatchlistToggleButton symbol={symbol} />
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(symbol)}`)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <span>Compare Assets</span>
+          </button>
+          <WatchlistToggleButton symbol={symbol} />
+        </div>
       </div>
 
       {/* Header Info */}
@@ -427,7 +639,7 @@ function EtfDetails({ symbol, data, meta }: { symbol: string; data: any; meta: a
             currency={meta.currency}
           />
         ) : (
-          <div className="text-slate-400 dark:text-slate-500 font-medium animate-pulse">Loading {resolvedType} details...</div>
+          <div className="text-slate-400 dark:text-slate-500 font-medium">Loading {resolvedType} details...</div>
         )}
       </div>
 
@@ -688,14 +900,14 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
   const availableTabs = useMemo(() => {
     const allTabs = [
-      { id: "overview", label: "Overview", icon: Layers },
-      { id: "analysts", label: "Analyst Targets", icon: Compass },
-      { id: "sentiment", label: "Sentiment", icon: Brain },
-      { id: "ownership", label: "Ownership", icon: Users },
-      { id: "events", label: "Calendar Events", icon: Calendar },
-      { id: "technicals", label: "Structural Levels", icon: Activity },
-      { id: "performance", label: "Performance", icon: TrendingUp },
-      { id: "news", label: "News Feed", icon: Newspaper }
+      { id: "overview", label: "Overview" },
+      { id: "analysts", label: "Analyst Targets" },
+      { id: "sentiment", label: "Sentiment" },
+      { id: "ownership", label: "Ownership" },
+      { id: "events", label: "Calendar Events" },
+      { id: "technicals", label: "Structural Levels" },
+      { id: "performance", label: "Performance" },
+      { id: "news", label: "News Feed" }
     ];
     if (isSpecialAsset) {
       return allTabs.filter(tab =>
@@ -1000,7 +1212,17 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
           <ArrowLeft className="h-4 w-4 stroke-[3]" />
           <span>Back</span>
         </button>
-        <WatchlistToggleButton symbol={symbol} />
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(symbol)}`)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <span>Compare Assets</span>
+          </button>
+          <WatchlistToggleButton symbol={symbol} />
+        </div>
       </div>
 
       {/* Header Info */}
@@ -1017,7 +1239,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
             currency={meta.currency}
           />
         ) : (
-          <div className="text-slate-400 dark:text-slate-500 font-medium animate-pulse">Loading stock details...</div>
+          <div className="text-slate-400 dark:text-slate-500 font-medium">Loading stock details...</div>
         )}
       </div>
 
@@ -1046,29 +1268,33 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
         {/* Right Side Sidebar Analytics */}
         <div className="space-y-4">
           {/* Tab Navigation Menu */}
-          <div className="bg-white dark:bg-[#090d1a] border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-2xl backdrop-blur-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2 mb-3">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">Navigation Control</span>
+          <div className="bg-white dark:bg-[#090d1a] border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2 mb-2.5">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Sections</span>
             </div>
-            <div className="flex flex-col gap-1.5">
-              {availableTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id as TabType);
-                    setTimeout(() => {
-                      tabContentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }, 80);
-                  }}
-                  className={`w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-left transition-all duration-200 flex items-center gap-2.5 ${activeTab === tab.id
-                    ? "bg-blue-50 text-blue-600 border border-blue-200/90 dark:bg-blue-600/20 dark:text-blue-400 dark:border-blue-500/40 shadow-sm dark:shadow-[0_0_15px_rgba(59,130,246,0.2)] border-l-4 border-l-blue-600 dark:border-l-blue-500 font-extrabold"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60 border border-transparent"
+            <div className="flex flex-col gap-1">
+              {availableTabs.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id as TabType);
+                      setTimeout(() => {
+                        tabContentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }, 80);
+                    }}
+                    className={`w-full px-3 py-2 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold border-l-2 border-l-sky-500"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/50 font-medium"
                     }`}
-                >
-                  <tab.icon size={14} className={activeTab === tab.id ? "text-blue-600 dark:text-blue-400" : "text-slate-400 dark:text-slate-500"} />
-                  <span>{tab.label}</span>
-                </button>
-              ))}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
