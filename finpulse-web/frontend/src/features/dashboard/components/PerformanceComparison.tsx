@@ -257,6 +257,13 @@ export default function PerformanceComparison() {
     return BENCHMARK_OPTIONS.find(b => b.symbol === benchmarkTicker)?.name || "Benchmark";
   }, [benchmarkTicker]);
 
+  const hasComparisonStats = Boolean(
+    comparisonData?.stats &&
+    typeof comparisonData.stats.alpha === "number" &&
+    typeof comparisonData.stats.portfolioReturn === "number" &&
+    typeof comparisonData.stats.benchmarkReturn === "number"
+  );
+
   const TIMEFRAME_OPTIONS = ["1M", "6M", "YTD", "1Y", "ALL"];
 
   const portfolioStats = useMemo(() => {
@@ -672,7 +679,7 @@ export default function PerformanceComparison() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                      {comparisonData?.stats && (
+                      {hasComparisonStats && comparisonData?.stats && (
                         <div
                           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider max-w-full ${
                             comparisonData.stats.portfolioReturn >= comparisonData.stats.benchmarkReturn
@@ -737,7 +744,7 @@ export default function PerformanceComparison() {
                       </div>
                     </div>
 
-                    {comparisonData?.stats && (
+                    {hasComparisonStats && comparisonData?.stats && (
                       <div className="space-y-2.5">
                         <div className="grid grid-cols-2 gap-2">
                           <div className="rounded-lg border border-slate-200/90 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.02] p-2 sm:p-2.5 shadow-xs">
@@ -756,14 +763,14 @@ export default function PerformanceComparison() {
 
                         <div className="space-y-0.5 border-t border-slate-100 dark:border-white/10 pt-1.5">
                           {[
-                            { label: "Alpha (Jensen's Alpha)", value: `${comparisonData.stats.alpha >= 0 ? "+" : ""}${comparisonData.stats.alpha.toFixed(2)}` },
-                            { label: "Beta (Systematic Risk)", value: comparisonData.stats.beta.toFixed(2) },
-                            { label: "Correlation", value: comparisonData.stats.correlation.toFixed(2) },
-                            { label: "Sharpe Ratio", value: comparisonData.stats.sharpeRatio.toFixed(2) },
-                            { label: "Information Ratio", value: comparisonData.stats.informationRatio.toFixed(2) },
-                            { label: "Tracking Error", value: `${comparisonData.stats.trackingError.toFixed(2)}%` },
-                            { label: "Max Drawdown", value: `${comparisonData.stats.maxDrawdown.toFixed(2)}%` },
-                            { label: "Portfolio Volatility", value: `${comparisonData.stats.volatility.toFixed(2)}%` }
+                            { label: "Alpha (Jensen's Alpha)", value: `${Number(comparisonData.stats.alpha ?? 0) >= 0 ? "+" : ""}${Number(comparisonData.stats.alpha ?? 0).toFixed(2)}` },
+                            { label: "Beta (Systematic Risk)", value: Number(comparisonData.stats.beta ?? 0).toFixed(2) },
+                            { label: "Correlation", value: Number(comparisonData.stats.correlation ?? 0).toFixed(2) },
+                            { label: "Sharpe Ratio", value: Number(comparisonData.stats.sharpeRatio ?? 0).toFixed(2) },
+                            { label: "Information Ratio", value: Number(comparisonData.stats.informationRatio ?? 0).toFixed(2) },
+                            { label: "Tracking Error", value: `${Number(comparisonData.stats.trackingError ?? 0).toFixed(2)}%` },
+                            { label: "Max Drawdown", value: `${Number(comparisonData.stats.maxDrawdown ?? 0).toFixed(2)}%` },
+                            { label: "Portfolio Volatility", value: `${Number(comparisonData.stats.volatility ?? 0).toFixed(2)}%` }
                           ].map((stat, idx) => (
                             <div key={idx} className="flex items-center justify-between gap-2 border-b border-slate-100/80 dark:border-white/5 py-1 text-[11px] sm:text-xs">
                               <span className="text-slate-600 dark:text-slate-400 font-medium">{stat.label}</span>
@@ -775,7 +782,7 @@ export default function PerformanceComparison() {
                     )}
                   </div>
 
-                  {comparisonData?.stats && (
+                  {hasComparisonStats && comparisonData?.stats && (
                     <div className="mt-2.5 rounded-lg border border-blue-200 dark:border-cyan-400/20 bg-blue-50/70 dark:bg-cyan-500/5 p-2 sm:p-2.5">
                       <div className="mb-1 flex items-center gap-1.5 text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-blue-700 dark:text-cyan-400">
                         <Activity className="h-3 w-3" />

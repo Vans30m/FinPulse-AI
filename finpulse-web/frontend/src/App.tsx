@@ -123,6 +123,19 @@ export default function App() {
           setIsLoggedIn(true);
           sessionStorage.setItem('finpulse_pin_verified', 'true');
           setIsLoginModalOpen(false);
+          profileService.getProfile()
+            .then(data => {
+              if (data?.preferences?.theme) {
+                setTheme(data.preferences.theme as Parameters<typeof setTheme>[0]);
+              } else {
+                setTheme('light');
+              }
+            })
+            .catch(() => {
+              if (!localStorage.getItem('theme')) {
+                setTheme('light');
+              }
+            });
         }}
         onLogout={() => {
           setIsLoggedIn(false);
