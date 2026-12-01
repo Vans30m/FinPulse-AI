@@ -1,552 +1,413 @@
 import { Router, Request, Response } from 'express';
-import axios from 'axios';
-import { yahooFinance } from '../utils/yahooClient.js';
-import { getAiCache, setAiCache } from '../utils/aiCache.js';
 import { prisma } from '../prisma.js';
 import { protect, type AuthenticatedRequest } from '../utils/auth.js';
+import {
+  getAiCache,
+  getStaleAiCache,
+  setAiCache,
+  withInFlightDedup,
+} from '../utils/aiCache.js';
+import { callUnifiedLLM } from '../utils/llmClient.js';
+import {
+  computeTechnicals,
+  fetchDailyBars,
+  fetchQuotesMap,
+  getLiveMarketTelemetry,
+  type LiveMarketTelemetry,
+} from '../utils/marketQuant.js';
 
 const router = Router();
 
-
-async function fetchAdvisorQuotes(symbols: string[]) {
-  if (symbols.length === 0) return {} as Record<string, number>;
-
-  try {
-    const response = await yahooFinance.quote(symbols);
-    const quotes = Array.isArray(response) ? response : [response];
-    return quotes.reduce<Record<string, number>>((prices, quote: any) => {
-      const price = Number(quote.regularMarketPrice);
-      if (quote.symbol && Number.isFinite(price) && price > 0) {
-        prices[String(quote.symbol).toUpperCase()] = price;
-      }
-      return prices;
-    }, {});
-  } catch (error: any) {
-    console.warn('Advisor quote validation failed:', error.message);
-    return {} as Record<string, number>;
-  }
+function formatTelemetryCompact(t: LiveMarketTelemetry): string {
+  const idx = t.indices
+    .map((q) => `${q.symbol}:${q.price}(${q.changePercent >= 0 ? '+' : ''}${q.changePercent}%)`)
+    .join(',');
+  const sec = t.sectors
+    .slice()
+    .sort((a, b) => b.changePercent - a.changePercent)
+    .map((s) => `${s.sector}=${s.changePercent >= 0 ? '+' : ''}${s.changePercent}%`)
+    .join(',');
+  const vix = t.vix ? `VIX=${t.vix.price}(${t.vix.changePercent}%)` : '';
+  const comm = t.commodities.map((c) => `${c.symbol}:${c.price}(${c.changePercent}%)`).join(',');
+  return `Indices[${idx}] ${vix} Commodities[${comm}] Sectors[${sec}]`;
 }
 
-// Robustly extract the best JSON object/array from an LLM response.
-// Strategy: strip <think> blocks, collect ALL complete JSON structures via
-// stack-based bracket tracking, then return the LAST one.
-function extractJSON(raw: string): string {
-  // Step 1: strip think blocks (closed and unclosed)
-  let text = raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/<think>[\s\S]*/gi, '')
-    .replace(/```json/gi, '')
-    .replace(/```/g, '')
-    .trim();
+function buildQuantitativeBrief(t: LiveMarketTelemetry) {
+  const avgIdx =
+    t.indices.length > 0
+      ? t.indices.reduce((s, q) => s + q.changePercent, 0) / t.indices.length
+      : 0;
+  const vixPrice = t.vix?.price ?? 18;
+  const marketMood = avgIdx >= 0.35 ? 'Bullish' : avgIdx <= -0.35 ? 'Bearish' : 'Neutral';
+  const riskLevel = vixPrice >= 24 ? 'High' : vixPrice <= 15 ? 'Low' : 'Medium';
+  const confidence = Math.min(90, Math.max(52, Math.round(62 + Math.abs(avgIdx) * 14)));
 
-  // Step 2: collect ALL top-level JSON structures via stack-based tracking
-  const candidates: string[] = [];
-  let i = 0;
-  while (i < text.length) {
-    const ch = text[i];
-    if (ch === '{' || ch === '[') {
-      const start = i;
-      const stack: string[] = [];
-      let inStr = false;
-      let esc = false;
-      let closed = false;
+  const sortedSectors = t.sectors.slice().sort((a, b) => b.changePercent - a.changePercent);
+  const topSector = sortedSectors[0];
+  const laggingSector = sortedSectors[sortedSectors.length - 1];
 
-      for (let j = i; j < text.length; j++) {
-        const c = text[j];
-        if (esc) { esc = false; continue; }
-        if (c === '\\' && inStr) { esc = true; continue; }
-        if (c === '"') { inStr = !inStr; continue; }
-        if (inStr) continue;
+  const insights = [
+    ...t.indices
+      .slice(0, 2)
+      .map((q) => `${q.shortName} (${q.symbol}) trading at ${q.price} (${q.changePercent >= 0 ? '+' : ''}${q.changePercent}%).`),
+    topSector && laggingSector
+      ? `${topSector.sector} leads (${topSector.changePercent >= 0 ? '+' : ''}${topSector.changePercent}%) while ${laggingSector.sector} lags (${laggingSector.changePercent >= 0 ? '+' : ''}${laggingSector.changePercent}%).`
+      : `VIX volatility stands at ${vixPrice}.`,
+  ];
 
-        if (c === '{' || c === '[') {
-          stack.push(c);
-        } else if (c === '}' || c === ']') {
-          const top = stack[stack.length - 1];
-          if ((c === '}' && top === '{') || (c === ']' && top === '[')) {
-            stack.pop();
-            if (stack.length === 0) {
-              candidates.push(text.slice(start, j + 1));
-              i = j; // fast forward outer index
-              closed = true;
-              break;
-            }
-          }
-        }
-      }
-      if (!closed) break; // unclosed bracket — stop scanning
-    }
-    i++;
-  }
+  const sectorStrength = t.sectors.map((s) => ({
+    sector: s.sector,
+    score: s.score,
+    reason: `${s.etf} ${s.changePercent >= 0 ? 'up' : 'down'} ${Math.abs(s.changePercent).toFixed(2)}% in live session.`,
+  }));
 
-  // Step 3: pick the best candidate — prefer the last one (actual data, not schema)
-  let best = '';
-  if (candidates.length > 0) {
-    best = candidates[candidates.length - 1];
-  } else {
-    // Greedy match fallback
-    const m = text.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
-    best = m ? m[1] : text;
-  }
-
-  // Step 4: strip ellipsis placeholders qwen/LLMs use in schema examples
-  best = best
-    .replace(/\[\s*\.{2,}\s*\]/g, '[]')        // [ ... ] -> []
-    .replace(/\{\s*\.{2,}\s*\}/g, '{}')        // { ... } -> {}
-    .replace(/:\s*\.{2,}/gm, ': null')          // "key": ... -> "key": null
-    .replace(/,\s*\.{2,}\s*(?=[,\]\}])/g, '')  // , ... , or , ... ]
-    .replace(/\.{2,}/g, '')                      // any remaining dot sequences
-    .replace(/\u2026/g, '')                       // Unicode ellipsis
-    .replace(/,\s*([}\]])/g, '$1')               // trailing commas
-    .replace(/,\s*,/g, ',');                      // double commas
-
-  return best;
+  return {
+    marketMood,
+    confidence,
+    riskLevel,
+    insights,
+    sectorStrength,
+    todayRisk: t.vix
+      ? `CBOE Volatility Index (^VIX) is at ${t.vix.price} (${t.vix.changePercent >= 0 ? '+' : ''}${t.vix.changePercent}%), indicating ${riskLevel.toLowerCase()} near-term implied swings.`
+      : 'Monitor benchmark index breadth and intraday volume.',
+    summary: `Global equities show ${marketMood.toLowerCase()} breadth (${avgIdx >= 0 ? '+' : ''}${avgIdx.toFixed(2)}% avg index move) led by ${topSector?.sector || 'large-caps'}.`,
+    generatedAt: new Date().toISOString(),
+  };
 }
 
-function repairJSON(jsonStr: string): string {
-  let str = jsonStr.trim().replace(/,\s*$/, '');
-  const stack: string[] = [];
-  let inStr = false;
-  let esc = false;
+function buildQuantitativeDrivers(t: LiveMarketTelemetry) {
+  const sortedSectors = t.sectors.slice().sort((a, b) => b.changePercent - a.changePercent);
+  const topTwo = sortedSectors.slice(0, 2);
+  const bottomTwo = sortedSectors.slice(-2);
+  const sp = t.indices.find((i) => i.symbol === '^GSPC') || t.indices[0];
+  const nq = t.indices.find((i) => i.symbol === '^IXIC');
+  const vix = t.vix;
+  const oil = t.commodities.find((c) => c.symbol === 'CL=F');
+  const gold = t.commodities.find((c) => c.symbol === 'GC=F');
 
-  for (let i = 0; i < str.length; i++) {
-    const c = str[i];
-    if (esc) { esc = false; continue; }
-    if (c === '\\' && inStr) { esc = true; continue; }
-    if (c === '"') { inStr = !inStr; continue; }
-    if (inStr) continue;
-
-    if (c === '{' || c === '[') {
-      stack.push(c);
-    } else if (c === '}' || c === ']') {
-      const top = stack[stack.length - 1];
-      if ((c === '}' && top === '{') || (c === ']' && top === '[')) {
-        stack.pop();
-      }
-    }
-  }
-
-  if (inStr) {
-    str += '"';
-  }
-  str = str.replace(/,\s*$/, '');
-
-  while (stack.length > 0) {
-    const top = stack.pop();
-    if (top === '{') str += '}';
-    else if (top === '[') str += ']';
-  }
-
-  return str;
-}
-
-function safeParseJSON(rawText: string): any {
-  const extracted = extractJSON(rawText);
-  try {
-    return JSON.parse(extracted);
-  } catch (err) {
-    const repaired = repairJSON(extracted);
-    return JSON.parse(repaired);
-  }
-}
-
-// Centralized LLM fetcher helper with sequential queue & rate-limit throttling
-let llmQueueChain: Promise<any> = Promise.resolve();
-
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function queryLLM(prompt: string, fallbackData: any): Promise<any> {
-  const currentTask = llmQueueChain.then(
-    async () => {
-      await delay(2000); // 2s delay between sequential API calls to prevent 429 rate limits
-      return executeLLMQuery(prompt, fallbackData);
-    },
-    async () => {
-      await delay(2000);
-      return executeLLMQuery(prompt, fallbackData);
-    }
+  const bullishFactors = topTwo.map(
+    (s) => `${s.sector} (${s.etf}) gaining ${s.changePercent >= 0 ? '+' : ''}${s.changePercent}%`
   );
-  llmQueueChain = currentTask;
-  return currentTask;
-}
+  if (nq && nq.changePercent > 0) {
+    bullishFactors.push(`Nasdaq advancing ${nq.changePercent}% on growth leadership`);
+  }
 
-async function queryGroqLLM(prompt: string, fallbackData: any): Promise<any> {
-  const currentTask = llmQueueChain.then(
-    async () => {
-      await delay(2000);
-      return executeGroqQuery(prompt, fallbackData);
-    },
-    async () => {
-      await delay(2000);
-      return executeGroqQuery(prompt, fallbackData);
-    }
+  const bearishFactors = bottomTwo.map(
+    (s) => `${s.sector} (${s.etf}) lagging at ${s.changePercent >= 0 ? '+' : ''}${s.changePercent}%`
   );
-  llmQueueChain = currentTask;
-  return currentTask;
+  if (vix && vix.price > 20) {
+    bearishFactors.push(`Elevated volatility with VIX at ${vix.price}`);
+  }
+
+  return {
+    question: sp
+      ? `Why is ${sp.shortName} ${sp.changePercent >= 0 ? 'up' : 'down'} ${Math.abs(sp.changePercent)}% today?`
+      : 'What is driving market sentiment today?',
+    analysis: [
+      sp
+        ? `${sp.shortName} sits at ${sp.price} (${sp.changePercent >= 0 ? '+' : ''}${sp.changePercent}%)${nq ? ` alongside Nasdaq at ${nq.price} (${nq.changePercent >= 0 ? '+' : ''}${nq.changePercent}%)` : ''}.`
+        : 'Benchmark equities reflect live cross-sector rotation.',
+      `Sector breadth shows ${topTwo[0]?.sector || 'leaders'} outperforming ${bottomTwo[bottomTwo.length - 1]?.sector || 'defensives'}.`,
+      gold || oil
+        ? `Cross-asset moves: ${gold ? `Gold ${gold.price} (${gold.changePercent >= 0 ? '+' : ''}${gold.changePercent}%)` : ''}${gold && oil ? ', ' : ''}${oil ? `WTI Crude ${oil.price} (${oil.changePercent >= 0 ? '+' : ''}${oil.changePercent}%)` : ''}.`
+        : 'Safe-haven and energy flows remain key macro gauges.',
+    ],
+    macroEvent: {
+      title: vix ? `Live Volatility Check (VIX ${vix.price})` : 'Cross-Asset Sector Rotation',
+      impact: vix && vix.price >= 24 ? 'High' : vix && vix.price <= 15 ? 'Low' : 'Medium',
+      description: vix
+        ? `^VIX moved ${vix.changePercent >= 0 ? '+' : ''}${vix.changePercent}% to ${vix.price}, framing institutional hedging demand.`
+        : 'Live equity ETF flows reflect ongoing rate and earnings repricing.',
+    },
+    bullishFactors,
+    bearishFactors,
+    watchNext: [
+      ...t.indices.slice(0, 2).map((i) => `${i.symbol} hold near ${i.price}`),
+      vix ? `VIX reaction around ${vix.price}` : 'Treasury & commodity follow-through',
+    ],
+    summary: sp
+      ? `${sp.shortName} (${sp.changePercent >= 0 ? '+' : ''}${sp.changePercent}%) is led by ${topTwo[0]?.sector || 'strong sectors'} while ${bottomTwo[bottomTwo.length - 1]?.sector || 'laggards'} trails.`
+      : 'Markets trade on live sector and macro positioning.',
+    generatedAt: new Date().toISOString(),
+  };
 }
 
-async function executeGroqQuery(prompt: string, fallbackData: any): Promise<any> {
-  const groqKey = process.env.GROQ_API_KEY || process.env.GROQ_API_KEY_SECONDARY;
-  if (!groqKey || !groqKey.trim()) return fallbackData;
-
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const response = await axios.post(
-        'https://api.groq.com/openai/v1/chat/completions',
-        {
-          model: 'qwen/qwen3.8-27b',
-          messages: [
-            {
-              role: 'system',
-              content: 'You are a professional financial AI assistant. Output ONLY one valid raw JSON object with no markdown, no backticks, and no extra text.'
-            },
-            { role: 'user', content: prompt }
-          ],
-          temperature: 0.2,
-          max_tokens: 4096,
-          reasoning_effort: 'none',
-          reasoning_format: 'hidden',
-        },
-        {
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
-          timeout: 15000,
-        }
-      );
-      const content = response.data?.choices?.[0]?.message?.content;
-      if (content) return safeParseJSON(content);
-    } catch (error: any) {
-      const is429 = error.response?.status === 429 || error.message?.includes('429');
-      if (is429 && attempt === 1) {
-        await delay(2500);
-        continue;
-      }
-      console.warn('Groq advisor query failed; using verified fallback:', error.message);
-      break;
-    }
-  }
-  return fallbackData;
+function buildQuantitativePulse(t: LiveMarketTelemetry) {
+  const avg =
+    t.indices.length > 0
+      ? t.indices.reduce((s, q) => s + q.changePercent, 0) / t.indices.length
+      : 0;
+  const sentiment = avg >= 0.35 ? 'Bullish' : avg <= -0.35 ? 'Bearish' : 'Neutral';
+  return {
+    sentiment,
+    summary: t.indices
+      .map((i) => `${i.shortName} ${i.changePercent >= 0 ? '+' : ''}${i.changePercent}%`)
+      .join(' | '),
+    insights: [
+      ...t.indices.slice(0, 3).map((i) => `${i.shortName} (${i.symbol}) at ${i.price} (${i.changePercent >= 0 ? '+' : ''}${i.changePercent}%).`),
+      ...t.commodities.map((c) => `${c.shortName} at ${c.price} (${c.changePercent >= 0 ? '+' : ''}${c.changePercent}%).`),
+    ],
+    generatedAt: new Date().toISOString(),
+  };
 }
 
-async function executeLLMQuery(prompt: string, fallbackData: any): Promise<any> {
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_SECONDARY;
-  const geminiKeySecondary = process.env.GEMINI_API_KEY_SECONDARY || process.env.GEMINI_API_KEY;
+async function buildQuantitativeFearGreed(t: LiveMarketTelemetry) {
+  const spBars = await fetchDailyBars('^GSPC').catch(() => []);
+  const vix = t.vix?.price ?? 18;
+  // VIX component: VIX 12 -> ~85 greed, VIX 30 -> ~25 fear
+  const vixComponent = Math.max(5, Math.min(95, 110 - vix * 2.6));
+  // Momentum component from ^GSPC vs 50d SMA
+  let momentumComponent = 50;
+  let yesterdayScore = Math.round(vixComponent);
+  let lastWeekScore = Math.round(vixComponent);
+  let lastMonthScore = Math.round(vixComponent);
 
-  // 1. Try Gemini Primary
-  if (geminiKey && geminiKey.trim() !== '') {
-    try {
-      const response = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-        {
-          contents: [
-            {
-              parts: [
-                {
-                  text: `${prompt}\n\nIMPORTANT: Respond with ONLY a raw JSON block, matching the exact format. No markdown, no triple backticks.`
-                }
-              ]
-            }
-          ]
-        },
-        {
-          headers: { 'Content-Type': 'application/json' },
-          timeout: 5000
-        }
-      );
+  if (spBars.length >= 50) {
+    const closes = spBars.map((b) => b.close);
+    const cur = closes[closes.length - 1];
+    const sma50 = closes.slice(-50).reduce((a, b) => a + b, 0) / 50;
+    const distPct = ((cur - sma50) / sma50) * 100;
+    momentumComponent = Math.max(10, Math.min(95, 50 + distPct * 8));
 
-      const rawText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (rawText) {
-        return safeParseJSON(rawText);
-      }
-    } catch (err: any) {
-      console.warn('Gemini primary query failed, trying secondary...', err.message);
-    }
+    const prev1 = closes[closes.length - 2] ?? cur;
+    const prev5 = closes[closes.length - 6] ?? cur;
+    const prev21 = closes[closes.length - 22] ?? cur;
+    yesterdayScore = Math.round(Math.max(5, Math.min(95, 50 + ((prev1 - sma50) / sma50) * 800 * 0.5 + (vixComponent - 50) * 0.5)));
+    lastWeekScore = Math.round(Math.max(5, Math.min(95, 50 + ((prev5 - sma50) / sma50) * 800 * 0.6)));
+    lastMonthScore = Math.round(Math.max(5, Math.min(95, 50 + ((prev21 - sma50) / sma50) * 800 * 0.6)));
   }
 
-  // 2. Try Gemini Secondary
-  if (geminiKeySecondary && geminiKeySecondary.trim() !== '') {
-    try {
-      const response = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKeySecondary}`,
-        {
-          contents: [
-            {
-              parts: [
-                {
-                  text: `${prompt}\n\nIMPORTANT: Respond with ONLY a raw JSON block, matching the exact format. No markdown, no triple backticks.`
-                }
-              ]
-            }
-          ]
-        },
-        {
-          headers: { 'Content-Type': 'application/json' },
-          timeout: 5000
-        }
-      );
+  const score = Math.round(Math.max(0, Math.min(100, vixComponent * 0.55 + momentumComponent * 0.45)));
+  const sentiment =
+    score >= 70 ? 'Extreme Greed' : score >= 56 ? 'Greed' : score <= 30 ? 'Extreme Fear' : score <= 44 ? 'Fear' : 'Neutral';
 
-      const rawText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (rawText) {
-        return safeParseJSON(rawText);
-      }
-    } catch (err: any) {
-      console.warn('Gemini secondary query failed, trying Groq...', err.message);
-    }
-  }
+  const topSector = t.sectors.slice().sort((a, b) => b.changePercent - a.changePercent)[0];
+  const botSector = t.sectors.slice().sort((a, b) => a.changePercent - b.changePercent)[0];
 
-  // 3. Try Groq (with 429 retry logic)
-  const groqKey = process.env.GROQ_API_KEY || process.env.GROQ_API_KEY_SECONDARY;
-  if (groqKey && groqKey.trim() !== '') {
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        const response = await axios.post(
-          'https://api.groq.com/openai/v1/chat/completions',
-          {
-            model: 'qwen/qwen3.8-27b',
-            messages: [
-              {
-                role: 'system',
-                content: 'You are a professional financial AI assistant. After your reasoning, output ONLY a valid raw JSON object with no markdown, no backticks, no extra text.'
-              },
-              {
-                role: 'user',
-                content: prompt
-              }
-            ],
-            temperature: 0.3,
-            max_tokens: 4096,
-            reasoning_effort: 'none',
-            reasoning_format: 'hidden',
-          },
-          {
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${groqKey}`
-            },
-            timeout: 15000
-          }
-        );
-
-        const content = response.data?.choices?.[0]?.message?.content;
-        if (content) {
-          return safeParseJSON(content);
-        }
-      } catch (err: any) {
-        const is429 = err.response?.status === 429 || err.message?.includes('429');
-        if (is429 && attempt === 1) {
-          console.warn(`Groq API returned 429 Rate Limit. Waiting 2.5s before retry (attempt ${attempt}/2)...`);
-          await delay(2500);
-          continue;
-        }
-        console.warn('Groq query failed, using static fallback...', err.message);
-        break;
-      }
-    }
-  }
-
-  // 4. Static mock fallback
-  return fallbackData;
+  return {
+    score,
+    sentiment,
+    description: `Derived from live ^VIX (${vix}) and S&P 500 50-day trend distance, placing sentiment in ${sentiment} territory.`,
+    investorTakeaways: [
+      `Implied volatility (^VIX) at ${vix} suggests ${vix >= 22 ? 'defensive position sizing and hedges' : 'contained near-term volatility'}.`,
+      topSector
+        ? `Relative strength favors ${topSector.sector} (${topSector.changePercent >= 0 ? '+' : ''}${topSector.changePercent}%).`
+        : 'Focus on quality balance sheets and trend support.',
+    ],
+    risk: botSector
+      ? `Weakness concentrated in ${botSector.sector} (${botSector.changePercent}%).`
+      : 'Macro volatility spikes around economic releases.',
+    opportunity: topSector
+      ? `Constructive momentum in ${topSector.sector} (${topSector.etf}).`
+      : 'Accumulating leaders near moving-average support.',
+    yesterday: yesterdayScore,
+    lastWeek: lastWeekScore,
+    lastMonth: lastMonthScore,
+    generatedAt: new Date().toISOString(),
+  };
 }
 
 // GET /api/ai/market-brief
 router.get('/market-brief', async (req: Request, res: Response) => {
   const cacheKey = 'ai:market-brief';
   const refresh = req.query.refresh === 'true' || req.query.force === 'true';
-  const cached = refresh ? null : getAiCache(cacheKey);
-  if (cached) return res.json(cached);
-  const fallback = {
-    marketMood: "Neutral",
-    confidence: 65,
-    riskLevel: "Medium",
-    insights: [
-      "Federal Reserve hints at interest rate stability amid cooling inflation data.",
-      "Tech sector experiencing moderate consolidation ahead of major corporate earnings.",
-      "Global energy markets showing volatility due to shipping channel disruptions."
-    ],
-    sectorStrength: [
-      { sector: "Technology", score: 85, reason: "Consistent enterprise cloud spending and generative AI deployment" },
-      { sector: "Healthcare", score: 78, reason: "Strong demand for medical devices and stable biotech earnings" },
-      { sector: "Financials", score: 62, reason: "High net interest margins but loan growth starting to level off" },
-      { sector: "Consumer Discretionary", score: 70, reason: "Resilient consumer spending on travel and luxury items" },
-      { sector: "Energy", score: 68, reason: "Supply tight constraints globally due to shipping channel disruptions" },
-      { sector: "Industrials", score: 58, reason: "Infrastructure bill spending offset by high manufacturing costs" },
-      { sector: "Materials", score: 48, reason: "Slow global manufacturing output affects raw chemical demands" },
-      { sector: "Consumer Defensive", score: 74, reason: "Steady pricing power on essential goods during macro consolidation" },
-      { sector: "Utilities", score: 80, reason: "Strong rotation into defensive yield plays on rate cut expectations" },
-      { sector: "Real Estate", score: 72, reason: "Housing sector recovers slightly as mortgage rates cool" },
-      { sector: "Communication Services", score: 82, reason: "Robust ad spend trends and digital platform engagement" }
-    ],
-    todayRisk: "High volatility expected around the upcoming economic release window.",
-    summary: "Markets are currently trading flat with a slight bias towards risk-off as investors digest the latest economic prints.",
-    generatedAt: new Date().toISOString()
-  };
+  if (!refresh) {
+    const cached = getAiCache(cacheKey);
+    if (cached) return res.json(cached);
+  }
 
-  const prompt = `You are a financial market analyst. Return a single valid JSON object. Do NOT use "..." or ellipsis or any placeholder — write out every item in full.
+  try {
+    const data = await withInFlightDedup(cacheKey, async () => {
+      const telemetry = await getLiveMarketTelemetry();
+      if (!telemetry) {
+        const stale = getStaleAiCache(cacheKey);
+        if (stale) return stale;
+        return null;
+      }
+
+      const quant = buildQuantitativeBrief(telemetry);
+      const prompt = `Live Market Data: ${formatTelemetryCompact(telemetry)}
+Return raw JSON ONLY (no markdown, no ellipsis). Required keys:
 {
-  "marketMood": "Bullish",
-  "confidence": 72,
-  "riskLevel": "Medium",
-  "insights": ["Fed signals rate pause amid cooling inflation.", "Tech earnings beat estimates broadly.", "Energy sector pressured by supply surplus."],
-  "sectorStrength": [
-    {"sector": "Technology", "score": 85, "reason": "AI spending drives cloud growth."},
-    {"sector": "Healthcare", "score": 78, "reason": "Strong biotech pipeline results."},
-    {"sector": "Financials", "score": 65, "reason": "Net interest margins solid but loan growth slows."},
-    {"sector": "Consumer Discretionary", "score": 70, "reason": "Travel and luxury spending resilient."},
-    {"sector": "Energy", "score": 60, "reason": "Crude supply surplus pressures oil prices."},
-    {"sector": "Industrials", "score": 55, "reason": "Capital expenditure cuts weigh on sector."},
-    {"sector": "Materials", "score": 48, "reason": "Slowing global manufacturing dampens demand."},
-    {"sector": "Consumer Defensive", "score": 74, "reason": "Pricing power on essentials supports margins."},
-    {"sector": "Utilities", "score": 80, "reason": "Defensive rotation on rate cut expectations."},
-    {"sector": "Real Estate", "score": 68, "reason": "Housing recovers as mortgage rates cool."},
-    {"sector": "Communication Services", "score": 76, "reason": "Robust ad spend and streaming engagement."}
-  ],
-  "todayRisk": "Watch for CPI print volatility at market open.",
-  "summary": "Markets are biased bullish with tech leading. Inflation cooling supports rate-cut bets.",
-  "generatedAt": "2024-01-01T00:00:00.000Z"
-}
-Replace ALL values above with REAL, CURRENT, insightful data. Keep reason strings concise (under 12 words each). All 11 sectors MUST appear in sectorStrength. Return ONLY the raw JSON object. No markdown, no backticks, no extra text, no ellipsis.`;
+  "marketMood": "Bullish" | "Neutral" | "Bearish",
+  "confidence": number (0-100),
+  "riskLevel": "Low" | "Medium" | "High",
+  "insights": [3 concise bullets citing the live numbers],
+  "sectorStrength": [all 11 sectors matching: Technology, Healthcare, Financials, Consumer Discretionary, Energy, Industrials, Materials, Consumer Defensive, Utilities, Real Estate, Communication Services, each { "sector": string, "score": number, "reason": string (<12 words) }],
+  "todayRisk": string,
+  "summary": string
+}`;
 
-  const result = await queryLLM(prompt, fallback);
-  result.generatedAt = new Date().toISOString();
-  setAiCache(cacheKey, result);
-  res.json(result);
+      const llmRes = await callUnifiedLLM(prompt, { maxTokens: 950, temperature: 0.2 });
+      const out = llmRes.data && llmRes.data.marketMood && Array.isArray(llmRes.data.sectorStrength)
+        ? { ...quant, ...llmRes.data, generatedAt: new Date().toISOString(), aiSource: llmRes.provider }
+        : { ...quant, aiSource: 'quantitative' };
+
+      setAiCache(cacheKey, out, llmRes.data ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000);
+      return out;
+    });
+
+    if (!data) {
+      return res.status(503).json({ error: 'Live market telemetry unavailable to generate market brief.' });
+    }
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: err.message || 'Failed to generate market brief' });
+  }
 });
 
 // GET /api/ai/market-drivers
 router.get('/market-drivers', async (req: Request, res: Response) => {
   const cacheKey = 'ai:market-drivers';
   const refresh = req.query.refresh === 'true' || req.query.force === 'true';
-  const cached = refresh ? null : getAiCache(cacheKey);
-  if (cached) return res.json(cached);
+  if (!refresh) {
+    const cached = getAiCache(cacheKey);
+    if (cached) return res.json(cached);
+  }
 
-  const fallback = {
-    question: "Why are markets trading mixed today?",
-    analysis: [
-      "Federal Reserve rate policy expectations remain the dominant driver for institutional equity positioning.",
-      "Earnings reports from top tech market leaders are showing steady margin expansion despite high input costs.",
-      "Energy market fluctuations and geopolitical headlines continue to create localized volatility in commodity-linked sectors."
-    ],
-    macroEvent: {
-      title: "US Inflation & CPI Data Print",
-      impact: "High",
-      description: "Investors are awaiting upcoming inflation data to gauge the likelihood of interest rate adjustments."
-    },
-    bullishFactors: [
-      "Accelerating AI enterprise cloud adoption",
-      "Resilient consumer balance sheets and low unemployment",
-      "Strong corporate cash balances supporting share buybacks"
-    ],
-    bearishFactors: [
-      "Elevated interest rate environment compressing valuation multiples",
-      "Geopolitical friction impacting global shipping routes and supply chains",
-      "Consolidation in commercial real estate lending portfolios"
-    ],
-    watchNext: [
-      "Federal Reserve chair testimony & FOMC minutes release",
-      "Quarterly earnings reports from mega-cap technology stalwarts",
-      "Weekly crude oil inventory and treasury yield curve movements"
-    ],
-    summary: "Markets are currently navigating a balance between strong corporate fundamentals and macroeconomic interest rate headwinds.",
-    generatedAt: new Date().toISOString()
-  };
+  try {
+    const data = await withInFlightDedup(cacheKey, async () => {
+      const telemetry = await getLiveMarketTelemetry();
+      if (!telemetry) {
+        const stale = getStaleAiCache(cacheKey);
+        if (stale) return stale;
+        return null;
+      }
 
-  const prompt = `You are a professional financial market analyst. Return a single valid JSON object with NO markdown, NO backticks matching this structure:
+      const quant = buildQuantitativeDrivers(telemetry);
+      const prompt = `Live Market Data: ${formatTelemetryCompact(telemetry)}
+Return raw JSON ONLY with keys:
 {
-  "question": "What is driving market sentiment today?",
-  "analysis": [
-    "Macroeconomic indicators point to sustained economic resilience.",
-    "Institutional inflows favor large-cap technology leaders."
-  ],
-  "macroEvent": {
-    "title": "Fed Policy Update",
-    "impact": "High",
-    "description": "Rate pause expectations guide short-term market momentum."
-  },
-  "bullishFactors": ["Strong tech earnings", "Cooling inflation trends"],
-  "bearishFactors": ["High benchmark interest rates", "Shipping disruptions"],
-  "watchNext": ["Upcoming CPI print", "Treasury yield movements"],
-  "summary": "Markets balance strong corporate earnings against interest rate caution.",
-  "generatedAt": "2024-01-01T00:00:00.000Z"
-}
-Replace ALL values with real, current, insightful financial data. Return ONLY valid JSON.`;
+  "question": string,
+  "analysis": [2-3 concise points],
+  "macroEvent": { "title": string, "impact": "High" | "Medium" | "Low", "description": string },
+  "bullishFactors": [2-3 short strings],
+  "bearishFactors": [2-3 short strings],
+  "watchNext": [2-3 short strings],
+  "summary": string
+}`;
 
-  const result = await queryLLM(prompt, fallback);
-  result.generatedAt = new Date().toISOString();
-  setAiCache(cacheKey, result);
-  res.json(result);
+      const llmRes = await callUnifiedLLM(prompt, { maxTokens: 600, temperature: 0.25 });
+      const out = llmRes.data && llmRes.data.summary && Array.isArray(llmRes.data.analysis)
+        ? { ...quant, ...llmRes.data, generatedAt: new Date().toISOString(), aiSource: llmRes.provider }
+        : { ...quant, aiSource: 'quantitative' };
+
+      setAiCache(cacheKey, out, llmRes.data ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000);
+      return out;
+    });
+
+    if (!data) {
+      return res.status(503).json({ error: 'Live market telemetry unavailable for market drivers.' });
+    }
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: err.message || 'Failed to generate market drivers' });
+  }
 });
 
 // GET /api/ai/global-market-pulse
 router.get('/global-market-pulse', async (req: Request, res: Response) => {
   const cacheKey = 'ai:global-market-pulse';
   const refresh = req.query.refresh === 'true' || req.query.force === 'true';
-  const cached = refresh ? null : getAiCache(cacheKey);
-  if (cached) return res.json(cached);
-  const fallback = {
-    sentiment: "Neutral",
-    summary: "Broad indices are experiencing tight consolidation. US jobs data has triggered a reallocation from equities to defensive bonds.",
-    insights: [
-      "European indices open lower tracking minor Asian weakness.",
-      "Crude oil prices steady after bouncing off support levels.",
-      "Gold gains on safe-haven flows and softer dollar."
-    ],
-    generatedAt: new Date().toISOString()
-  };
+  if (!refresh) {
+    const cached = getAiCache(cacheKey);
+    if (cached) return res.json(cached);
+  }
 
-  const prompt = `You are a financial market analyst. Return a single valid JSON object (no extra text, no markdown) with exactly these keys and value types shown in the example:
+  try {
+    const data = await withInFlightDedup(cacheKey, async () => {
+      const telemetry = await getLiveMarketTelemetry();
+      if (!telemetry) {
+        const stale = getStaleAiCache(cacheKey);
+        if (stale) return stale;
+        return null;
+      }
+
+      const quant = buildQuantitativePulse(telemetry);
+      const prompt = `Live Market Data: ${formatTelemetryCompact(telemetry)}
+Return raw JSON ONLY:
 {
-  "sentiment": "Bullish",
-  "summary": "Global indices trade cautiously as investors await Fed minutes. Asian markets closed mixed.",
-  "insights": ["European indices softer on energy drag.", "Crude oil rebounds from support.", "Gold gains on safe-haven demand."],
-  "generatedAt": "2024-01-01T00:00:00.000Z"
-}
-Replace ALL example values with real, current data. Return only the JSON object.`;
+  "sentiment": "Bullish" | "Neutral" | "Bearish",
+  "summary": string (2 concise sentences citing live moves),
+  "insights": [3 concise bullets]
+}`;
 
-  const result = await queryLLM(prompt, fallback);
-  result.generatedAt = new Date().toISOString();
-  setAiCache(cacheKey, result);
-  res.json(result);
+      const llmRes = await callUnifiedLLM(prompt, { maxTokens: 420, temperature: 0.25 });
+      const out = llmRes.data && llmRes.data.sentiment && Array.isArray(llmRes.data.insights)
+        ? { ...quant, ...llmRes.data, generatedAt: new Date().toISOString(), aiSource: llmRes.provider }
+        : { ...quant, aiSource: 'quantitative' };
+
+      setAiCache(cacheKey, out, llmRes.data ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000);
+      return out;
+    });
+
+    if (!data) {
+      return res.status(503).json({ error: 'Live market telemetry unavailable for global pulse.' });
+    }
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: err.message || 'Failed to generate global pulse' });
+  }
 });
 
 // GET /api/ai/fear-greed
 router.get('/fear-greed', async (req: Request, res: Response) => {
   const cacheKey = 'ai:fear-greed';
   const refresh = req.query.refresh === 'true' || req.query.force === 'true';
-  const cached = refresh ? null : getAiCache(cacheKey);
-  if (cached) return res.json(cached);
-  const fallback = {
-    score: 48,
-    sentiment: "Neutral",
-    description: "The index points to a neutral sentiment. Extreme market volatility has receded, but long-term momentum is capped.",
-    investorTakeaways: [
-      "Avoid chasing breakouts in high-beta tech names.",
-      "Build positions in dividend-yielding defensive sectors."
-    ],
-    risk: "Valuation premiums in AI-centric stocks remain high.",
-    opportunity: "Undervalued financial and health sector leaders present good entry points.",
-    yesterday: 50,
-    lastWeek: 45,
-    lastMonth: 55,
-    generatedAt: new Date().toISOString()
-  };
+  if (!refresh) {
+    const cached = getAiCache(cacheKey);
+    if (cached) return res.json(cached);
+  }
 
-  const prompt = `You are a financial market analyst. Return a single valid JSON object (no extra text, no markdown) with exactly these keys and value types shown in the example:
+  try {
+    const data = await withInFlightDedup(cacheKey, async () => {
+      const telemetry = await getLiveMarketTelemetry();
+      if (!telemetry) {
+        const stale = getStaleAiCache(cacheKey);
+        if (stale) return stale;
+        return null;
+      }
+
+      const quant = await buildQuantitativeFearGreed(telemetry);
+      const prompt = `Live Fear & Greed Quant Context: score=${quant.score} (${quant.sentiment}), VIX=${telemetry.vix?.price ?? 'N/A'}, ${formatTelemetryCompact(telemetry)}.
+Return raw JSON ONLY refining the commentary (keep numeric score=${quant.score}, yesterday=${quant.yesterday}, lastWeek=${quant.lastWeek}, lastMonth=${quant.lastMonth}):
 {
-  "score": 52,
-  "sentiment": "Neutral",
-  "description": "Markets show balanced sentiment. Volatility has eased but long-term momentum is capped by macro headwinds.",
-  "investorTakeaways": ["Avoid chasing high-beta tech breakouts.", "Accumulate dividend-yielding defensive names."],
-  "risk": "AI valuation premiums remain stretched.",
-  "opportunity": "Undervalued financials and healthcare leaders offer entry points.",
-  "yesterday": 50,
-  "lastWeek": 46,
-  "lastMonth": 55,
-  "generatedAt": "2024-01-01T00:00:00.000Z"
-}
-Replace ALL example values with real, current data. Return only the JSON object.`;
+  "score": ${quant.score},
+  "sentiment": "${quant.sentiment}",
+  "description": string,
+  "investorTakeaways": [string, string],
+  "risk": string,
+  "opportunity": string,
+  "yesterday": ${quant.yesterday},
+  "lastWeek": ${quant.lastWeek},
+  "lastMonth": ${quant.lastMonth}
+}`;
 
-  const result = await queryLLM(prompt, fallback);
-  result.generatedAt = new Date().toISOString();
-  setAiCache(cacheKey, result);
-  res.json(result);
+      const llmRes = await callUnifiedLLM(prompt, { maxTokens: 450, temperature: 0.25 });
+      const out = llmRes.data && typeof llmRes.data.score === 'number' && llmRes.data.description
+        ? {
+            ...quant,
+            ...llmRes.data,
+            score: quant.score,
+            yesterday: quant.yesterday,
+            lastWeek: quant.lastWeek,
+            lastMonth: quant.lastMonth,
+            generatedAt: new Date().toISOString(),
+            aiSource: llmRes.provider,
+          }
+        : { ...quant, aiSource: 'quantitative' };
+
+      setAiCache(cacheKey, out, llmRes.data ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000);
+      return out;
+    });
+
+    if (!data) {
+      return res.status(503).json({ error: 'Live market telemetry unavailable for Fear & Greed Index.' });
+    }
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: err.message || 'Failed to compute Fear & Greed Index' });
+  }
 });
 
 // GET /api/ai/score/:symbol
@@ -556,101 +417,191 @@ router.get('/score/:symbol', async (req: Request, res: Response) => {
   const upperSymbol = symbol.toUpperCase();
   const cacheKey = `ai:score:${upperSymbol}`;
   const refresh = req.query.refresh === 'true' || req.query.force === 'true';
-  const cached = refresh ? null : getAiCache(cacheKey);
-  if (cached) return res.json(cached);
+  if (!refresh) {
+    const cached = getAiCache(cacheKey);
+    if (cached) return res.json(cached);
+  }
 
-  const fallback = {
-    symbol: upperSymbol,
-    recommendation: "HOLD",
-    confidence: 65,
-    aiScore: 65,
-    trend: "Neutral",
-    momentum: "Neutral Momentum",
-    risk: "Medium",
-    volatility: "Medium",
-    support: null,
-    resistance: null,
-    summary: `AI analysis for ${upperSymbol} is currently unavailable. Showing default neutral assessment.`,
-    keyPoints: ["Waiting for sufficient data to generate AI insights."],
-    generatedAt: new Date().toISOString()
-  };
+  try {
+    const data = await withInFlightDedup(cacheKey, async () => {
+      const [tech, quotes] = await Promise.all([
+        computeTechnicals(upperSymbol),
+        fetchQuotesMap([upperSymbol]),
+      ]);
+      const q = quotes[upperSymbol];
+      if (tech.dataPoints === 0 && !q) {
+        const stale = getStaleAiCache(cacheKey);
+        if (stale) return stale;
+        return null;
+      }
 
-  const prompt = `You are a financial AI analyst. Analyze ${upperSymbol} and return a single valid JSON object (no extra text, no markdown) with exactly these keys:
+      const quantBase = {
+        symbol: upperSymbol,
+        recommendation: tech.verdict,
+        confidence: tech.confidence,
+        aiScore: tech.aiScore,
+        trend: tech.trend,
+        momentum: tech.momentum,
+        risk: tech.risk,
+        volatility: tech.volatility,
+        support: tech.support,
+        resistance: tech.resistance,
+        summary: tech.summary,
+        keyPoints: tech.reasons.slice(0, 3),
+        generatedAt: new Date().toISOString(),
+      };
+
+      const prompt = `Ticker ${upperSymbol}: price=${q?.price ?? tech.price}, changePct=${q?.changePercent ?? 'N/A'}%, PE=${q?.trailingPE ?? 'N/A'}, RSI=${tech.rsi}, MACD=${tech.macd}, Signal=${tech.signal}, SMA50=${tech.sma50}, SMA200=${tech.sma200}, Support=${tech.support}, Resistance=${tech.resistance}, QuantScore=${tech.aiScore}, Verdict=${tech.verdict}.
+Return raw JSON ONLY (keep support=${tech.support}, resistance=${tech.resistance}):
 {
   "symbol": "${upperSymbol}",
-  "recommendation": "BUY" | "HOLD" | "SELL" | "STRONG BUY" | "STRONG SELL",
-  "confidence": number (0-100),
-  "aiScore": number (0-100),
-  "trend": "Bullish" | "Bearish" | "Neutral",
-  "momentum": "Strong Momentum" | "Weak Momentum" | "Neutral Momentum",
-  "risk": "Low" | "Medium" | "High",
-  "volatility": "Low" | "Medium" | "High",
-  "support": number | null,
-  "resistance": number | null,
-  "summary": "string (2-3 sentences)",
-  "keyPoints": ["string", "string", "string"],
-  "generatedAt": "ISO timestamp"
-}
-Use current market context. Return ONLY valid JSON.`;
+  "recommendation": "${tech.verdict}",
+  "confidence": ${tech.confidence},
+  "aiScore": ${tech.aiScore},
+  "trend": "${tech.trend}",
+  "momentum": "${tech.momentum}",
+  "risk": "${tech.risk}",
+  "volatility": "${tech.volatility}",
+  "support": ${tech.support},
+  "resistance": ${tech.resistance},
+  "summary": string (2 concise data-grounded sentences),
+  "keyPoints": [string, string, string]
+}`;
 
-  const result = await queryLLM(prompt, fallback);
-  result.generatedAt = new Date().toISOString();
-  setAiCache(cacheKey, result);
-  res.json(result);
+      const llmRes = await callUnifiedLLM(prompt, { maxTokens: 380, temperature: 0.2 });
+      const out = llmRes.data && llmRes.data.summary && Array.isArray(llmRes.data.keyPoints)
+        ? {
+            ...quantBase,
+            ...llmRes.data,
+            symbol: upperSymbol,
+            support: tech.support,
+            resistance: tech.resistance,
+            generatedAt: new Date().toISOString(),
+            aiSource: llmRes.provider,
+          }
+        : { ...quantBase, aiSource: 'quantitative' };
+
+      setAiCache(cacheKey, out, llmRes.data ? 12 * 60 * 60 * 1000 : 10 * 60 * 1000);
+      return out;
+    });
+
+    if (!data) {
+      return res.status(502).json({ error: `Unable to gather live market data for ${upperSymbol}.` });
+    }
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: err.message || `Failed to score ${upperSymbol}` });
+  }
 });
 
 // GET /api/ai/pick-of-the-day
 router.get('/pick-of-the-day', async (req: Request, res: Response) => {
   const cacheKey = 'ai:pick-of-the-day';
   const refresh = req.query.refresh === 'true' || req.query.force === 'true';
-  const cached = refresh ? null : getAiCache(cacheKey);
-  if (cached) return res.json(cached);
-  const fallback = {
-    symbol: "MSFT",
-    company: "Microsoft Corporation",
-    recommendation: "BUY",
-    confidence: 85,
-    aiScore: 88,
-    currentPrice: 420.55,
-    target: 460.00,
-    stopLoss: 405.00,
-    holdingPeriod: "3-6 Months",
-    risk: "Medium",
-    summary: "Microsoft presents a strong opportunity as Azure AI growth accelerates and Office Copilot monetization scales.",
-    bullishReasons: [
-      "Azure growth exceeding expectations on AI workloads",
-      "Robust balance sheet protects against macro shocks",
-      "Consistent recurring enterprise SaaS revenue streams"
-    ],
-    risks: [
-      "Increasing capital expenditure on data centers",
-      "Stiff competition in generative AI space from competitors"
-    ],
-    generatedAt: new Date().toISOString()
-  };
+  if (!refresh) {
+    const cached = getAiCache(cacheKey);
+    if (cached) return res.json(cached);
+  }
 
-  const prompt = `Generate a stock Pick of the Day in JSON format matching this schema:
-  {
-    "symbol": string,
-    "company": string,
-    "recommendation": "BUY" | "SELL" | "HOLD",
-    "confidence": number (0-100),
-    "aiScore": number (0-100),
-    "currentPrice": number,
-    "target": number,
-    "stopLoss": number,
-    "holdingPeriod": string,
-    "risk": "Low" | "Medium" | "High",
-    "summary": string,
-    "bullishReasons": string[],
-    "risks": string[],
-    "generatedAt": string (ISO timestamp)
-  }`;
+  try {
+    const data = await withInFlightDedup(cacheKey, async () => {
+      const telemetry = await getLiveMarketTelemetry();
+      if (!telemetry || telemetry.leaders.length === 0) {
+        const stale = getStaleAiCache(cacheKey);
+        if (stale) return stale;
+        return null;
+      }
 
-  const result = await queryLLM(prompt, fallback);
-  result.generatedAt = new Date().toISOString();
-  setAiCache(cacheKey, result);
-  res.json(result);
+      // Rank live liquid leaders by positive intraday momentum & compute technicals on top candidate
+      const rankedCandidates = telemetry.leaders
+        .slice()
+        .sort((a, b) => b.changePercent - a.changePercent);
+      const bestQuote = rankedCandidates[0];
+      const tech = await computeTechnicals(bestQuote.symbol);
+
+      const currentPrice = bestQuote.price;
+      const stopLoss = tech.support && tech.support < currentPrice
+        ? tech.support
+        : Number((currentPrice * 0.94).toFixed(2));
+      const resistanceTarget = tech.resistance && tech.resistance > currentPrice
+        ? Number((tech.resistance * 1.05).toFixed(2))
+        : Number((currentPrice * 1.09).toFixed(2));
+
+      const quantPick = {
+        symbol: bestQuote.symbol,
+        company: bestQuote.shortName,
+        recommendation: tech.aiScore >= 50 ? 'BUY' : 'HOLD',
+        confidence: tech.confidence,
+        aiScore: tech.aiScore,
+        currentPrice,
+        target: resistanceTarget,
+        stopLoss,
+        holdingPeriod: '3-6 Months',
+        risk: tech.risk,
+        summary: `${bestQuote.shortName} (${bestQuote.symbol}) trades at $${currentPrice} (${bestQuote.changePercent >= 0 ? '+' : ''}${bestQuote.changePercent}% today)${tech.rsi ? ` with RSI(14) at ${tech.rsi}` : ''} and 20-day support near $${stopLoss}.`,
+        bullishReasons: tech.reasons.slice(0, 3),
+        risks: [
+          `Immediate downside risk below 20-day support at $${stopLoss}.`,
+          bestQuote.trailingPE
+            ? `Valuation stands at ${bestQuote.trailingPE.toFixed(1)}x trailing earnings.`
+            : 'Broader index volatility could trigger profit-taking.',
+        ],
+        generatedAt: new Date().toISOString(),
+      };
+
+      const candidateSummary = rankedCandidates
+        .slice(0, 4)
+        .map((c) => `${c.symbol}(${c.shortName}):$${c.price},${c.changePercent >= 0 ? '+' : ''}${c.changePercent}%`)
+        .join('; ');
+
+      const prompt = `Pick 1 stock from these LIVE verified candidates: [${candidateSummary}]. Top technicals for ${bestQuote.symbol}: score=${tech.aiScore}, RSI=${tech.rsi}, MACD=${tech.macd}, support=$${stopLoss}.
+Return raw JSON ONLY (use exact live currentPrice from the candidates above):
+{
+  "symbol": string,
+  "company": string,
+  "recommendation": "BUY" | "HOLD",
+  "confidence": number (50-95),
+  "aiScore": number (50-95),
+  "currentPrice": number,
+  "target": number,
+  "stopLoss": number,
+  "holdingPeriod": "3-6 Months",
+  "risk": "Low" | "Medium" | "High",
+  "summary": string,
+  "bullishReasons": [string, string, string],
+  "risks": [string, string]
+}`;
+
+      const llmRes = await callUnifiedLLM(prompt, { maxTokens: 520, temperature: 0.25 });
+      let finalOut: any = { ...quantPick, aiSource: 'quantitative' };
+
+      if (llmRes.data && llmRes.data.symbol && llmRes.data.summary) {
+        const pickedSym = String(llmRes.data.symbol).toUpperCase();
+        const verifiedQuote = telemetry.leaders.find((l) => l.symbol === pickedSym);
+        if (verifiedQuote) {
+          finalOut = {
+            ...quantPick,
+            ...llmRes.data,
+            symbol: verifiedQuote.symbol,
+            company: verifiedQuote.shortName,
+            currentPrice: verifiedQuote.price,
+            generatedAt: new Date().toISOString(),
+            aiSource: llmRes.provider,
+          };
+        }
+      }
+
+      setAiCache(cacheKey, finalOut, llmRes.data ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000);
+      return finalOut;
+    });
+
+    if (!data) {
+      return res.status(503).json({ error: 'Live market quotes unavailable for Pick of the Day.' });
+    }
+    res.json(data);
+  } catch (err: any) {
+    res.status(502).json({ error: err.message || 'Failed to generate Pick of the Day' });
+  }
 });
 
 // GET /api/ai/portfolio-advisor
@@ -671,6 +622,7 @@ router.get('/portfolio-advisor', protect, async (req: AuthenticatedRequest, res:
       updatedAt: true,
     },
   });
+
   const account = await prisma.user.findUnique({
     where: { id: userId },
     select: { currency: true, baseCurrency: true },
@@ -678,149 +630,182 @@ router.get('/portfolio-advisor', protect, async (req: AuthenticatedRequest, res:
   const accountCurrency = account?.currency || account?.baseCurrency || 'USD';
   const holdingsVersion = holdings[0]?.updatedAt?.getTime() || 0;
   const cacheKey = `ai:portfolio-advisor:${userId}:${accountCurrency}:${holdings.length}:${holdingsVersion}`;
+
   const cached = getAiCache(cacheKey);
   if (cached) return res.json(cached);
 
-  const livePrices = await fetchAdvisorQuotes(holdings.map((holding) => holding.ticker.toUpperCase()));
-  const portfolioSnapshot = holdings.map((holding) => ({
-    ticker: holding.ticker,
-    name: holding.name,
-    shares: Math.abs(Number(holding.shares) || 0),
-    averageCost: Number(holding.avgCost) || 0,
-    currentPrice: livePrices[holding.ticker.toUpperCase()] || null,
-    quoteCurrency: holding.marketId === 'domestic' ? 'INR' : 'USD',
-    market: holding.marketId,
-    bookedProfitLoss: Number(holding.bookedPL) || 0,
-  }));
+  const result = await withInFlightDedup(cacheKey, async () => {
+    const quotesMap = await fetchQuotesMap(holdings.map((h) => h.ticker.toUpperCase()));
+    const portfolioSnapshot = holdings.map((holding) => {
+      const sym = holding.ticker.toUpperCase();
+      const shares = Math.abs(Number(holding.shares) || 0);
+      const avgCost = Number(holding.avgCost) || 0;
+      const currentPrice = quotesMap[sym]?.price ?? null;
+      const positionValue = currentPrice ? shares * currentPrice : shares * avgCost;
+      const unrealizedPct =
+        currentPrice && avgCost > 0
+          ? Number((((currentPrice - avgCost) / avgCost) * 100).toFixed(2))
+          : 0;
+      return {
+        ticker: holding.ticker,
+        name: holding.name,
+        shares,
+        averageCost: avgCost,
+        currentPrice,
+        positionValue: Number(positionValue.toFixed(2)),
+        unrealizedPct,
+        quoteCurrency: holding.marketId === 'domestic' ? 'INR' : 'USD',
+        market: holding.marketId,
+        bookedProfitLoss: Number(holding.bookedPL) || 0,
+      };
+    });
 
-  const fallback = {
-    healthScore: 78,
-    healthGrade: "A-",
-    diversification: {
-      score: 82,
-      status: "Well Diversified",
-      sectorExposure: "Technology (28%), Financials (18%), Healthcare (12%)",
-      suggestedAllocation: "Increase defensive assets like Utilities or Consumer Staples by 5%",
-      confidence: 85,
-      reason: "Your portfolio has a solid mix of sectors, but tech exposure is slightly high."
-    },
-    riskAnalysis: {
-      score: 45,
-      risk: "Medium",
-      confidence: 80,
-      suggestedAction: "Hedge with gold or short-term treasury bills",
-      reason: "Overall beta is close to 1.1. Market volatility may impact short-term returns."
-    },
-    bestOpportunity: {
-      symbol: "N/A",
-      company: "No verified opportunity",
-      recommendation: "HOLD",
-      currentPrice: 0,
-      targetPrice: 0,
-      expectedUpside: 0,
-      confidence: 0,
-      reason: "No opportunity with a verified live quote is available."
-    },
-    portfolioHealth: {
-      outlook: "Bullish",
-      strengths: [
-        "Strong allocation to high-growth tech leaders",
-        "Consistent dividend yield from financial holdings",
-        "Low exposure to highly speculative penny stocks"
-      ],
-      weaknesses: [
-        "Overly concentrated in US equities",
-        "Slightly low cash reserves for market downturns"
-      ],
-      risks: [
-        "Semiconductor sector cyclicality",
-        "Interest rate fluctuations affecting growth stock valuations"
-      ],
-      recommendations: [
-        "Consider adding 5% exposure to emerging markets",
-        "Set trailing stop-losses on high-gain positions to lock in profits",
-        "Reallocate dividend payouts into defensive dividend Aristocrats"
-      ]
-    },
-    rebalanceSuggestions: [
-      { action: "BUY", asset: "VTI", reason: "Increase broad market diversification" },
-      { action: "SELL", asset: "NVDA", reason: "Trim position to lock in profits and reduce single-stock risk" }
-    ],
-    generatedAt: new Date().toISOString()
-  };
+    const totalVal = portfolioSnapshot.reduce((s, h) => s + h.positionValue, 0);
+    const sortedByWeight = portfolioSnapshot
+      .slice()
+      .sort((a, b) => b.positionValue - a.positionValue);
+    const topHolding = sortedByWeight[0];
+    const topWeightPct = totalVal > 0 && topHolding ? (topHolding.positionValue / totalVal) * 100 : 0;
 
-  const prompt = `Generate a portfolio advisor analysis in JSON format matching this schema:
-  {
-    "healthScore": number (0-100),
-    "healthGrade": string,
-    "diversification": {
-      "score": number (0-100),
-      "status": string,
-      "sectorExposure": string,
-      "suggestedAllocation": string,
-      "confidence": number (0-100),
-      "reason": string
-    },
-    "riskAnalysis": {
-      "score": number (0-100),
-      "risk": "Low" | "Medium" | "High",
-      "confidence": number (0-100),
-      "suggestedAction": string,
-      "reason": string
-    },
-    "bestOpportunity": {
-      "symbol": string,
-      "company": string,
-      "recommendation": string,
-      "currentPrice": number,
-      "targetPrice": number,
-      "expectedUpside": number,
-      "confidence": number (0-100),
-      "reason": string
-    },
-    "portfolioHealth": {
-      "outlook": "Bullish" | "Bearish" | "Neutral",
-      "strengths": string[],
-      "weaknesses": string[],
-      "risks": string[],
-      "recommendations": string[]
-    },
-    "rebalanceSuggestions": [
-      { "action": "BUY" | "SELL" | "HOLD", "asset": string, "reason": string }
-    ],
-    "generatedAt": string (ISO timestamp),
-    "currency": string
-  }
-  Reflect professional and realistic asset management suggestions. Choose the best opportunity only from the supplied portfolio snapshot tickers. Use the supplied currentPrice for any opportunity price, never invent a current price or currency. Set targetPrice in the same quote currency as currentPrice and return the opportunity currency in the currency field. Do not invent holdings, sector weights, prices, transactions, or performance figures. If the snapshot does not contain enough information for a claim, state that limitation in the reason or recommendation.
+    // Quantitative portfolio assessment derived purely from user's real holdings & live quotes
+    const holdingCount = portfolioSnapshot.length;
+    const divScore = holdingCount === 0 ? 0 : Math.min(95, Math.max(25, Math.round(35 + holdingCount * 8 - Math.max(0, topWeightPct - 30) * 0.8)));
+    const riskScore = holdingCount === 0 ? 0 : Math.min(90, Math.max(20, Math.round(30 + topWeightPct * 0.7)));
+    const healthScore = holdingCount === 0 ? 0 : Math.round((divScore + (100 - riskScore) * 0.5 + 30) / 1.5);
+    const healthGrade =
+      healthScore >= 85 ? 'A' : healthScore >= 75 ? 'A-' : healthScore >= 65 ? 'B+' : healthScore >= 55 ? 'B' : 'C';
 
-  Account display currency: ${accountCurrency}
+    const verifiedOpportunityHolding =
+      portfolioSnapshot.find((h) => h.currentPrice && h.currentPrice > 0) || null;
+    const bestOppFallback = verifiedOpportunityHolding && verifiedOpportunityHolding.currentPrice
+      ? {
+          symbol: verifiedOpportunityHolding.ticker.toUpperCase(),
+          company: verifiedOpportunityHolding.name,
+          recommendation: verifiedOpportunityHolding.unrealizedPct < 0 ? 'BUY' : 'HOLD',
+          currentPrice: verifiedOpportunityHolding.currentPrice,
+          targetPrice: Number((verifiedOpportunityHolding.currentPrice * 1.1).toFixed(2)),
+          expectedUpside: 10,
+          confidence: 70,
+          currency: verifiedOpportunityHolding.quoteCurrency,
+          reason: `Verified live quote at ${verifiedOpportunityHolding.quoteCurrency} ${verifiedOpportunityHolding.currentPrice} within your active holdings.`,
+        }
+      : {
+          symbol: 'N/A',
+          company: 'No verified opportunity',
+          recommendation: 'HOLD',
+          currentPrice: 0,
+          targetPrice: 0,
+          expectedUpside: 0,
+          confidence: 0,
+          reason: 'Add holdings with live market quotes to evaluate opportunities.',
+        };
 
-  Portfolio snapshot for the authenticated user:
-  ${JSON.stringify(portfolioSnapshot)}`;
+    const quantAdvisor = {
+      healthScore,
+      healthGrade,
+      diversification: {
+        score: divScore,
+        status: divScore >= 75 ? 'Well Diversified' : divScore >= 50 ? 'Moderately Concentrated' : 'Concentrated',
+        sectorExposure: portfolioSnapshot
+          .slice(0, 4)
+          .map((h) => `${h.ticker} (${totalVal > 0 ? ((h.positionValue / totalVal) * 100).toFixed(1) : '0'}%)`)
+          .join(', ') || 'No active positions',
+        suggestedAllocation: topWeightPct > 35 && topHolding
+          ? `Reduce concentration in ${topHolding.ticker} (${topWeightPct.toFixed(1)}% weight)`
+          : 'Maintain balanced position sizing across holdings',
+        confidence: holdingCount > 0 ? 78 : 0,
+        reason: holdingCount > 0
+          ? `${holdingCount} active position(s) evaluated across live market quotes; largest position is ${topHolding?.ticker} at ${topWeightPct.toFixed(1)}%.`
+          : 'Portfolio currently holds zero open positions.',
+      },
+      riskAnalysis: {
+        score: riskScore,
+        risk: riskScore >= 65 ? 'High' : riskScore <= 35 ? 'Low' : 'Medium',
+        confidence: holdingCount > 0 ? 78 : 0,
+        suggestedAction: topWeightPct > 35 && topHolding
+          ? `Cap single-name exposure on ${topHolding.ticker} below 25-30%`
+          : 'Monitor position sizing against drawdowns',
+        reason: `Largest holding weight is ${topWeightPct.toFixed(1)}% across ${holdingCount} position(s).`,
+      },
+      bestOpportunity: bestOppFallback,
+      portfolioHealth: {
+        outlook: portfolioSnapshot.filter((h) => h.unrealizedPct >= 0).length >= portfolioSnapshot.length / 2 ? 'Bullish' : 'Neutral',
+        strengths: holdingCount > 0
+          ? [
+              `Active exposure across ${holdingCount} tracked position(s).`,
+              topHolding ? `Core anchor holding in ${topHolding.ticker}.` : 'Active portfolio tracking.',
+            ]
+          : ['No open risk exposure currently held.'],
+        weaknesses: topWeightPct > 35 && topHolding
+          ? [`High single-stock concentration in ${topHolding.ticker} (${topWeightPct.toFixed(1)}%).`]
+          : ['Limited position count increases idiosyncratic variance.'],
+        risks: ['Single-equity concentration and broad benchmark beta sensitivity.'],
+        recommendations: topHolding
+          ? [`Review target sizing for ${topHolding.ticker} and rebalance overweight lots.`]
+          : ['Initiate diversified core positions aligned with your currency base.'],
+      },
+      rebalanceSuggestions: sortedByWeight.slice(0, 3).map((h) => {
+        const w = totalVal > 0 ? (h.positionValue / totalVal) * 100 : 0;
+        if (w > 35) return { action: 'SELL' as const, asset: h.ticker, reason: `Trim ${w.toFixed(1)}% overweight concentration` };
+        if (h.unrealizedPct < -5 && w < 20) return { action: 'BUY' as const, asset: h.ticker, reason: `Dollar-cost average underweight position (${h.unrealizedPct}%)` };
+        return { action: 'HOLD' as const, asset: h.ticker, reason: `Weight ${w.toFixed(1)}% within target bounds` };
+      }),
+      generatedAt: new Date().toISOString(),
+    };
 
-  const result = await queryGroqLLM(prompt, fallback);
-  result.generatedAt = new Date().toISOString();
-  result.personalized = holdings.length > 0;
-  result.aiSource = result === fallback ? 'fallback' : 'llm';
+    if (holdingCount === 0) {
+      return { ...quantAdvisor, personalized: false, aiSource: 'quantitative' };
+    }
 
-  const opportunity = result.bestOpportunity;
-  const opportunitySymbol = String(opportunity?.symbol || '').trim().toUpperCase();
-  const verifiedCurrentPrice = livePrices[opportunitySymbol];
-  const targetPrice = Number(opportunity?.targetPrice);
-  if (!opportunity || !verifiedCurrentPrice || !Number.isFinite(targetPrice) || targetPrice <= 0) {
-    result.bestOpportunity = fallback.bestOpportunity;
-  } else {
-    result.bestOpportunity.currentPrice = verifiedCurrentPrice;
-    result.bestOpportunity.currency = portfolioSnapshot.find((holding) => holding.ticker.toUpperCase() === opportunitySymbol)?.quoteCurrency || 'USD';
-    result.bestOpportunity.expectedUpside = Number((((targetPrice - verifiedCurrentPrice) / verifiedCurrentPrice) * 100).toFixed(2));
-  }
+    const prompt = `Analyze this REAL user portfolio (${accountCurrency}):
+${JSON.stringify(portfolioSnapshot.slice(0, 15))}
+Return raw JSON ONLY matching:
+{
+  "healthScore": number (0-100),
+  "healthGrade": string,
+  "diversification": { "score": number, "status": string, "sectorExposure": string, "suggestedAllocation": string, "confidence": number, "reason": string },
+  "riskAnalysis": { "score": number, "risk": "Low"|"Medium"|"High", "confidence": number, "suggestedAction": string, "reason": string },
+  "bestOpportunity": { "symbol": string, "company": string, "recommendation": string, "currentPrice": number, "targetPrice": number, "expectedUpside": number, "confidence": number, "reason": string },
+  "portfolioHealth": { "outlook": "Bullish"|"Bearish"|"Neutral", "strengths": string[], "weaknesses": string[], "risks": string[], "recommendations": string[] },
+  "rebalanceSuggestions": [{ "action": "BUY"|"SELL"|"HOLD", "asset": string, "reason": string }]
+}
+Rules: Choose bestOpportunity & rebalanceSuggestions ONLY from supplied tickers. Use supplied currentPrice and quoteCurrency. Never invent positions or prices.`;
 
-  // Set cache for future requests
-  setAiCache(cacheKey, result);
+    // Routes through unified Groq-primary -> Gemini -> Ollama gateway
+    const llmRes = await callUnifiedLLM(prompt, { maxTokens: 900, temperature: 0.2 });
+    const result: any = llmRes.data && llmRes.data.healthScore !== undefined
+      ? { ...quantAdvisor, ...llmRes.data, aiSource: llmRes.provider }
+      : { ...quantAdvisor, aiSource: 'quantitative' };
+
+    result.generatedAt = new Date().toISOString();
+    result.personalized = holdingCount > 0;
+
+    // Validate bestOpportunity strictly against verified live quotes
+    const opportunity = result.bestOpportunity;
+    const opportunitySymbol = String(opportunity?.symbol || '').trim().toUpperCase();
+    const verifiedCurrentPrice = quotesMap[opportunitySymbol]?.price;
+    const targetPrice = Number(opportunity?.targetPrice);
+    if (!opportunity || !verifiedCurrentPrice || !Number.isFinite(targetPrice) || targetPrice <= 0) {
+      result.bestOpportunity = bestOppFallback;
+    } else {
+      result.bestOpportunity.symbol = opportunitySymbol;
+      result.bestOpportunity.currentPrice = verifiedCurrentPrice;
+      result.bestOpportunity.currency =
+        portfolioSnapshot.find((h) => h.ticker.toUpperCase() === opportunitySymbol)?.quoteCurrency || 'USD';
+      result.bestOpportunity.expectedUpside = Number(
+        (((targetPrice - verifiedCurrentPrice) / verifiedCurrentPrice) * 100).toFixed(2)
+      );
+    }
+
+    if (result.aiSource !== 'quantitative') {
+      setAiCache(cacheKey, result, 12 * 60 * 60 * 1000);
+    } else {
+      setAiCache(cacheKey, result, 10 * 60 * 1000);
+    }
+    return result;
+  });
+
   res.json(result);
 });
 
 export default router;
-
-
-

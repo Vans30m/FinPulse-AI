@@ -1,184 +1,68 @@
 import { Router, Request, Response } from 'express';
 import axios from 'axios';
 import { yahooFinance } from '../utils/yahooClient.js';
-import Parser from 'rss-parser';
-import { buildFallbackChartData } from '../utils/chartFallback.js';
+import { computeTechnicals, fetchYahooChart } from '../utils/marketQuant.js';
+import { fetchCompanyNews } from '../utils/newsFetcher.js';
+import fs from 'fs';
+import path from 'path';
 
 const router = Router();
 
-const parser = new Parser();
+// Filesystem cache directory — survives server restarts
+const FS_CACHE_DIR = path.resolve('./cache');
+if (!fs.existsSync(FS_CACHE_DIR)) {
+  try { fs.mkdirSync(FS_CACHE_DIR, { recursive: true }); } catch { /* ignore */ }
+}
+
+function fsCachePath(key: string): string {
+  // sanitize key to safe filename
+  return path.join(FS_CACHE_DIR, key.replace(/[^a-zA-Z0-9._-]/g, '_') + '.json');
+}
+
+function readFsCache(key: string): any | null {
+  try {
+    const fp = fsCachePath(key);
+    if (!fs.existsSync(fp)) return null;
+    const raw = fs.readFileSync(fp, 'utf-8');
+    const entry = JSON.parse(raw);
+    if (entry && entry.expiresAt > Date.now()) return entry.data;
+    fs.unlink(fp, () => {}); // expired, remove async
+    return null;
+  } catch { return null; }
+}
+
+function writeFsCache(key: string, data: any, ttlSeconds: number): void {
+  try {
+    const fp = fsCachePath(key);
+    fs.writeFileSync(fp, JSON.stringify({ data, expiresAt: Date.now() + ttlSeconds * 1000 }), 'utf-8');
+  } catch { /* non-fatal */ }
+}
 
 // In-memory cache Map
 const memoryCache = new Map<string, { data: any; expiresAt: number }>();
 const CACHE_TTL_SECONDS = 12 * 60 * 60; // 12 Hours cache TTL
 
 async function getCachedData(key: string): Promise<any | null> {
+  // 1. Check in-memory first (fastest)
   const memEntry = memoryCache.get(key);
   if (memEntry && memEntry.expiresAt > Date.now()) {
     return memEntry.data;
   }
-  if (memEntry) {
-    memoryCache.delete(key);
+  if (memEntry) memoryCache.delete(key);
+  // 2. Fall through to filesystem cache (survives restarts)
+  const fsData = readFsCache(key);
+  if (fsData !== null) {
+    // Warm memory cache from disk
+    memoryCache.set(key, { data: fsData, expiresAt: Date.now() + CACHE_TTL_SECONDS * 1000 });
+    return fsData;
   }
   return null;
 }
 
 async function setCachedData(key: string, data: any, ttlSeconds: number = CACHE_TTL_SECONDS): Promise<void> {
-  memoryCache.set(key, {
-    data,
-    expiresAt: Date.now() + ttlSeconds * 1000,
-  });
-}
-
-// Centralized LLM fetcher helper
-function safeParseLLMJSON(rawText: string): any {
-  if (!rawText) return null;
-  const cleaned = rawText
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/<think>[\s\S]*/gi, '')
-    .replace(/```json/gi, '')
-    .replace(/```/g, '')
-    .trim();
-  const match = cleaned.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
-  const target = match ? match[1] : cleaned;
-  try {
-    return JSON.parse(target);
-  } catch (err) {
-    try {
-      const fixed = target.replace(/,\s*([}\]])/g, '$1');
-      return JSON.parse(fixed);
-    } catch {
-      return null;
-    }
-  }
-}
-
-async function queryLLM(prompt: string, fallbackData: any): Promise<any> {
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_SECONDARY;
-  const groqKey = process.env.GROQ_API_KEY || process.env.GROQ_API_KEY_SECONDARY;
-  const ollamaBaseUrl = process.env.OLLAMA_BASE_URL;
-  const ollamaModel = process.env.OLLAMA_MODEL || 'qwen2.5';
-  const ollamaApiKey = process.env.OLLAMA_API_KEY;
-
-  // 1. Try Gemini (Primary)
-  if (geminiKey && geminiKey.trim() !== '') {
-    try {
-      const response = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-        {
-          contents: [
-            {
-              parts: [
-                {
-                  text: `${prompt}\n\nIMPORTANT: Respond with ONLY a raw JSON block, matching the exact format. No markdown, no triple backticks.`
-                }
-              ]
-            }
-          ]
-        },
-        {
-          headers: { 'Content-Type': 'application/json' },
-          timeout: 8000
-        }
-      );
-
-      const rawText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (rawText) {
-        const parsed = safeParseLLMJSON(rawText);
-        if (parsed) return parsed;
-      }
-    } catch (err: any) {
-      console.warn('Gemini query failed in assets, attempting Groq/Ollama:', err.message || err);
-    }
-  }
-
-  // 2. Try Groq (Secondary)
-  if (groqKey && groqKey.trim() !== '') {
-    try {
-      const response = await axios.post(
-        'https://api.groq.com/openai/v1/chat/completions',
-        {
-          model: 'qwen/qwen3.8-27b',
-          messages: [
-            {
-              role: 'system',
-              content: 'You are a professional financial AI assistant. Output ONLY a valid raw JSON object with no markdown, no backticks, and no extra text.'
-            },
-            {
-              role: 'user',
-              content: prompt
-            }
-          ],
-          temperature: 0.2,
-          max_tokens: 4096,
-          reasoning_effort: 'none',
-          reasoning_format: 'hidden',
-        },
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${groqKey}`
-          },
-          timeout: 15000
-        }
-      );
-
-      const content = response.data?.choices?.[0]?.message?.content;
-      if (content) {
-        const parsed = safeParseLLMJSON(content);
-        if (parsed) return parsed;
-      }
-    } catch (err: any) {
-      console.warn('Groq query failed in assets, attempting Ollama:', err.message || err);
-    }
-  }
-
-  // 3. Try Ollama (Backup)
-  if (ollamaBaseUrl && ollamaBaseUrl.trim() !== '') {
-    try {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json'
-      };
-      if (ollamaApiKey && ollamaApiKey.trim() !== '') {
-        headers['Authorization'] = `Bearer ${ollamaApiKey}`;
-      }
-
-      // Query via OpenAI-compatible endpoint on Ollama
-      const response = await axios.post(
-        `${ollamaBaseUrl.replace(/\/$/, '')}/v1/chat/completions`,
-        {
-          model: ollamaModel,
-          messages: [
-            {
-              role: 'system',
-              content: 'You are a professional financial AI assistant. You must return only a valid JSON object fitting the requested structure without any markdown formatting, backticks, or extra text.'
-            },
-            {
-              role: 'user',
-              content: prompt
-            }
-          ],
-          response_format: { type: 'json_object' },
-          temperature: 0.2
-        },
-        {
-          headers,
-          timeout: 10000
-        }
-      );
-
-      const content = response.data?.choices?.[0]?.message?.content;
-      if (content) {
-        const parsed = safeParseLLMJSON(content);
-        if (parsed) return parsed;
-      }
-    } catch (err: any) {
-      console.warn('Ollama query failed in assets, using static fallback:', err.message || err);
-    }
-  }
-
-  // 4. Static mock fallback
-  return fallbackData;
+  memoryCache.set(key, { data, expiresAt: Date.now() + ttlSeconds * 1000 });
+  // Also persist to disk so cold restarts don't lose cached entries
+  writeFsCache(key, data, ttlSeconds);
 }
 
 router.get('/asset-details/:symbol', async (req: Request, res: Response) => {
@@ -434,98 +318,12 @@ router.get('/asset-details/:symbol', async (req: Request, res: Response) => {
     }
   };
 
-  const contextStr = yahooContext ? `\nReal-time Yahoo Finance Data Context:\n${JSON.stringify(yahooContext)}` : '';
-
-  const prompt = `Generate complete financial details, analyst targets, performance, calendar events, and sentiment for the stock symbol "${symbol}" in JSON format matching this schema:
-  {
-    "profile": {
-      "name": string (full company name),
-      "sector": string,
-      "industry": string,
-      "country": string,
-      "employees": number,
-      "ceo": string,
-      "website": string,
-      "description": string
-    },
-    "statistics": {
-      "price": number,
-      "change": number,
-      "changePercent": number,
-      "marketCap": number,
-      "enterpriseValue": number,
-      "sharesOutstanding": number,
-      "pe": number,
-      "forwardPe": number,
-      "peg": number,
-      "beta": number,
-      "dividendYield": number (decimal e.g. 0.015 for 1.5%),
-      "fiftyDayAverage": number,
-      "twoHundredDayAverage": number,
-      "performance": {
-        "1D": number,
-        "1W": number,
-        "3M": number,
-        "6M": number,
-        "YTD": number,
-        "1Y": number,
-        "5Y": number,
-        "All Time": number
-      }
-    },
-    "financialHealth": {
-      "profitMargin": number (decimal),
-      "operatingMargin": number (decimal),
-      "cash": number,
-      "debt": number,
-      "revenue": number,
-      "ebitda": number
-    },
-    "analysts": {
-      "recommendationMean": number (1.0 to 5.0),
-      "recommendationKey": "Buy" | "Hold" | "Sell" | "Underperform" | "Strong Buy",
-      "numberOfAnalysts": number,
-      "targetLow": number,
-      "targetMedian": number,
-      "targetMeanPrice": number,
-      "targetHigh": number
-    },
-    "ownership": {
-      "institutionOwnership": number (decimal),
-      "insiderOwnership": number (decimal),
-      "institutionsFloatPercentHeld": number (decimal),
-      "institutionsCount": number
-    },
-    "sentiment": {
-      "score": number (0-100),
-      "label": "Bullish" | "Neutral" | "Bearish",
-      "reasons": string[]
-    },
-    "quote": {
-      "exchangeName": string,
-      "marketState": "OPEN" | "CLOSED",
-      "currency": string
-    },
-    "events": {
-      "earnings": {
-        "earningsDate": string[] (ISO timestamps),
-        "earningsAverage": number,
-        "earningsLow": number,
-        "earningsHigh": number,
-        "revenueAverage": number,
-        "revenueLow": number,
-        "revenueHigh": number
-      },
-      "exDividendDate": string (ISO timestamp)
-    }
-  }
-  ${contextStr}
-  IMPORTANT: For the company "profile" (name, sector, industry, country, description, CEO, employees, website) and "ownership" (institutionOwnership, insiderOwnership, institutionsFloatPercentHeld, institutionsCount), if they are missing, null, or empty in the provided Yahoo context, you MUST use your AI knowledge to generate realistic, accurate, and plausible data for "${symbol}" instead of leaving them null, empty, or default. Do NOT use placeholder values; output actual/plausible details for this specific symbol based on historical data.`;
-
-  const cacheKey = `llm-details-${symbol}`;
+  // All data is sourced directly from Yahoo Finance — no LLM call needed here.
+  // This avoids Groq/Gemini rate-limit errors entirely for this route.
+  const cacheKey = `asset-details-${symbol}`;
   let result = await getCachedData(cacheKey);
   if (!result) {
-    result = await queryLLM(prompt, fallback);
+    result = fallback;
     await setCachedData(cacheKey, result);
   }
 
@@ -622,41 +420,12 @@ router.get('/asset-details/:symbol', async (req: Request, res: Response) => {
     }
   });
 
-  // Fetch real-time company news from Google News RSS feed
+  // Fetch company news via shared cached/deduped fetcher (with Yahoo Finance fallback on 429)
   let companyNews: any[] = [];
   try {
-    const newsQuery = `${symbol} stock news`;
-    const newsFeedUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(newsQuery)}&hl=en-US&gl=US&ceid=US:en`;
-    const newsResponse = await axios.get(newsFeedUrl, {
-      timeout: 5000,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-      }
-    });
-
-    if (newsResponse && newsResponse.data) {
-      const feed = await parser.parseString(newsResponse.data);
-      companyNews = (feed.items || []).slice(0, 10).map((item: any, idx: number) => {
-        // Clean Google News title and extract source publisher
-        let headline = item.title || '';
-        let source = 'Google News';
-        const lastDashIndex = headline.lastIndexOf(' - ');
-        if (lastDashIndex !== -1) {
-          source = headline.substring(lastDashIndex + 3).trim();
-          headline = headline.substring(0, lastDashIndex).trim();
-        }
-
-        return {
-          uuid: item.guid || `news-${symbol}-${idx}`,
-          title: headline,
-          link: item.link,
-          publisher: source,
-          providerPublishTime: item.pubDate ? Date.parse(item.pubDate) : Date.now(),
-        };
-      });
-    }
-  } catch (err) {
-    console.warn("Failed to fetch company news in asset details:", err);
+    companyNews = await fetchCompanyNews(symbol);
+  } catch (err: any) {
+    console.warn("Failed to fetch company news in asset details:", err?.message || err);
   }
 
   if (!result.quote) result.quote = {};
@@ -773,100 +542,51 @@ router.get('/fundamentals/:symbol', async (req: Request, res: Response) => {
 });
 
 // GET /api/technical/:symbol
+// Computed mathematically from real Yahoo Finance historical OHLCV closes (0 LLM calls, 0 mock data).
 router.get('/technical/:symbol', async (req: Request, res: Response) => {
   const symbol = (typeof req.params.symbol === 'string' ? req.params.symbol : 'AAPL').toUpperCase();
-
-  // Fetch current price for context
-  let currentPrice = 180.50;
   try {
-    const quoteData = await fetchYahooQuoteWithFallback(symbol).catch(() => null);
-    if (quoteData?.regularMarketPrice) {
-      currentPrice = quoteData.regularMarketPrice;
+    const computed = await computeTechnicals(symbol);
+    if (computed.dataPoints === 0) {
+      return res.status(502).json({ error: `Unable to retrieve live historical price data for ${symbol}` });
     }
-  } catch (err) {
-    console.warn('Failed to retrieve Yahoo Finance price for technicals:', err);
+    res.json({
+      rsi: computed.rsi,
+      macd: computed.macd,
+      signal: computed.signal,
+      histogram: computed.histogram,
+      sma50: computed.sma50,
+      sma200: computed.sma200,
+      support: computed.support,
+      resistance: computed.resistance,
+      verdict: computed.verdict,
+      recommendation: computed.recommendation,
+      confidence: computed.confidence,
+      reasons: computed.reasons,
+      dataPoints: computed.dataPoints,
+    });
+  } catch (err: any) {
+    console.error(`Failed to compute technical indicators for ${symbol}:`, err.message);
+    res.status(502).json({ error: `Failed to compute technicals: ${err.message}` });
   }
-
-  const fallback = {
-    rsi: 55.4,
-    macd: 1.25,
-    signal: 0.85,
-    verdict: "BUY",
-    recommendation: "Bullish momentum holding",
-    confidence: 78,
-    reasons: [
-      "Relative Strength Index (RSI) at 55.4 shows moderate bullish continuation without being overbought.",
-      "MACD line remains positive and above the signal line, supporting current price levels."
-    ]
-  };
-
-  const prompt = `Generate technical indicators and structural level parameters for "${symbol}" stock given the current price is $${currentPrice.toFixed(2)} in JSON format matching this schema:
-  {
-    "rsi": number (0-100),
-    "macd": number,
-    "signal": number,
-    "verdict": "BUY" | "SELL" | "HOLD" | "NEUTRAL" | "STRONG BUY" | "STRONG SELL",
-    "recommendation": string,
-    "confidence": number (0-100),
-    "reasons": string[]
-  }`;
-
-  const result = await queryLLM(prompt, fallback);
-  res.json(result);
 });
 
 const USER_AGENTS = [
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15',
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
 ];
 
-async function fetchYahooChartDirect(symbol: string, range: string, interval: string): Promise<any> {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`;
-
-  let lastError: any = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const userAgent = USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
-      const response = await axios.get(url, {
-        headers: {
-          'User-Agent': userAgent,
-          'Accept': 'application/json, text/plain, */*',
-          'Accept-Language': 'en-US,en;q=0.9',
-          'Origin': 'https://finance.yahoo.com',
-          'Referer': 'https://finance.yahoo.com/',
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        },
-        timeout: 6000
-      });
-      if (response.data?.chart?.result) {
-        return response.data;
-      }
-    } catch (err: any) {
-      lastError = err;
-      await new Promise(r => setTimeout(r, 300));
-    }
-  }
-  throw lastError || new Error("Failed to fetch chart after retries");
-}
-
 async function fetchYahooQuoteDirect(symbol: string): Promise<any> {
-  const url = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(symbol)}`;
+  const hosts = ['query2.finance.yahoo.com', 'query1.finance.yahoo.com'];
   let lastError: any = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (const host of hosts) {
     try {
+      const url = `https://${host}/v7/finance/quote?symbols=${encodeURIComponent(symbol)}`;
       const userAgent = USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
       const response = await axios.get(url, {
         headers: {
           'User-Agent': userAgent,
-          'Accept': 'application/json, text/plain, */*',
-          'Accept-Language': 'en-US,en;q=0.9',
-          'Origin': 'https://finance.yahoo.com',
-          'Referer': 'https://finance.yahoo.com/',
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
+          'Accept': 'application/json',
         },
         timeout: 6000
       });
@@ -876,17 +596,16 @@ async function fetchYahooQuoteDirect(symbol: string): Promise<any> {
       }
     } catch (err: any) {
       lastError = err;
-      await new Promise(r => setTimeout(r, 300));
+      if (err?.response?.status === 429) break;
     }
   }
-  throw lastError || new Error("Failed to fetch quote after retries");
+  throw lastError || new Error("Failed to fetch quote after fallback");
 }
 
 async function fetchYahooQuoteWithFallback(symbol: string): Promise<any> {
   try {
     return await yahooFinance.quote(symbol);
   } catch (err: any) {
-    console.warn(`yahooFinance.quote failed for ${symbol}, trying direct fetch fallback:`, err.message);
     return await fetchYahooQuoteDirect(symbol);
   }
 }
@@ -896,94 +615,12 @@ router.get('/charts/:symbol', async (req: Request, res: Response) => {
   const symbol = String(req.params.symbol || 'AAPL').toUpperCase();
   const range = (req.query.range || '1y').toString();
   const interval = (req.query.interval || '1d').toString();
-  const cacheKey = `charts-${symbol}-${range}-${interval}`;
 
   try {
-    let cachedData = await getCachedData(cacheKey);
-    if (cachedData) {
-      return res.json(cachedData);
-    }
-
-    let chartResult: any = null;
-    let quotes: any[] = [];
-
-    try {
-      const data = await fetchYahooChartDirect(symbol, range, interval);
-      const directResult = data.chart?.result?.[0];
-      if (directResult && directResult.timestamp) {
-        const timestamps = directResult.timestamp;
-        const quote = directResult.indicators?.quote?.[0];
-        const adjclose = directResult.indicators?.adjclose?.[0]?.adjclose;
-
-        quotes = timestamps.map((ts: number, i: number) => {
-          return {
-            date: new Date(ts * 1000).toISOString(),
-            open: quote?.open?.[i] ?? null,
-            high: quote?.high?.[i] ?? null,
-            low: quote?.low?.[i] ?? null,
-            close: quote?.close?.[i] ?? null,
-            adjClose: adjclose?.[i] ?? quote?.close?.[i] ?? null,
-            volume: quote?.volume?.[i] ?? null
-          };
-        }).filter((q: any) => q.open !== null && q.close !== null);
-
-        chartResult = {
-          meta: directResult.meta,
-          quotes: quotes
-        };
-      }
-    } catch (directErr: any) {
-      console.warn(`Direct Yahoo chart fetch failed for ${symbol}, trying yahooFinance.chart fallback:`, directErr.message);
-
-      const getPeriod1ForRange = (r: string): Date => {
-        const now = new Date();
-        const lower = r.toLowerCase();
-
-        const match = lower.match(/^(\d+)(d|wk|mo|y)$/);
-        if (match) {
-          const value = parseInt(match[1]);
-          const unit = match[2];
-          if (unit === 'd') return new Date(now.getTime() - value * 24 * 60 * 60 * 1000);
-          if (unit === 'wk') return new Date(now.getTime() - value * 7 * 24 * 60 * 60 * 1000);
-          if (unit === 'mo') return new Date(now.setMonth(now.getMonth() - value));
-          if (unit === 'y') return new Date(now.setFullYear(now.getFullYear() - value));
-        }
-
-        if (lower === 'max') return new Date('2000-01-01');
-        return new Date(now.setFullYear(now.getFullYear() - 1)); // Default 1y
-      };
-
-      const libraryResult = await yahooFinance.chart(symbol, {
-        period1: getPeriod1ForRange(range),
-        interval: interval as any
-      });
-
-      if (libraryResult && libraryResult.quotes) {
-        quotes = libraryResult.quotes.map((q: any) => ({
-          date: q.date instanceof Date ? q.date.toISOString() : new Date(q.date).toISOString(),
-          open: q.open ?? null,
-          high: q.high ?? null,
-          low: q.low ?? null,
-          close: q.close ?? null,
-          adjClose: q.adjClose ?? q.close ?? null,
-          volume: q.volume ?? null
-        })).filter((q: any) => q.open !== null && q.close !== null);
-
-        chartResult = {
-          meta: libraryResult.meta,
-          quotes: quotes
-        };
-      }
-    }
-
-    if (!chartResult || !chartResult.quotes || chartResult.quotes.length === 0) {
-      return res.json({ meta: {}, quotes: [] });
-    }
-
-    await setCachedData(cacheKey, chartResult, 300); // Cache for 5 minutes
+    const chartResult = await fetchYahooChart(symbol, range, interval);
     res.json(chartResult);
   } catch (err: any) {
-    console.error(`Both direct fetch and library fallback failed for chart ${symbol}:`, err.message);
+    console.warn(`Failed to retrieve chart for ${symbol}:`, err.message);
     res.json({ meta: {}, quotes: [] });
   }
 });
@@ -1312,6 +949,7 @@ router.get('/global-indices', async (req: Request, res: Response) => {
 });
 
 // GET /api/stock-sentiment/:symbol
+// Pure rule-based local sentiment — no LLM calls so Groq rate limits are never hit.
 router.get('/stock-sentiment/:symbol', async (req: Request, res: Response) => {
   const symbol = (typeof req.params.symbol === 'string' ? req.params.symbol : 'AAPL').toUpperCase();
   const cacheKey = `stock-sentiment-${symbol}`;
@@ -1320,52 +958,151 @@ router.get('/stock-sentiment/:symbol', async (req: Request, res: Response) => {
     const cached = await getCachedData(cacheKey);
     if (cached) return res.json(cached);
 
-    // Fetch quote and summary context if available
-    let priceContext = '';
+    // Fetch real-time quote + key stats for rule-based scoring
     let quote: any = null;
+    let summaryData: any = null;
     try {
-      quote = await fetchYahooQuoteWithFallback(symbol);
-      if (quote) {
-        priceContext = `Current Price: ${quote.regularMarketPrice}, Change: ${quote.regularMarketChange} (${quote.regularMarketChangePercent}%), 52W High: ${quote.fiftyTwoWeekHigh}, 52W Low: ${quote.fiftyTwoWeekLow}`;
-      }
-    } catch {
-      // ignore
+      [quote, summaryData] = await Promise.all([
+        fetchYahooQuoteWithFallback(symbol).catch(() => null),
+        yahooFinance.quoteSummary(symbol, {
+          modules: ['defaultKeyStatistics', 'financialData', 'majorHoldersBreakdown']
+        }).catch(() => null)
+      ]);
+    } catch { /* ignore */ }
+
+    const price        = quote?.regularMarketPrice || 0;
+    const changePercent = quote?.regularMarketChangePercent || 0;
+    const fiftyTwoWeekHigh = quote?.fiftyTwoWeekHigh || 0;
+    const fiftyTwoWeekLow  = quote?.fiftyTwoWeekLow  || 0;
+    const dma50  = summaryData?.defaultKeyStatistics?.fiftyDayAverage  || 0;
+    const dma200 = summaryData?.defaultKeyStatistics?.twoHundredDayAverage || 0;
+    const recMean = summaryData?.financialData?.recommendationMean || 3;
+    const recKey  = summaryData?.financialData?.recommendationKey  || 'hold';
+    const profitMargin  = summaryData?.financialData?.profitMargins || 0;
+    const targetMean    = summaryData?.financialData?.targetMeanPrice || 0;
+    const instOwnership = summaryData?.majorHoldersBreakdown?.institutionsPercentHeld || 0;
+
+    let score = 50;
+    const reasons: string[] = [];
+
+    // 1. Day change
+    if (changePercent > 2) {
+      score += 10;
+      reasons.push(`Strong intraday momentum: up ${changePercent.toFixed(2)}% today.`);
+    } else if (changePercent > 0.5) {
+      score += 5;
+      reasons.push(`Positive price action: gaining ${changePercent.toFixed(2)}% on the day.`);
+    } else if (changePercent < -2) {
+      score -= 10;
+      reasons.push(`Bearish intraday selling pressure: down ${Math.abs(changePercent).toFixed(2)}% today.`);
+    } else if (changePercent < -0.5) {
+      score -= 5;
+      reasons.push(`Mild intraday weakness: off ${Math.abs(changePercent).toFixed(2)}% on the day.`);
     }
 
-    const fallback = {
-      symbol,
-      score: 65,
-      label: "Bullish",
-      reasons: [
-        `Institutional ownership and long-term liquidity remain solid for ${symbol}.`,
-        "Balanced risk-reward profile based on recent price action and technical support levels.",
-        "Macro trends and market sentiment lean constructive for the sector."
-      ],
-      generatedAt: new Date().toISOString()
-    };
+    // 2. 52-week position
+    if (price > 0 && fiftyTwoWeekHigh > 0) {
+      const pctFromHigh = ((fiftyTwoWeekHigh - price) / fiftyTwoWeekHigh) * 100;
+      if (pctFromHigh <= 5) {
+        score += 12;
+        reasons.push(`Trading near 52-week high — within ${pctFromHigh.toFixed(1)}% of peak.`);
+      } else if (pctFromHigh >= 30) {
+        score -= 10;
+        reasons.push(`${pctFromHigh.toFixed(1)}% below 52-week high signals extended downtrend.`);
+      }
+    }
+    if (price > 0 && fiftyTwoWeekLow > 0) {
+      const pctFromLow = ((price - fiftyTwoWeekLow) / fiftyTwoWeekLow) * 100;
+      if (pctFromLow <= 5) {
+        score -= 10;
+        reasons.push(`Trading near 52-week low — only ${pctFromLow.toFixed(1)}% above floor.`);
+      }
+    }
 
-    const prompt = `You are a professional financial AI analyst. Analyze the market sentiment for ticker "${symbol}".
-${priceContext}
+    // 3. Moving averages
+    if (price > 0 && dma200 > 0) {
+      if (price > dma200) {
+        score += 10;
+        reasons.push(`Bullish long-term trend: price above 200-day moving average.`);
+      } else {
+        score -= 10;
+        reasons.push(`Bearish bias: price trading below the 200-day moving average.`);
+      }
+    }
+    if (price > 0 && dma50 > 0) {
+      if (price > dma50) {
+        score += 6;
+        reasons.push(`Short-term momentum intact: price above 50-day moving average.`);
+      } else {
+        score -= 6;
+        reasons.push(`Short-term consolidation below the 50-day moving average.`);
+      }
+    }
 
-Return a single valid JSON object (no markdown, no backticks) strictly matching this schema:
-{
-  "symbol": "${symbol}",
-  "score": number (0 to 100, where 0-40 is Bearish, 41-60 is Neutral, 61-100 is Bullish),
-  "label": "Bullish" | "Neutral" | "Bearish",
-  "reasons": [
-    "string (specific, insightful reason 1 based on fundamentals, technicals, or recent trends)",
-    "string (specific, insightful reason 2)",
-    "string (specific, insightful reason 3)"
-  ]
-}`;
+    // 4. Analyst consensus
+    if (recMean > 0 && recMean <= 2.0) {
+      score += 14;
+      reasons.push(`Strong analyst buy consensus (${recKey}) with mean rating ${recMean.toFixed(2)}/5.`);
+    } else if (recMean <= 2.5) {
+      score += 8;
+      reasons.push(`Positive analyst consensus: ${recKey} with ${recMean.toFixed(2)}/5 mean.`);
+    } else if (recMean >= 3.5) {
+      score -= 10;
+      reasons.push(`Cautious analyst consensus: ${recKey} rating (${recMean.toFixed(2)}/5).`);
+    }
 
-    const result = await queryLLM(prompt, fallback);
+    // 5. Price vs analyst target
+    if (price > 0 && targetMean > 0) {
+      const upside = ((targetMean - price) / price) * 100;
+      if (upside > 15) {
+        score += 8;
+        reasons.push(`Analyst mean target ₹${targetMean.toFixed(0)} implies ${upside.toFixed(1)}% upside.`);
+      } else if (upside < -5) {
+        score -= 8;
+        reasons.push(`Price is ${Math.abs(upside).toFixed(1)}% above analyst mean target — stretched valuation.`);
+      }
+    }
+
+    // 6. Profitability
+    if (profitMargin > 0.20) {
+      score += 6;
+      reasons.push(`High-quality earnings: ${(profitMargin * 100).toFixed(1)}% net profit margin.`);
+    } else if (profitMargin > 0.10) {
+      score += 3;
+      reasons.push(`Healthy profitability at ${(profitMargin * 100).toFixed(1)}% net margin.`);
+    } else if (profitMargin < 0) {
+      score -= 8;
+      reasons.push(`Negative net margins indicate current profitability challenges.`);
+    }
+
+    // 7. Institutional ownership
+    if (instOwnership > 0.6) {
+      score += 5;
+      reasons.push(`High institutional confidence: ${(instOwnership * 100).toFixed(1)}% institutional ownership.`);
+    } else if (instOwnership > 0.3) {
+      score += 2;
+      reasons.push(`Moderate institutional backing at ${(instOwnership * 100).toFixed(1)}% ownership.`);
+    }
+
+    // Clamp to 0-100
+    score = Math.max(0, Math.min(100, Math.round(score)));
+
+    // Label
+    const label = score >= 61 ? 'Bullish' : score <= 40 ? 'Bearish' : 'Neutral';
+
+    // Ensure at least 2 reasons
+    if (reasons.length === 0) {
+      reasons.push(`Market activity for ${symbol} is tracking neutral across key technical indicators.`);
+      reasons.push('Balanced risk-reward profile based on current price action and volume trends.');
+    } else if (reasons.length === 1) {
+      reasons.push('Overall risk-reward remains balanced relative to sector and market benchmarks.');
+    }
 
     const safeResult = {
       symbol,
-      score: typeof result?.score === 'number' ? result.score : fallback.score,
-      label: typeof result?.label === 'string' ? result.label : (result?.score >= 60 ? 'Bullish' : result?.score <= 40 ? 'Bearish' : 'Neutral'),
-      reasons: Array.isArray(result?.reasons) && result.reasons.length > 0 ? result.reasons : fallback.reasons,
+      score,
+      label,
+      reasons: reasons.slice(0, 4),
       generatedAt: new Date().toISOString()
     };
 
@@ -1375,11 +1112,11 @@ Return a single valid JSON object (no markdown, no backticks) strictly matching 
     console.error(`Failed to generate sentiment for ${symbol}:`, err.message);
     res.json({
       symbol,
-      score: 60,
-      label: "Neutral",
+      score: 55,
+      label: 'Neutral',
       reasons: [
         `Market activity for ${symbol} remains balanced within historical ranges.`,
-        "Consensus analyst targets and technical momentum indicators show stability."
+        'Consensus analyst targets and technical momentum indicators show stability.'
       ],
       generatedAt: new Date().toISOString()
     });
