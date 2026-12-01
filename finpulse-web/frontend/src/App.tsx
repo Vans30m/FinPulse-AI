@@ -1,35 +1,37 @@
 // src/App.tsx
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import Header from './components/layout/header';
 import Footer from './components/layout/footer';
-import Watchlist from './features/dashboard/components/Watchlist';
 import LoginModal from './features/auth/LoginModal';
 import { Toaster } from 'react-hot-toast';
-import PortfolioDashboard from './features/portfolio/components/PortfolioDashboard';
-import PerformanceComparison from './features/dashboard/components/PerformanceComparison';
-import AssetDetails from "./pages/AssetDetails";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import News from './pages/News';
-import Profile from "./pages/Profile";
-import Preferences from "./profile/pages/Preferences";
 import AssetChartModal from "./components/charts/AssetChartModal";
 import { useChart } from "./context/ChartContext";
-import StockScreener from './pages/StockScreener';
-import Pulse from './pages/Pulse';
-
-// Footer Pages
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Privacy from "./pages/Privacy";
-import Terms from "./pages/Terms";
-import SystemStatus from "./pages/SystemStatus";
-import ApiDocumentation from "./pages/ApiDocumentation";
-import CookiePolicy from "./pages/CookiePolicy";
-import RiskDisclosure from "./pages/RiskDisclosure";
 import { useTheme } from './context/ThemeContext';
 import { profileService } from './profile/services/profileService';
+
+const Watchlist = lazy(() => import('./features/dashboard/components/Watchlist'));
+const PortfolioDashboard = lazy(() => import('./features/portfolio/components/PortfolioDashboard'));
+const PerformanceComparison = lazy(() => import('./features/dashboard/components/PerformanceComparison'));
+const AssetDetails = lazy(() => import('./pages/AssetDetails'));
+const News = lazy(() => import('./pages/News'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Preferences = lazy(() => import('./profile/pages/Preferences'));
+const StockScreener = lazy(() => import('./pages/StockScreener'));
+const Pulse = lazy(() => import('./pages/Pulse'));
+const ComparisonPage = lazy(() => import('./pages/ComparisonPage'));
+
+// Footer Pages
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
+const SystemStatus = lazy(() => import('./pages/SystemStatus'));
+const ApiDocumentation = lazy(() => import('./pages/ApiDocumentation'));
+const CookiePolicy = lazy(() => import('./pages/CookiePolicy'));
+const RiskDisclosure = lazy(() => import('./pages/RiskDisclosure'));
 
 // DRY Protected Route Wrapper
 function ProtectedRoute({ isLoggedIn, children }: { isLoggedIn: boolean; children: React.ReactNode }) {
@@ -107,6 +109,7 @@ export default function App() {
     { id: 'portfolio', label: 'Portfolio' },
     { id: 'performance', label: 'Performance' },
     { id: 'watchlist', label: 'Watchlist' },
+    { id: 'comparison', label: 'Compare' },
     { id: "news", label: "News" },
   ];
 
@@ -177,10 +180,18 @@ export default function App() {
         />
 
         <AnimatePresence mode="wait">
-          <Routes location={location} key={location.pathname}>
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center min-h-[50vh] text-xs font-mono text-slate-400 dark:text-slate-500 animate-pulse">
+                Loading view...
+              </div>
+            }
+          >
+            <Routes location={location} key={location.pathname}>
 
             <Route path="/" element={<Navigate to="/pulse" />} />
             <Route path="/pulse" element={<Pulse />} />
+            <Route path="/comparison" element={<ComparisonPage />} />
 
             <Route
               path="/watchlist"
@@ -299,6 +310,7 @@ export default function App() {
             <Route path="/cookies" element={<CookiePolicy />} />
             <Route path="/risk-disclosure" element={<RiskDisclosure />} />
           </Routes>
+          </Suspense>
         </AnimatePresence>
       </main>
 

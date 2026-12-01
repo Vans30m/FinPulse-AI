@@ -1920,28 +1920,6 @@ export default function CandlestickChart({
       </div>
 
       {/* Synced Indicator Panes */}
-      <div
-        className={`relative w-full border border-slate-100 dark:border-white/5 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-white/[0.01] p-2 mt-2 ${!compareSymbol || displayCompareCandles.length === 0 ? "hidden" : ""
-          }`}
-      >
-        <div className="absolute top-2 left-3 z-20 flex items-center justify-between w-[95%] pointer-events-none">
-          <span className="text-[10px] font-black tracking-wider uppercase font-mono text-slate-500 dark:text-slate-400 bg-white/90 dark:bg-slate-900/90 px-1.5 py-0.5 rounded border border-slate-100 dark:border-slate-800 shadow-sm">
-            Comparison: {compareSymbol}
-          </span>
-          <button
-            onClick={() => setCompareSymbol("")}
-            className="text-slate-400 hover:text-rose-500 p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors pointer-events-auto shadow-sm"
-            title="Close comparison"
-          >
-            <X size={10} className="stroke-[3]" />
-          </button>
-        </div>
-        <div
-          id="pane-container-Comparison"
-          className="w-full cursor-crosshair"
-          style={{ height: "200px" }}
-        />
-      </div>
 
       {!loading && hasSymbol && activePanes.map(pane => (
         <div key={pane} className="relative w-full border border-slate-100 dark:border-white/5 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-white/[0.01] p-2">

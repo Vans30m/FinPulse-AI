@@ -1,9 +1,10 @@
 import { Router, Response } from 'express';
 import { prisma } from '../prisma.js';
 import { protect, type AuthenticatedRequest } from '../utils/auth.js';
-import axios from 'axios';
-import { getAiCache, setAiCache } from '../utils/aiCache.js';
+import { getAiCache, setAiCache, withInFlightDedup } from '../utils/aiCache.js';
 import { yahooFinance } from '../utils/yahooClient.js';
+import { callUnifiedLLM } from '../utils/llmClient.js';
+import { fetchQuotesMap, type LiveQuoteSnapshot } from '../utils/marketQuant.js';
 
 
 
@@ -277,33 +278,15 @@ router.delete('/watchlists/items/:itemId', protect, async (req: AuthenticatedReq
   }
 });
 
-// Helper function to query LLM for AI rankings
-// FIX: shorter per-provider timeout (5s instead of 8s) so the worst-case
-// sequential cascade across 3 providers is ~15s instead of ~24s.
-// Each result is tagged with its source so the frontend can tell real
-// rankings apart from the random mock fallback.
-const LLM_TIMEOUT_MS = 5000;
-
-// FIX: Groq's `response_format: { type: 'json_object' }` forces the model
-// to return a JSON *object*, not a bare array — so the model sometimes
-// wraps the ranking array in a key like "stocks", "rankings", "data",
-// etc. instead of returning it directly, even though the prompt/system
-// message asked for a raw array. This normalizes either shape into a
-// plain array so the frontend always gets the same, predictable shape.
 function normalizeLLMArray(parsed: any): any[] {
   if (Array.isArray(parsed)) return parsed;
   if (parsed && typeof parsed === 'object') {
-    // If it's a single stock object itself (has symbol and score/reason)
     if (parsed.symbol && (parsed.score !== undefined || parsed.reason !== undefined)) {
       return [parsed];
     }
-    // Look for the first property that is itself an array (covers
-    // "stocks", "rankings", "data", "results", or whatever the model
-    // happened to name it).
     const arrayProp = Object.values(parsed).find((v) => Array.isArray(v));
     if (Array.isArray(arrayProp)) return arrayProp;
 
-    // If it's a map of symbols to details, e.g. { "AAPL": { "score": 90, "reason": "..." } }
     const keys = Object.keys(parsed);
     if (keys.length > 0 && typeof parsed[keys[0]] === 'object' && parsed[keys[0]] !== null) {
       return keys.map(k => ({
@@ -316,184 +299,79 @@ function normalizeLLMArray(parsed: any): any[] {
   throw new Error('LLM response did not contain a recognizable array');
 }
 
-// Shared bracket-counting JSON extractor for watchlists (mirrors ai.ts extractJSON).
-// Returns the LAST complete JSON object/array found — qwen puts actual data last.
-function extractJSONFromLLM(raw: string): string {
-  let text = raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/<think>[\s\S]*/gi, '')
-    .replace(/```json/gi, '')
-    .replace(/```/g, '')
-    .trim();
+function computeQuantitativeRankings(
+  symbols: string[],
+  quotesMap: Record<string, LiveQuoteSnapshot>
+): Array<{ symbol: string; score: number; reason: string }> {
+  const ranked: Array<{ symbol: string; score: number; reason: string }> = [];
 
-  // Collect ALL top-level JSON objects/arrays via bracket counting
-  const candidates: string[] = [];
-  let i = 0;
-  while (i < text.length) {
-    const ch = text[i];
-    if (ch === '{' || ch === '[') {
-      const openChar = ch;
-      const closeChar = ch === '{' ? '}' : ']';
-      let depth = 0, inStr = false, esc = false;
-      const start = i;
-      let closed = false;
-      for (let j = i; j < text.length; j++) {
-        const c = text[j];
-        if (esc) { esc = false; continue; }
-        if (c === '\\' && inStr) { esc = true; continue; }
-        if (c === '"') { inStr = !inStr; continue; }
-        if (inStr) continue;
-        if (c === openChar) depth++;
-        else if (c === closeChar) {
-          depth--;
-          if (depth === 0) { candidates.push(text.slice(start, j + 1)); i = j + 1; closed = true; break; }
-        }
-      }
-      if (!closed) break;
-    } else { i++; }
+  for (const rawSym of symbols) {
+    const sym = String(rawSym).toUpperCase();
+    const q = quotesMap[sym];
+    if (!q) continue;
+
+    let score = 55 + q.changePercent * 5;
+    let rangeNote = '';
+    if (q.fiftyTwoWeekHigh && q.fiftyTwoWeekLow && q.fiftyTwoWeekHigh > q.fiftyTwoWeekLow) {
+      const pos = ((q.price - q.fiftyTwoWeekLow) / (q.fiftyTwoWeekHigh - q.fiftyTwoWeekLow)) * 100;
+      score += (pos - 50) * 0.35;
+      rangeNote = `, ${pos.toFixed(0)}% of 52W range`;
+    }
+    if (q.trailingPE && q.trailingPE > 0 && q.trailingPE < 25) {
+      score += 5;
+    }
+
+    const clamped = Math.max(15, Math.min(96, Math.round(score)));
+    const pctText = `${q.changePercent >= 0 ? '+' : ''}${q.changePercent.toFixed(2)}%`;
+    ranked.push({
+      symbol: sym,
+      score: clamped,
+      reason: `Live price ${q.price} (${pctText}${rangeNote}${q.trailingPE ? `, P/E ${q.trailingPE.toFixed(1)}` : ''}).`,
+    });
   }
 
-  let best = candidates.length > 0
-    ? candidates[candidates.length - 1]
-    : (raw.match(/(\{[\s\S]+?\}|\[[\s\S]+?\])/) ?? [''])[1] ?? '';
-
-  // Strip ellipsis placeholders
-  best = best
-    .replace(/\[\s*\.{2,}\s*\]/g, '[]')
-    .replace(/\{\s*\.{2,}\s*\}/g, '{}')
-    .replace(/:\s*\.{2,}/gm, ': null')
-    .replace(/,\s*\.{2,}\s*(?=[,\]\}])/g, '')
-    .replace(/\.{2,}/g, '')
-    .replace(/\u2026/g, '')
-    .replace(/,\s*([}\]])/g, '$1')
-    .replace(/,\s*,/g, ',');
-
-  return best;
+  return ranked.sort((a, b) => b.score - a.score);
 }
 
-function repairJSON(jsonStr: string): string {
-  let str = jsonStr.trim().replace(/,\s*$/, '');
-  const stack: string[] = [];
-  let inStr = false;
-  let esc = false;
+async function queryLLMForRankings(
+  symbols: string[],
+  quotesMap: Record<string, LiveQuoteSnapshot>
+): Promise<{ source: 'live' | 'fallback'; data: any[]; provider: string }> {
+  const quoteLines = symbols.map((s) => {
+    const q = quotesMap[s.toUpperCase()];
+    return q
+      ? `${q.symbol}:price=${q.price},chg=${q.changePercent}%,pe=${q.trailingPE ?? 'N/A'}`
+      : s.toUpperCase();
+  });
 
-  for (let i = 0; i < str.length; i++) {
-    const c = str[i];
-    if (esc) { esc = false; continue; }
-    if (c === '\\' && inStr) { esc = true; continue; }
-    if (c === '"') { inStr = !inStr; continue; }
-    if (inStr) continue;
+  const rankingPrompt = `Rank these watchlist stocks by live strength and fundamentals:
+${quoteLines.join(' | ')}
+Return ONLY a valid JSON array of objects: [{"symbol":"TICKER","score":0-100,"reason":"concise <14 words"}]. No markdown.`;
 
-    if (c === '{' || c === '[') {
-      stack.push(c);
-    } else if (c === '}' || c === ']') {
-      const top = stack[stack.length - 1];
-      if ((c === '}' && top === '{') || (c === ']' && top === '[')) {
-        stack.pop();
-      }
-    }
-  }
+  const llmRes = await callUnifiedLLM(rankingPrompt, {
+    maxTokens: 700,
+    temperature: 0.2,
+    expectArray: true,
+    systemPrompt: 'You are a financial analyst. Output ONLY a raw JSON array with no markdown or extra text.',
+  });
 
-  if (inStr) {
-    str += '"';
-  }
-  str = str.replace(/,\s*$/, '');
-
-  while (stack.length > 0) {
-    const top = stack.pop();
-    if (top === '{') str += '}';
-    else if (top === '[') str += ']';
-  }
-
-  return str;
-}
-
-function safeParseJSON(rawText: string): any {
-  const extracted = extractJSONFromLLM(rawText);
-  try {
-    return JSON.parse(extracted);
-  } catch (err) {
-    const repaired = repairJSON(extracted);
-    return JSON.parse(repaired);
-  }
-}
-
-async function queryLLMForRankings(prompt: string, fallbackData: any): Promise<{ source: 'live' | 'fallback'; data: any }> {
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_SECONDARY;
-  const geminiKeySecondary = process.env.GEMINI_API_KEY_SECONDARY || process.env.GEMINI_API_KEY;
-  const rankingPrompt = `${prompt}\n\nReturn ONLY a valid JSON array like this example (replace values with real data):\n[{"symbol":"AAPL","score":82,"reason":"Strong revenue growth and AI integration."},{"symbol":"MSFT","score":75,"reason":"Cloud dominance and enterprise AI adoption."}]\nNo markdown, no backticks, no extra text. Just the raw JSON array.`;
-
-  // 1. Try Gemini Primary
-  if (geminiKey && geminiKey.trim() !== '') {
+  if (llmRes.data) {
     try {
-      const response = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-        { contents: [{ parts: [{ text: rankingPrompt }] }] },
-        { headers: { 'Content-Type': 'application/json' }, timeout: LLM_TIMEOUT_MS }
-      );
-      const rawText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (rawText) {
-        return { source: 'live', data: normalizeLLMArray(safeParseJSON(rawText)) };
+      const normalized = normalizeLLMArray(llmRes.data);
+      if (normalized.length > 0) {
+        return { source: 'live', data: normalized, provider: llmRes.provider };
       }
-    } catch (err: any) {
-      console.warn('Gemini primary failed in watchlists, trying secondary...', err.message);
+    } catch {
+      // Fall through to quantitative live Yahoo rankings
     }
   }
 
-  // 2. Try Gemini Secondary
-  if (geminiKeySecondary && geminiKeySecondary.trim() !== '') {
-    try {
-      const response = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKeySecondary}`,
-        { contents: [{ parts: [{ text: rankingPrompt }] }] },
-        { headers: { 'Content-Type': 'application/json' }, timeout: LLM_TIMEOUT_MS }
-      );
-      const rawText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (rawText) {
-        return { source: 'live', data: normalizeLLMArray(safeParseJSON(rawText)) };
-      }
-    } catch (err: any) {
-      console.warn('Gemini secondary failed in watchlists, trying Groq...', err.message);
-    }
+  const quant = computeQuantitativeRankings(symbols, quotesMap);
+  if (quant.length > 0) {
+    return { source: 'live', data: quant, provider: 'quantitative' };
   }
 
-  // 3. Try Groq
-  const groqKey = process.env.GROQ_API_KEY || process.env.GROQ_API_KEY_SECONDARY;
-  if (groqKey && groqKey.trim() !== '') {
-    try {
-      const response = await axios.post(
-        'https://api.groq.com/openai/v1/chat/completions',
-        {
-          model: 'qwen/qwen3.8-27b',
-          messages: [
-            {
-              role: 'system',
-              content: 'You are a professional financial AI assistant. After your reasoning, output ONLY a raw JSON array. No markdown, no backticks, no extra text.'
-            },
-            { role: 'user', content: rankingPrompt }
-          ],
-          temperature: 0.3,
-          max_tokens: 4096,
-          reasoning_effort: 'none',
-          reasoning_format: 'hidden',
-        },
-        {
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${groqKey}` },
-          timeout: 15000
-        }
-      );
-      const content = response.data?.choices?.[0]?.message?.content;
-      if (content) {
-        return { source: 'live', data: normalizeLLMArray(safeParseJSON(content)) };
-      }
-    } catch (err: any) {
-      console.warn('Groq failed in watchlists, using fallback...', err.message);
-    }
-  }
-
-  // Fallback — return empty rankings without mock data
-  console.warn('All LLM providers failed for watchlist rankings');
-  return { source: 'fallback', data: [] };
+  return { source: 'fallback', data: [], provider: 'none' };
 }
 
 // GET /api/watchlists/:id/ai-rankings
@@ -519,13 +397,17 @@ router.get('/watchlists/:id/ai-rankings', protect, async (req: AuthenticatedRequ
       if (cached) return res.json(cached);
     }
 
-    const prompt = `Provide AI rankings for the following stock symbols in a JSON array of objects with fields: symbol, score (0-100), reason. Symbols: ${symbols.join(', ')}.`;
-    const { source, data } = await queryLLMForRankings(prompt, []);
+    const responseBody = await withInFlightDedup(cacheKey, async () => {
+      const quotesMap = await fetchQuotesMap(symbols);
+      const { source, data, provider } = await queryLLMForRankings(symbols, quotesMap);
+      const body = { source, rankings: data };
+      if (source === 'live') {
+        const ttl = provider === 'quantitative' ? 10 * 60 * 1000 : undefined;
+        setAiCache(cacheKey, body, ttl);
+      }
+      return body;
+    });
 
-    const responseBody = { source, rankings: data };
-    if (source === 'live') {
-      setAiCache(cacheKey, responseBody);
-    }
     res.json(responseBody);
   } catch (error: any) {
     console.error('Failed to fetch AI rankings:', error.message);
