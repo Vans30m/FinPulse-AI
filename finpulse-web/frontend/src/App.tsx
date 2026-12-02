@@ -62,15 +62,17 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  // Sync saved theme preference from database profile on load if no local theme was explicitly set
+  // Sync saved theme preference from database profile on load for logged-in users
   useEffect(() => {
     const token = localStorage.getItem('finpulse_token') || localStorage.getItem('finpulse-token');
-    const localTheme = localStorage.getItem('theme');
-    if (token && !localTheme) {
+    if (token) {
       profileService.getProfile()
         .then(data => {
-          if (data?.preferences?.theme) {
-            setTheme(data.preferences.theme as Parameters<typeof setTheme>[0]);
+          const savedTheme = data?.preferences?.theme;
+          if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
+            if (localStorage.getItem('theme') !== savedTheme) {
+              setTheme(savedTheme);
+            }
           }
         })
         .catch(() => {
