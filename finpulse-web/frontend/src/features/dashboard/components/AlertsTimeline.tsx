@@ -67,17 +67,30 @@ export default function AlertsTimeline({
           }
         }
 
-        // 3. Sort the combined array by Date (Newest First)
+        // 3. Deduplicate by URL and normalized headline
+        const seenUrls = new Set<string>();
+        const seenHeadlines = new Set<string>();
+        const uniqueNews = combinedNews.filter((item) => {
+          const normUrl = (item.url || '').trim().toLowerCase();
+          const normHeadline = (item.headline || '').trim().toLowerCase();
+          if (normUrl && seenUrls.has(normUrl)) return false;
+          if (normHeadline && seenHeadlines.has(normHeadline)) return false;
+          if (normUrl) seenUrls.add(normUrl);
+          if (normHeadline) seenHeadlines.add(normHeadline);
+          return true;
+        });
+
+        // 4. Sort the deduplicated array by Date (Newest First)
         // Using Number() ensures Javascript doesn't accidentally alphabetize them
-        combinedNews.sort((a, b) => {
+        uniqueNews.sort((a, b) => {
           const timeA = Number(a.datetime) || 0;
           const timeB = Number(b.datetime) || 0;
           return timeB - timeA; // Heaviest/Newest time floats to the top
         });
 
-        setLiveNews(combinedNews);
+        setLiveNews(uniqueNews);
         setNow(Date.now());
-        pageCache.set('liveNews', combinedNews);
+        pageCache.set('liveNews', uniqueNews);
       } catch (error) {
         console.error("Failed to fetch dual news feeds:", error);
       } finally {
