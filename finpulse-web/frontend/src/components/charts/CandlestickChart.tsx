@@ -293,6 +293,15 @@ export default function CandlestickChart({
     currency: "USD"
   });
 
+  const candlesRef = useRef<any[]>([]);
+  const metaRef = useRef(meta);
+  useEffect(() => {
+    candlesRef.current = candles;
+  }, [candles]);
+  useEffect(() => {
+    metaRef.current = meta;
+  }, [meta]);
+
   useEffect(() => {
     const handleStorageChange = () => {
       setPositionLinesTrigger(prev => prev + 1);
@@ -1021,48 +1030,48 @@ export default function CandlestickChart({
     if (!isMarketOpen) return;
 
     const interval = setInterval(() => {
+      const currentCandles = candlesRef.current;
+      if (!currentCandles.length) return;
+
       const changePercent = (Math.random() - 0.5) * 0.0004; // small fluctuation
+      const next = [...currentCandles];
+      const lastIndex = next.length - 1;
+      const lastCandle = { ...next[lastIndex] };
 
-      setCandles(prev => {
-        if (!prev.length) return prev;
-        const next = [...prev];
-        const lastIndex = next.length - 1;
-        const lastCandle = { ...next[lastIndex] };
+      const oldClose = lastCandle.close;
+      const newClose = Number((oldClose * (1 + changePercent)).toFixed(2));
 
-        const oldClose = lastCandle.close;
-        const newClose = Number((oldClose * (1 + changePercent)).toFixed(2));
+      lastCandle.close = newClose;
+      if (newClose > lastCandle.high) lastCandle.high = newClose;
+      if (newClose < lastCandle.low) lastCandle.low = newClose;
 
-        lastCandle.close = newClose;
-        if (newClose > lastCandle.high) lastCandle.high = newClose;
-        if (newClose < lastCandle.low) lastCandle.low = newClose;
+      if (candleSeriesRef.current) {
+        candleSeriesRef.current.update(lastCandle);
+      }
 
-        if (candleSeriesRef.current) {
-          candleSeriesRef.current.update(lastCandle);
-        }
+      next[lastIndex] = lastCandle;
+      candlesRef.current = next;
+      setCandles(next);
 
-        let updatedMeta: any = null;
-        setMeta(prevMeta => {
-          const delta = newClose - (prevMeta.price || oldClose);
-          const newPrice = newClose;
-          const newChange = prevMeta.change + delta;
-          const newChangePercent = (newChange / (newPrice - newChange)) * 100;
+      const prevMeta = metaRef.current;
+      const delta = newClose - (prevMeta.price || oldClose);
+      const newPrice = newClose;
+      const newChange = prevMeta.change + delta;
+      const basePrice = newPrice - newChange;
+      const newChangePercent = basePrice !== 0 ? (newChange / basePrice) * 100 : 0;
 
-          updatedMeta = {
-            ...prevMeta,
-            price: newPrice,
-            change: newChange,
-            changePercent: newChangePercent
-          };
-          return updatedMeta;
-        });
+      const updatedMeta = {
+        ...prevMeta,
+        price: newPrice,
+        change: newChange,
+        changePercent: newChangePercent
+      };
+      metaRef.current = updatedMeta;
+      setMeta(updatedMeta);
 
-        if (onMetaLoaded && updatedMeta) {
-          onMetaLoaded(updatedMeta);
-        }
-
-        next[lastIndex] = lastCandle;
-        return next;
-      });
+      if (onMetaLoaded) {
+        onMetaLoaded(updatedMeta);
+      }
     }, 1500);
 
     return () => clearInterval(interval);
@@ -1079,23 +1088,22 @@ export default function CandlestickChart({
         if (fundamentalsResponse) {
           setFundamentals(fundamentalsResponse);
 
-          let updatedMeta: any = null;
-          setMeta(prevMeta => {
-            const newPrice = fundamentalsResponse.price || prevMeta.price;
-            updatedMeta = {
-              ...prevMeta,
-              name: fundamentalsResponse.name || prevMeta.name,
-              price: newPrice,
-              change: fundamentalsResponse.change !== undefined ? fundamentalsResponse.change : prevMeta.change,
-              changePercent: fundamentalsResponse.changePercent !== undefined ? fundamentalsResponse.changePercent : prevMeta.changePercent,
-              marketState: fundamentalsResponse.marketState || prevMeta.marketState,
-              currency: fundamentalsResponse.currency || prevMeta.currency,
-              performance: fundamentalsResponse.performance || prevMeta.performance
-            };
-            return updatedMeta;
-          });
+          const prevMeta = metaRef.current;
+          const newPrice = fundamentalsResponse.price || prevMeta.price;
+          const updatedMeta = {
+            ...prevMeta,
+            name: fundamentalsResponse.name || prevMeta.name,
+            price: newPrice,
+            change: fundamentalsResponse.change !== undefined ? fundamentalsResponse.change : prevMeta.change,
+            changePercent: fundamentalsResponse.changePercent !== undefined ? fundamentalsResponse.changePercent : prevMeta.changePercent,
+            marketState: fundamentalsResponse.marketState || prevMeta.marketState,
+            currency: fundamentalsResponse.currency || prevMeta.currency,
+            performance: fundamentalsResponse.performance || prevMeta.performance
+          };
+          metaRef.current = updatedMeta;
+          setMeta(updatedMeta);
 
-          if (onMetaLoaded && updatedMeta) {
+          if (onMetaLoaded) {
             onMetaLoaded(updatedMeta);
           }
 
