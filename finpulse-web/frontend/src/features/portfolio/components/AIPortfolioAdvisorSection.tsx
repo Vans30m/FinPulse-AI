@@ -18,7 +18,8 @@ import {
   AlertTriangle,
   Download,
   FileSpreadsheet,
-  RefreshCcw
+  RefreshCcw,
+  Check
 } from "lucide-react";
 import AnimatedNumber from "./AnimatedNumber";
 import toast from "react-hot-toast";
@@ -919,7 +920,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                       <ul className="space-y-2">
                         {advisor.portfolioHealth.strengths.map((s, idx) => (
                           <li key={idx} className="flex items-start gap-2.5 bg-emerald-50/70 dark:bg-emerald-500/[0.04] border border-emerald-200/70 dark:border-emerald-500/10 p-3 rounded-xl text-xs">
-                            <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">✓</span>
+                            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                             <span className="text-slate-700 dark:text-slate-300">{s}</span>
                           </li>
                         ))}
@@ -930,7 +931,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                       <ul className="space-y-2">
                         {advisor.portfolioHealth.weaknesses.map((w, idx) => (
                           <li key={idx} className="flex items-start gap-2.5 bg-rose-50/70 dark:bg-rose-500/[0.04] border border-rose-200/70 dark:border-rose-500/10 p-3 rounded-xl text-xs">
-                            <span className="text-rose-600 dark:text-rose-400 font-extrabold">⚠</span>
+                            <AlertTriangle className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                             <span className="text-slate-700 dark:text-slate-300">{w}</span>
                           </li>
                         ))}

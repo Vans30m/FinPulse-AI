@@ -175,7 +175,8 @@ function RiskSignal() {
   return (
     <div className="mt-4 pt-4 border-t border-slate-200/60 dark:border-white/10 flex flex-col gap-3">
       <div className="text-[10px] font-bold uppercase tracking-wider text-rose-500 flex items-center gap-1.5 animate-pulse">
-        <span>⚠ RISK SIGNAL</span>
+        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+        <span>RISK SIGNAL</span>
       </div>
       <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-350">
         Consumer spending momentum is weakening.
