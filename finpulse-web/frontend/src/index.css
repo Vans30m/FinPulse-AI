@@ -449,18 +449,18 @@ html:not(.dark) #screener-shareholding table tbody tr:hover td:first-child {
   background-color: var(--terminal-elevated) !important;
 }
 
-.dark .secondary-page input,
-.dark .secondary-page select,
-.dark .secondary-page textarea {
+.dark .secondary-page input:not(.bg-transparent),
+.dark .secondary-page select:not(.bg-transparent),
+.dark .secondary-page textarea:not(.bg-transparent) {
   background-color: var(--terminal-surface) !important;
   border-color: var(--terminal-border) !important;
   color: var(--terminal-text) !important;
   border-radius: 6px;
 }
 
-.dark .secondary-page input:focus,
-.dark .secondary-page select:focus,
-.dark .secondary-page textarea:focus {
+.dark .secondary-page input:not(.bg-transparent):focus,
+.dark .secondary-page select:not(.bg-transparent):focus,
+.dark .secondary-page textarea:not(.bg-transparent):focus {
   background-color: var(--terminal-elevated) !important;
   border-color: #2a2a2a !important;
   outline: none;
@@ -867,19 +867,27 @@ html:not(.dark) .secondary-page .profile-stat-card {
   box-shadow: 0 8px 24px rgba(30, 64, 95, 0.06) !important;
 }
 
-html:not(.dark) .secondary-page input,
-html:not(.dark) .secondary-page select,
-html:not(.dark) .secondary-page textarea {
+html:not(.dark) .secondary-page input:not(.bg-transparent),
+html:not(.dark) .secondary-page select:not(.bg-transparent),
+html:not(.dark) .secondary-page textarea:not(.bg-transparent) {
   background-color: #ffffff !important;
   border-color: #cbd6e3 !important;
   color: #172033 !important;
 }
 
-html:not(.dark) .secondary-page input:focus,
-html:not(.dark) .secondary-page select:focus,
-html:not(.dark) .secondary-page textarea:focus {
+html:not(.dark) .secondary-page input:not(.bg-transparent):focus,
+html:not(.dark) .secondary-page select:not(.bg-transparent):focus,
+html:not(.dark) .secondary-page textarea:not(.bg-transparent):focus {
   border-color: #3b82f6 !important;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12) !important;
+}
+
+.secondary-page input.bg-transparent,
+.secondary-page input.bg-transparent:focus {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 html:not(.dark) .secondary-page table thead tr th {

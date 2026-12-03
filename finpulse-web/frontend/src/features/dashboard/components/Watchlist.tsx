@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   TrendingUp, TrendingDown, Plus, Trash2,
-  Download, Star, Pin, Info, Search, X, Activity, Loader2, Check
+  Download, Star, Pin, Info, Search, X, Activity, Loader2, Check, Layers
 } from "lucide-react";
 import {
   useWatchlists, useCreateWatchlist, useAddWatchlistItem, useRemoveWatchlistItem,
@@ -301,49 +301,129 @@ export default function Watchlist() {
     return <PageLoader title="Loading Watchlists" message="Analyzing watchlists and active tickers..." />;
   }
 
+  const avgMoveValue = useMemo(() => parseFloat(stats.avgChange), [stats.avgChange]);
+
   return (
-    <div className="w-full space-y-4 md:space-y-6">
-      {/* HEADER SECTION WITH EXPLANATORY LABELS */}
-      <div className="flex flex-col gap-1 p-1">
-        <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-          Your Watchlists
-          {(addItemMutation.isPending || removeItemMutation.isPending || updateItemMutation.isPending) && (
-            <span className="flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full">
-              <Loader2 className="h-3 w-3 animate-spin" /> Saving…
-            </span>
-          )}
-        </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl hidden md:block">
-          Create custom watchlists to organize your investments, toggle favorites, pin important assets, view live price changes, add research notes, and see automated AI rankings.
-        </p>
-      </div>
-
-      {/* STATS METRIC PILLS / CARDS */}
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-2 sm:p-3 dark:border-[#242424] dark:bg-[#111111] shadow-xs">
-          <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#737373] truncate">Tracked</p>
-          <p className="mt-0.5 sm:mt-1 font-mono text-base sm:text-lg font-black text-slate-900 dark:text-[#f5f5f5]">{stats.total}</p>
-        </div>
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-2 sm:p-3 dark:border-emerald-500/25 dark:bg-emerald-500/10 shadow-xs">
-          <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 truncate">Gainers</p>
-          <p className="mt-0.5 sm:mt-1 font-mono text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400">{stats.gainers}</p>
-        </div>
-        <div className={`rounded-xl border p-2 sm:p-3 shadow-xs ${stats.avgChange.startsWith('-') ? 'border-rose-500/20 bg-rose-500/5 dark:border-rose-500/25 dark:bg-rose-500/10' : 'border-blue-500/20 bg-blue-500/5 dark:border-cyan-500/25 dark:bg-cyan-500/10'}`}>
-          <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider truncate ${stats.avgChange.startsWith('-') ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-cyan-400'}`}>Avg Move</p>
-          <p className={`mt-0.5 sm:mt-1 font-mono text-base sm:text-lg font-black ${stats.avgChange.startsWith('-') ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-cyan-400'}`}>{stats.avgChange}</p>
+    <div className="space-y-5 sm:space-y-8 w-full max-w-7xl mx-auto px-2 sm:px-3 md:px-1 relative animate-fadeIn">
+      {/* HEADER SECTION - Harmonized with Performance Analytics */}
+      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4">
+          <div className="min-w-0 max-w-full">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h1 className="text-lg sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
+                Your Watchlists
+              </h1>
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:bg-cyan-500/15 dark:text-cyan-300 border border-blue-500/20 dark:border-cyan-400/30 shrink-0">
+                Signal Radar
+              </span>
+              {(addItemMutation.isPending || removeItemMutation.isPending || updateItemMutation.isPending) && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-cyan-400 bg-blue-500/10 dark:bg-cyan-500/10 px-2.5 py-0.5 rounded-full">
+                  <Loader2 className="h-3 w-3 animate-spin" /> Saving…
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-200 mt-1">
+              Curate custom asset radars, track live price breadth & inspect automated AI rankings.
+            </p>
+          </div>
         </div>
       </div>
 
+      {/* HERO WATCHLIST SUMMARY - Harmonized with Performance KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+        {[
+          {
+            label: "Tracked Positions",
+            val: `${stats.total} ${stats.total === 1 ? "Asset" : "Assets"}`,
+            desc: "Active Symbols",
+            shortDesc: "Symbols",
+            isPositive: true,
+            icon: Layers,
+            accentClass: "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/20",
+            valueClass: "text-slate-900 dark:text-white",
+            caption: "Symbols in active watchlist",
+            spanClass: ""
+          },
+          {
+            label: "Session Gainers",
+            val: `${stats.gainers} Advancing`,
+            desc: "Positive Breadth",
+            shortDesc: "Breadth",
+            isPositive: stats.gainers > 0,
+            icon: TrendingUp,
+            accentClass: "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20",
+            valueClass: "text-emerald-600 dark:text-emerald-400",
+            caption: "Assets trading higher today",
+            spanClass: ""
+          },
+          {
+            label: "Average Daily Move",
+            val: `${avgMoveValue > 0 ? "+" : ""}${stats.avgChange}`,
+            desc: "Net Move",
+            shortDesc: "Move",
+            isPositive: avgMoveValue >= 0,
+            icon: Activity,
+            accentClass: avgMoveValue >= 0
+              ? "text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-500/10 border-cyan-200 dark:border-cyan-500/20"
+              : "text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20",
+            valueClass: avgMoveValue >= 0
+              ? "text-cyan-700 dark:text-cyan-400"
+              : "text-rose-600 dark:text-rose-400",
+            caption: "Mean percentage change today",
+            spanClass: "col-span-2 sm:col-span-1"
+          }
+        ].map((card, i) => {
+          const Icon = card.icon;
+          return (
+            <motion.article
+              key={card.label}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: i * 0.05, ease: "easeOut" }}
+              whileHover={{ y: -4 }}
+              className={`group relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 md:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] transition-all duration-300 hover:border-blue-500/30 dark:hover:border-cyan-500/20 hover:shadow-md dark:hover:shadow-[0_18px_48px_-28px_rgba(6,182,212,0.45)] ${card.spanClass}`}
+            >
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.04] to-cyan-500/[0.05] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
+              <div className="relative flex items-center justify-between gap-1.5 sm:gap-2 mb-2.5 sm:mb-3">
+                <div className={`flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl border shadow-xs shrink-0 ${card.accentClass}`}>
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 sm:px-2 py-0.5 text-[8px] sm:text-[9px] font-bold uppercase tracking-wider shrink-0 ${
+                  card.isPositive
+                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                    : "bg-rose-50 text-rose-700 border border-rose-200/70 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+                }`}>
+                  {card.isPositive ? "+" : "-"}
+                  <span className="hidden sm:inline">{card.desc}</span>
+                  <span className="inline sm:hidden">{card.shortDesc}</span>
+                </span>
+              </div>
+
+              <div className="relative space-y-1">
+                <p className="text-[8px] sm:text-[10px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-slate-500 dark:text-slate-400 truncate">
+                  {card.label}
+                </p>
+                <h3 className={`text-sm sm:text-xl md:text-2xl font-black tracking-tight truncate ${card.valueClass}`}>
+                  {card.val}
+                </h3>
+                <span className="text-[9px] sm:text-[10px] font-medium text-slate-400 dark:text-slate-500 block truncate pt-0.5">
+                  {card.caption}
+                </span>
+              </div>
+            </motion.article>
+          );
+        })}
+      </div>
 
       {/* WATCHLIST SWITCHER & CONTROLS */}
-      <div className="watchlist-controls relative z-30 bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] p-3 sm:p-4 md:p-5 rounded-2xl flex flex-col gap-3 sm:gap-4 shadow-sm">
+      <div className="watchlist-controls relative z-30 rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 md:p-5 flex flex-col gap-3 sm:gap-4 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)]">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 w-full">
           {/* List selection segment selector */}
           <div className="flex-1 overflow-x-auto scrollbar-none w-full">
             <div className="flex items-center gap-1.5 sm:gap-2">
               {isCreatingList ? (
-                <form onSubmit={handleCreateWatchlist} className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#141414] p-1 sm:p-1.5 rounded-xl border border-slate-200 dark:border-[#242424]">
+                <form onSubmit={handleCreateWatchlist} className="flex items-center gap-1.5 bg-slate-50 dark:bg-[#141414] p-1 sm:p-1.5 rounded-xl border border-slate-200 dark:border-[#242424]">
                   <input
                     autoFocus
                     type="text"
@@ -352,43 +432,46 @@ export default function Watchlist() {
                     onChange={(e) => setNewListName(e.target.value)}
                     className="bg-white dark:bg-[#0A0A0A] border border-slate-200 dark:border-[#242424] px-2.5 py-1 text-xs rounded-lg focus:outline-none w-28 sm:w-32 text-slate-900 dark:text-white font-medium"
                   />
-                  <button type="submit" disabled={createListMutation.isPending} className="bg-slate-900 dark:bg-white text-white dark:text-black hover:bg-slate-800 dark:hover:bg-neutral-200 disabled:opacity-60 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1">
+                  <button type="submit" disabled={createListMutation.isPending} className="bg-blue-600 dark:bg-cyan-500 text-white dark:text-[#07110a] hover:bg-blue-700 dark:hover:bg-cyan-400 disabled:opacity-60 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors flex items-center gap-1">
                     {createListMutation.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
                     Save
                   </button>
-                  <button type="button" onClick={() => setIsCreatingList(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs px-1.5">Cancel</button>
+                  <button type="button" onClick={() => setIsCreatingList(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs font-semibold px-1.5">Cancel</button>
                 </form>
               ) : (
-                <div className="flex items-center gap-1 sm:gap-1.5 bg-slate-100 dark:bg-[#141414] p-1 rounded-xl border border-slate-200 dark:border-[#242424] overflow-x-auto scrollbar-none">
-                  {watchlists.map((list) => (
-                    <div
-                      key={list.id}
-                      onClick={() => setActiveListId(list.id)}
-                      className={`group relative flex items-center gap-1.5 px-2.5 py-1 sm:py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-colors cursor-pointer border shrink-0 ${activeListId === list.id
-                        ? "watchlist-active-tab bg-blue-600 dark:bg-cyan-500 text-white dark:text-[#07110a] border-transparent shadow-xs"
-                        : "bg-transparent border-transparent hover:bg-blue-50 dark:hover:bg-cyan-500/10 text-slate-600 dark:text-neutral-400 hover:text-blue-700 dark:hover:text-cyan-400"
-                        }`}
-                    >
-                      <span className="truncate max-w-[110px] sm:max-w-none">{list.name}</span>
-                      <span className={`text-[9px] sm:text-[10px] px-1.5 py-0.2 rounded font-mono ${activeListId === list.id ? "bg-white/20 text-white" : "bg-slate-200 dark:bg-[#242424] text-slate-600 dark:text-neutral-400"
-                        }`}>
-                        {list.items?.length || 0}
-                      </span>
-                      {watchlists.length > 1 && (
-                        <button
-                          onClick={(e) => handleDeleteWatchlist(e, list.id, list.name)}
-                          className={`p-0.5 rounded transition-colors ${activeListId === list.id ? "text-white/70 hover:text-white" : "text-slate-400 hover:text-rose-500 hover:bg-rose-500/10"
-                            }`}
-                          title={`Delete watchlist "${list.name}"`}
-                        >
-                          <X className="h-2.5 w-2.5" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-0.5">
+                  {watchlists.map((list) => {
+                    const isActive = activeListId === list.id;
+                    return (
+                      <div
+                        key={list.id}
+                        onClick={() => setActiveListId(list.id)}
+                        className={`group relative flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer border shrink-0 min-h-[32px] sm:min-h-[36px] ${isActive
+                          ? "watchlist-active-tab bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-cyan-500 dark:text-[#07110a] dark:border-cyan-500"
+                          : "bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:hover:text-white dark:border-[#242424]"
+                          }`}
+                      >
+                        <span className="truncate max-w-[110px] sm:max-w-none">{list.name}</span>
+                        <span className={`text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold ${isActive ? "bg-white/20 text-white dark:bg-black/15 dark:text-[#07110a]" : "bg-slate-100 dark:bg-[#242424] text-slate-600 dark:text-neutral-400"
+                          }`}>
+                          {list.items?.length || 0}
+                        </span>
+                        {watchlists.length > 1 && (
+                          <button
+                            onClick={(e) => handleDeleteWatchlist(e, list.id, list.name)}
+                            className={`p-0.5 rounded transition-colors ${isActive ? "text-white/75 hover:text-white dark:text-black/60 dark:hover:text-black" : "text-slate-400 hover:text-rose-500 hover:bg-rose-500/10"
+                              }`}
+                            title={`Delete watchlist "${list.name}"`}
+                          >
+                            <X className="h-2.5 w-2.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                   <button
                     onClick={() => setIsCreatingList(true)}
-                    className="p-1.5 sm:p-2 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-cyan-400 transition-all border border-blue-500/10 hover:border-blue-500/30 shadow-xs shrink-0"
+                    className="inline-flex items-center justify-center h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/20 dark:text-cyan-400 transition-all border border-blue-200/80 dark:border-cyan-500/25 shadow-2xs shrink-0 cursor-pointer"
                     title="Create custom watchlist"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -402,18 +485,18 @@ export default function Watchlist() {
           <div className="shrink-0 w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-row gap-2">
             <button
               onClick={() => setShowAddAsset((current) => !current)}
-              className="watchlist-add justify-center px-3.5 py-2 sm:px-5 sm:py-2.5 border border-blue-500/40 dark:border-cyan-500/40 bg-blue-600 text-white dark:bg-cyan-500 dark:text-[#07110a] hover:bg-blue-700 dark:hover:bg-cyan-400 rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 shadow-xs cursor-pointer"
+              className="watchlist-add justify-center px-3.5 py-1.5 sm:px-4 sm:py-2 border border-blue-600 dark:border-cyan-500 bg-blue-600 text-white dark:bg-cyan-500 dark:text-[#07110a] hover:bg-blue-700 dark:hover:bg-cyan-400 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 shadow-sm min-h-[32px] sm:min-h-[36px] cursor-pointer"
               title="Add an asset to this watchlist"
             >
-              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <Plus className="h-3.5 w-3.5" />
               <span>Add Asset</span>
             </button>
             <button
               onClick={handleExportCSV}
-              className="watchlist-export justify-center px-3.5 py-2 sm:px-5 sm:py-2.5 border border-blue-500/40 dark:border-cyan-500/40 bg-blue-600/10 dark:bg-cyan-500/10 hover:bg-blue-600/20 dark:hover:bg-cyan-500/15 text-blue-600 dark:text-cyan-400 rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 shadow-xs cursor-pointer"
+              className="watchlist-export justify-center px-3.5 py-1.5 sm:px-4 sm:py-2 border border-slate-200/90 dark:border-cyan-500/40 bg-white hover:bg-slate-50 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/15 text-slate-700 hover:text-blue-600 dark:text-cyan-400 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 shadow-2xs min-h-[32px] sm:min-h-[36px] cursor-pointer"
               title="Download watchlist items as CSV file"
             >
-              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <Download className="h-3.5 w-3.5" />
               <span>Export CSV</span>
             </button>
           </div>
@@ -481,20 +564,20 @@ export default function Watchlist() {
 
       {/* STOCK CARDS LIST */}
       <div>
-        <div className="flex items-center gap-1.5 mb-3 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div className="flex items-center gap-1.5 mb-3 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em]">
           <span>Active Watchlist Stocks ({processedItems.length})</span>
         </div>
 
         {processedItems.length === 0 ? (
-          <div className="text-center py-10 bg-white/40 dark:bg-night-900/40 rounded-2xl border border-slate-200 dark:border-white/10 backdrop-blur-xl">
+          <div className="text-center py-10 bg-white dark:bg-white/[0.025] rounded-2xl border border-slate-200/80 dark:border-white/5 backdrop-blur-sm shadow-xs">
             <Star className="h-8 w-8 text-slate-300 dark:text-slate-700 mx-auto mb-2" />
-            <h3 className="font-bold text-sm text-slate-700 dark:text-slate-300">No assets found</h3>
-            <p className="text-xs text-slate-400 mt-0.5 max-w-sm mx-auto">
+            <h3 className="font-black text-sm sm:text-base text-slate-800 dark:text-white tracking-tight">No assets found</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
               Use Add Asset above to start tracking a market.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4">
             <AnimatePresence>
               {processedItems.map((item: any) => {
                 const isPositive = parseFloat(String(item.changePercent || "0").replace(/[^0-9.-]+/g, "")) >= 0;
@@ -510,7 +593,7 @@ export default function Watchlist() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.2 }}
-                    className={`group rounded-xl sm:rounded-2xl border border-slate-200 dark:border-white/10 ${isPositive ? 'border-l-3 sm:border-l-4 border-l-emerald-500' : 'border-l-3 sm:border-l-4 border-l-rose-500'} bg-white/80 dark:bg-night-900/80 backdrop-blur-xl p-2 sm:p-4 md:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between`}
+                    className={`group rounded-2xl border border-slate-200/80 dark:border-white/5 ${isPositive ? 'border-l-3 sm:border-l-4 border-l-emerald-500' : 'border-l-3 sm:border-l-4 border-l-rose-500'} bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 md:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-cyan-500/20 hover:shadow-md transition-all duration-300 flex flex-col justify-between`}
                   >
                     <div>
                       {/* Top bar with symbol, title, live quote */}
@@ -527,20 +610,20 @@ export default function Watchlist() {
                           title="Click to view detailed asset profile page"
                         >
                           <div className="min-w-0">
-                            <h3 className="font-extrabold text-xs sm:text-base text-slate-800 dark:text-white leading-tight transition-colors group-hover:text-blue-600 dark:group-hover:text-cyan-400 truncate">
+                            <h3 className="font-black text-xs sm:text-base tracking-tight text-slate-900 dark:text-white leading-tight transition-colors group-hover:text-blue-600 dark:group-hover:text-cyan-400 truncate">
                               {item.symbol}
                             </h3>
-                            <p className="text-[9px] sm:text-xs text-slate-400 dark:text-slate-500 truncate max-w-[90px] sm:max-w-[160px] font-medium mt-0.5">{item.name || "Stock Asset"}</p>
+                            <p className="text-[9px] sm:text-xs text-slate-500 dark:text-slate-400 truncate max-w-[90px] sm:max-w-[160px] font-medium mt-0.5">{item.name || "Stock Asset"}</p>
                           </div>
                         </div>
 
                         {/* Live Quote Details */}
                         {formattedPrice && (
                           <div className="text-left sm:text-right shrink-0 mt-0.5 sm:mt-0">
-                            <div className="font-black text-xs sm:text-base leading-tight text-slate-900 dark:text-white font-mono">
+                            <div className="font-black text-xs sm:text-base leading-tight tracking-tight text-slate-900 dark:text-white font-mono">
                               {formattedPrice}
                             </div>
-                            <div className={`text-[9px] sm:text-xs font-black mt-0.5 flex items-center sm:justify-end gap-0.5 sm:gap-1 font-mono ${isPositive ? 'text-emerald-500' : 'text-rose-500'}`}>
+                            <div className={`text-[9px] sm:text-xs font-black mt-0.5 flex items-center sm:justify-end gap-0.5 sm:gap-1 font-mono ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                               {isPositive ? <TrendingUp className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> : <TrendingDown className="h-2.5 w-2.5 sm:h-3 sm:w-3" />}
                               <span>{formattedPercent}</span>
                             </div>

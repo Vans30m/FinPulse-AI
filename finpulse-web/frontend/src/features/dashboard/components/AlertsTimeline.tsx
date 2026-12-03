@@ -120,35 +120,45 @@ export default function AlertsTimeline({
     <div className={`
       w-full
       overflow-hidden
-      rounded-lg
+      rounded-2xl
       border
-      border-slate-200
-      dark:border-[#242424]
+      border-slate-200/80
+      dark:border-white/5
       bg-white
-      dark:bg-[#111111]
-      shadow-sm
+      dark:bg-white/[0.025]
+      backdrop-blur-sm
+      shadow-xs
+      dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)]
       transition-colors
       flex
       flex-col
       ${fullPage ? "h-full" : "max-h-[1300px]"}`}
     >
       {/* HEADER */}
-      <div className="border-b border-slate-200 dark:border-[#242424] px-4 py-3 shrink-0 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div>
-            <h2 className="text-sm font-bold uppercase text-slate-900 dark:text-white leading-tight">
+      <div className="border-b border-slate-100 dark:border-slate-800/80 px-4 sm:px-5 py-3.5 shrink-0 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-cyan-500/20 dark:bg-cyan-500/10 dark:text-cyan-400 shrink-0">
+            <Newspaper className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white leading-tight truncate">
               {fullPage ? "Global Market News Center" : "Live Market News"}
             </h2>
-            <p className="text-[10px] text-slate-400 dark:text-neutral-500 mt-0.5">Aggregated from Finnhub & Google News</p>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+              Aggregated from Finnhub &amp; Google News
+            </p>
           </div>
         </div>
+        <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 font-mono text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+          {liveNews.length} Stories
+        </span>
       </div>
 
       {/* SCROLLABLE NEWS FEED */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
+      <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-2.5">
         {isLoading ? (
           <div className="flex justify-center items-center py-20">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-slate-900 dark:border-white"></div>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 dark:border-cyan-400"></div>
           </div>
         ) : liveNews.length === 0 ? (
           <div className="text-center py-10 text-xs text-slate-400 dark:text-neutral-500">No recent news available.</div>
@@ -160,29 +170,29 @@ export default function AlertsTimeline({
                 href={article.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block p-3 rounded-md bg-slate-50 dark:bg-[#141414] hover:bg-slate-100 dark:hover:bg-[#171717] border border-slate-200 dark:border-[#242424] transition-colors group"
+                className="block p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.06] border border-slate-200/80 dark:border-white/5 hover:border-blue-500/35 dark:hover:border-cyan-500/30 transition-all group shadow-2xs"
               >
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                      <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 dark:bg-[#1C1C1C] text-slate-700 dark:text-neutral-300 border border-slate-300 dark:border-[#242424]">
+                      <span className="text-[9px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-700 dark:bg-cyan-500/10 dark:text-cyan-300 border border-blue-500/15 dark:border-cyan-500/20">
                         {article.source}
                       </span>
-                      <span className="text-[10px] text-slate-400 dark:text-neutral-500 flex items-center gap-1 font-mono">
+                      <span className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1 font-mono font-semibold">
                         <Clock className="h-3 w-3" /> {formatTime(article.datetime)}
                       </span>
                     </div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors leading-snug break-words">
+                    <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors leading-snug break-words">
                       {article.headline}
                     </h4>
                     {article.summary && (
-                      <p className="text-[11px] text-slate-600 dark:text-neutral-400 line-clamp-2 mt-1 leading-relaxed font-normal">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed font-normal">
                         {article.summary}
                       </p>
                     )}
                   </div>
-                  <div className="w-7 h-7 rounded bg-slate-100 dark:bg-[#1C1C1C] flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <ExternalLink className="h-3.5 w-3.5 text-slate-500 dark:text-neutral-400" />
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <ExternalLink className="h-3.5 w-3.5 text-blue-600 dark:text-cyan-400" />
                   </div>
                 </div>
               </a>
