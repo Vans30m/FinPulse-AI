@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Globe, ArrowLeft, Download, Bookmark, Plus, TrendingUp, FileText, Check, ChevronDown, MessageSquare, X,
   Presentation, FileCheck, Leaf, Award, Search, BookOpen, HeartPulse, Calendar, Newspaper, ExternalLink, Activity,
-  Sparkles, BarChart2, PieChart, ShieldCheck, Loader2
+  BarChart2, PieChart, ShieldCheck, Loader2
 } from 'lucide-react';
 import StockSearch from '../components/ui/StockSearch';
 import { getUnifiedAssetDetails, getFundamentalsTimeseries } from '../services/marketService';

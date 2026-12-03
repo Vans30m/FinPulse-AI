@@ -167,7 +167,7 @@ export default function PaperTradingOrderModal({
       <div className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090d1a] shadow-2xl p-6 text-slate-105 font-sans">
         <div className="flex justify-between items-center mb-6">
           <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>🎮 Paper Trading Sandbox</span>
+            <span>Paper Trading Sandbox</span>
           </h3>
           <button onClick={onClose} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
             <X className="h-4 w-4" />
@@ -297,7 +297,7 @@ export default function PaperTradingOrderModal({
                 </span>
               </div>
               {tradeType === 'BUY' && estimatedValue > virtualBalance && (
-                <p className="text-[10px] text-rose-500 font-bold text-right">⚠️ Insufficient virtual balance to execute buy order.</p>
+                <p className="text-[10px] text-rose-500 font-bold text-right">Insufficient virtual balance to execute buy order.</p>
               )}
             </div>
           )}
