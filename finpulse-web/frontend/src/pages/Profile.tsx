@@ -42,14 +42,14 @@ import API_BASE_URL from "../config/api";
 import PageLoader from "../components/ui/PageLoader";
 
 const MODAL_COUNTRIES_MAPPING = [
-  { name: 'India', flag: '🇮🇳', timezone: 'Asia/Kolkata', currency: 'INR (₹)' },
-  { name: 'United States', flag: '🇺🇸', timezone: 'America/New_York', currency: 'USD ($)' },
-  { name: 'United Kingdom', flag: '🇬🇧', timezone: 'Europe/London', currency: 'GBP (£)' },
-  { name: 'Germany', flag: '🇩🇪', timezone: 'Europe/Berlin', currency: 'EUR (€)' },
-  { name: 'Japan', flag: '🇯🇵', timezone: 'Asia/Tokyo', currency: 'JPY (¥)' },
-  { name: 'Hong Kong', flag: '🇭🇰', timezone: 'Asia/Hong_Kong', currency: 'HKD ($)' },
-  { name: 'Taiwan', flag: '🇹🇼', timezone: 'Asia/Taipei', currency: 'TWD (NT$)' },
-  { name: 'South Korea', flag: '🇰🇷', timezone: 'Asia/Seoul', currency: 'KRW (₩)' }
+  { name: 'India', timezone: 'Asia/Kolkata', currency: 'INR (₹)' },
+  { name: 'United States', timezone: 'America/New_York', currency: 'USD ($)' },
+  { name: 'United Kingdom', timezone: 'Europe/London', currency: 'GBP (£)' },
+  { name: 'Germany', timezone: 'Europe/Berlin', currency: 'EUR (€)' },
+  { name: 'Japan', timezone: 'Asia/Tokyo', currency: 'JPY (¥)' },
+  { name: 'Hong Kong', timezone: 'Asia/Hong_Kong', currency: 'HKD ($)' },
+  { name: 'Taiwan', timezone: 'Asia/Taipei', currency: 'TWD (NT$)' },
+  { name: 'South Korea', timezone: 'Asia/Seoul', currency: 'KRW (₩)' }
 ];
 
 export default function Profile() {
@@ -626,7 +626,12 @@ export default function Profile() {
                       key={t}
                       onClick={() => {
                         setTheme(t);
-                        handleUpdatePreferences({ theme: t });
+                        if (profileData) {
+                          setProfileData({
+                            ...profileData,
+                            preferences: { ...(profileData.preferences || {}), theme: t } as any
+                          });
+                        }
                       }}
                       className={`py-2 rounded-xl text-xs font-black uppercase border capitalize transition-all ${
                         theme === t
@@ -808,7 +813,7 @@ export default function Profile() {
                   >
                     {MODAL_COUNTRIES_MAPPING.map(c => (
                       <option key={c.name} value={c.name} className="bg-white dark:bg-night-900 text-slate-800 dark:text-white">
-                        {c.flag} {c.name}
+                        {c.name}
                       </option>
                     ))}
                   </select>

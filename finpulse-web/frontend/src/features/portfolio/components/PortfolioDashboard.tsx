@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ArrowUpRight, ArrowDownRight, Globe, DollarSign, TrendingUp, PieChart, Plus, X, Bitcoin, Loader2, ChevronDown, Download, FileText, FileSpreadsheet, Activity, Search, ArrowUpDown, Filter } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Globe, DollarSign, TrendingUp, PieChart, Plus, X, Bitcoin, Loader2, ChevronDown, Download, FileText, FileSpreadsheet, Activity, Search, ArrowUpDown, Filter, Check } from 'lucide-react';
 import { BarChart3 } from "lucide-react";
 import { Link } from 'react-router-dom';
 import PortfolioAllocationChart from "./PortfolioAllocationChart";
@@ -1740,7 +1740,7 @@ export default function PortfolioDashboard() {
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
             >
-              {tab === 'all' ? 'All Assets (Consolidated USD)' : tab === 'domestic' ? '🇮🇳 Domestic (INR)' : tab === 'us' ? '🇺🇸 US Market' : tab}
+              {tab === 'all' ? 'All Assets (Consolidated USD)' : tab === 'domestic' ? 'Domestic (INR)' : tab === 'us' ? 'US Market' : tab}
             </button>
           ))}
         </div>
@@ -1755,10 +1755,10 @@ export default function PortfolioDashboard() {
           </div>
           <div className="flex items-center gap-3.5 flex-wrap">
             <span className="font-bold text-slate-700 dark:text-slate-350">Asset Segment Splits:</span>
-            <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">🇮🇳 Domestic: <strong className="text-slate-950 dark:text-white">₹{portfolioSplits.inrVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>
-            {portfolioSplits.usdVal > 0 && <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">🇺🇸 US Market: <strong className="text-slate-950 dark:text-white">${portfolioSplits.usdVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
-            {portfolioSplits.cryptoVal > 0 && <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">🪙 Crypto: <strong className="text-slate-950 dark:text-white">${portfolioSplits.cryptoVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
-            {portfolioSplits.otherVal > 0 && <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">🌍 Other Markets: <strong className="text-slate-950 dark:text-white">${portfolioSplits.otherVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
+            <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">Domestic: <strong className="text-slate-950 dark:text-white">₹{portfolioSplits.inrVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>
+            {portfolioSplits.usdVal > 0 && <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">US Market: <strong className="text-slate-950 dark:text-white">${portfolioSplits.usdVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
+            {portfolioSplits.cryptoVal > 0 && <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">Crypto: <strong className="text-slate-950 dark:text-white">${portfolioSplits.cryptoVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
+            {portfolioSplits.otherVal > 0 && <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">Other Markets: <strong className="text-slate-950 dark:text-white">${portfolioSplits.otherVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
           </div>
         </div>
       )}
@@ -2203,7 +2203,8 @@ export default function PortfolioDashboard() {
 
                 {selectedAsset && (
                   <p className="mt-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                    ✓ Selected: {selectedAsset.name} ({selectedAsset.ticker})
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                    <span>Selected: {selectedAsset.name} ({selectedAsset.ticker})</span>
                   </p>
                 )}
               </div>

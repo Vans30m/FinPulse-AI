@@ -163,7 +163,7 @@ export const GlobalMarketClock = memo(function GlobalMarketClock() {
             else if (city.includes("Frankfurt")) code = "de";
             else if (city.includes("Toronto")) code = "ca";
             else if (city.includes("Singapore")) code = "sg";
-            else return <span className="text-lg">🌐</span>;
+            else return <Globe className="h-4 w-4 text-slate-400" />;
 
             return (
               <img 

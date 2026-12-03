@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, RotateCcw } from "lucide-react";
 
 interface RankedAsset {
   symbol: string;
@@ -102,7 +103,8 @@ export default function AIRankingCard({ assets, isLoading = false, isError = fal
               onClick={handleRetry}
               className="text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-neutral-300 bg-slate-100 dark:bg-[#171717] hover:bg-slate-200 dark:hover:bg-[#202020] border border-slate-200 dark:border-[#242424] px-2 py-1 sm:px-2.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
             >
-              ↺ Reload
+              <RotateCcw className="h-3 w-3" />
+              <span>Reload</span>
             </button>
           )}
         </div>
@@ -113,30 +115,32 @@ export default function AIRankingCard({ assets, isLoading = false, isError = fal
           [1, 2, 3].map((i) => <SkeletonRow key={i} />)
         ) : isError ? (
           <div className="text-center py-6 space-y-2">
-            <div className="text-xl sm:text-2xl">⚠️</div>
+            <AlertTriangle className="h-5 w-5 text-amber-500 mx-auto" />
             <p className="text-xs font-bold text-slate-700 dark:text-neutral-200">AI Rankings Unavailable</p>
             <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
               The AI ranking service could not be reached. Please check back later.
             </p>
             <button
               onClick={handleRetry}
-              className="mt-2 text-xs font-semibold text-slate-900 dark:text-white bg-slate-100 dark:bg-[#171717] hover:bg-slate-200 dark:hover:bg-[#202020] border border-slate-200 dark:border-[#242424] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white bg-slate-100 dark:bg-[#171717] hover:bg-slate-200 dark:hover:bg-[#202020] border border-slate-200 dark:border-[#242424] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
-              ↺ Reload AI Rankings
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reload AI Rankings</span>
             </button>
           </div>
         ) : isFallback && assets.length === 0 ? (
           <div className="text-center py-6 space-y-2">
-            <div className="text-xl sm:text-2xl">⚠️</div>
+            <AlertTriangle className="h-5 w-5 text-amber-500 mx-auto" />
             <p className="text-xs font-bold text-slate-700 dark:text-neutral-200">Offline Mode</p>
             <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
               AI providers are unreachable and no cached rankings could be loaded.
             </p>
             <button
               onClick={handleRetry}
-              className="mt-2 text-xs font-semibold text-slate-900 dark:text-white bg-slate-100 dark:bg-[#171717] hover:bg-slate-200 dark:hover:bg-[#202020] border border-slate-200 dark:border-[#242424] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white bg-slate-100 dark:bg-[#171717] hover:bg-slate-200 dark:hover:bg-[#202020] border border-slate-200 dark:border-[#242424] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
-              ↺ Retry Connection
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Retry Connection</span>
             </button>
           </div>
         ) : hasNoStocks ? (
