@@ -969,7 +969,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                       <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-white/10 uppercase tracking-wider">
                         V. Recommended Opportunity & Capital Deployment
                       </h4>
-                      <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-gradient-to-r dark:from-blue-500/[0.03] dark:to-cyan-500/[0.03] border border-blue-200/80 dark:border-cyan-500/10 space-y-3">
+                      <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-white/[0.03] dark:bg-gradient-to-r dark:from-blue-500/[0.06] dark:to-cyan-500/[0.06] border border-blue-200/80 dark:border-cyan-500/20 space-y-3">
                         <p className="text-slate-700 dark:text-slate-300">
                           The AI opportunity screener identified <strong className="text-slate-950 dark:text-white">{advisor.bestOpportunity.symbol}</strong> ({advisor.bestOpportunity.company}) as the highest-conviction target matching your risk tolerance profile.
                         </p>
