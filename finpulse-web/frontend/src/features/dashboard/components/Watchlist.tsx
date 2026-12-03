@@ -297,11 +297,11 @@ export default function Watchlist() {
     return { total: totalCount, gainers, losers, avgChange: `${(sumChange / (totalCount || 1)).toFixed(2)}%` };
   }, [activeWatchlist]);
 
+  const avgMoveValue = parseFloat(stats.avgChange) || 0;
+
   if (isLoading && watchlists.length === 0) {
     return <PageLoader title="Loading Watchlists" message="Analyzing watchlists and active tickers..." />;
   }
-
-  const avgMoveValue = useMemo(() => parseFloat(stats.avgChange), [stats.avgChange]);
 
   return (
     <div className="space-y-5 sm:space-y-8 w-full max-w-7xl mx-auto px-2 sm:px-3 md:px-1 relative animate-fadeIn">
