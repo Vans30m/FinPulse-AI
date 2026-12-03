@@ -1,51 +1,77 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { profileService } from '../profile/services/profileService';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 interface ThemeContextType {
   theme: ThemeMode;
-  setTheme: (theme: ThemeMode) => void;
+  setTheme: (theme: ThemeMode, syncToBackend?: boolean) => void;
+  syncThemeFromProfile: (serverTheme?: string | null, forceOnLogin?: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('theme');
-    if (saved === 'light' || saved === 'dark' || saved === 'system') {
-      return saved as ThemeMode;
-    }
-    return 'light';
-  });
-
-  const applyThemeToDOM = (themeMode: ThemeMode) => {
-    const root = window.document.documentElement;
-    if (themeMode === 'system') {
-      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (systemPrefersDark) {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
-    } else if (themeMode === 'dark') {
+function applyThemeToDOM(themeMode: ThemeMode) {
+  const root = window.document.documentElement;
+  if (themeMode === 'system') {
+    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (systemPrefersDark) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
-  };
+  } else if (themeMode === 'dark') {
+    root.classList.add('dark');
+  } else {
+    root.classList.remove('dark');
+  }
+}
 
-  const setTheme = (nextTheme: ThemeMode) => {
+function isValidThemeMode(value: unknown): value is ThemeMode {
+  return value === 'light' || value === 'dark' || value === 'system';
+}
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setThemeState] = useState<ThemeMode>(() => {
+    const saved = localStorage.getItem('theme');
+    return isValidThemeMode(saved) ? saved : 'light';
+  });
+
+  // Prevents an in-flight getProfile() response from reverting a manual toggle.
+  const hasManualChangeRef = useRef(false);
+
+  const setTheme = useCallback((nextTheme: ThemeMode, syncToBackend = true) => {
+    if (syncToBackend) {
+      hasManualChangeRef.current = true;
+    }
+
     setThemeState(nextTheme);
     localStorage.setItem('theme', nextTheme);
     applyThemeToDOM(nextTheme);
 
-    // Sync preference to backend profile if logged in
-    const token = localStorage.getItem('finpulse_token') || localStorage.getItem('finpulse-token');
-    if (token) {
-      profileService.updatePreferences({ preferences: { theme: nextTheme } as any }).catch(() => {});
+    if (syncToBackend) {
+      const token = localStorage.getItem('finpulse_token') || localStorage.getItem('finpulse-token');
+      if (token) {
+        profileService.updatePreferences({ preferences: { theme: nextTheme } as any }).catch(() => {});
+      }
     }
-  };
+  }, []);
+
+  const syncThemeFromProfile = useCallback((serverTheme?: string | null, forceOnLogin = false) => {
+    if (!forceOnLogin && hasManualChangeRef.current) {
+      return;
+    }
+
+    if (isValidThemeMode(serverTheme)) {
+      setThemeState(serverTheme);
+      localStorage.setItem('theme', serverTheme);
+      applyThemeToDOM(serverTheme);
+    } else if (forceOnLogin) {
+      setThemeState('light');
+      localStorage.setItem('theme', 'light');
+      applyThemeToDOM('light');
+    }
+  }, []);
 
   useEffect(() => {
     applyThemeToDOM(theme);
@@ -59,7 +85,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [theme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, syncThemeFromProfile }}>
       {children}
     </ThemeContext.Provider>
   );

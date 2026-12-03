@@ -215,7 +215,15 @@ profileRoutes.put('/preferences', protect, async (req, res) => {
 
     const dataToUpdate: any = {};
     if (preferences) {
-      dataToUpdate.preferences = JSON.stringify(preferences);
+      let existingPrefs: Record<string, any> = {};
+      if (user.preferences) {
+        try {
+          existingPrefs = JSON.parse(user.preferences);
+        } catch {
+          existingPrefs = {};
+        }
+      }
+      dataToUpdate.preferences = JSON.stringify({ ...existingPrefs, ...preferences });
     }
     if (notificationSettings) {
       dataToUpdate.notificationSettings = JSON.stringify(notificationSettings);

@@ -53,7 +53,7 @@ function ProtectedRoute({ isLoggedIn, children }: { isLoggedIn: boolean; childre
 
 export default function App() {
   const location = useLocation();
-  const { setTheme } = useTheme();
+  const { syncThemeFromProfile } = useTheme();
   const isSecondaryPage = location.pathname !== '/pulse' && !location.pathname.startsWith('/screener');
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem('finpulse_token'));
 
@@ -62,24 +62,19 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  // Sync saved theme preference from database profile on load for logged-in users
+  // Sync saved theme preference from database profile once on load for logged-in users
   useEffect(() => {
     const token = localStorage.getItem('finpulse_token') || localStorage.getItem('finpulse-token');
     if (token) {
       profileService.getProfile()
         .then(data => {
-          const savedTheme = data?.preferences?.theme;
-          if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
-            if (localStorage.getItem('theme') !== savedTheme) {
-              setTheme(savedTheme);
-            }
-          }
+          syncThemeFromProfile(data?.preferences?.theme);
         })
         .catch(() => {
           // Stale token handled on re-auth
         });
     }
-  }, [setTheme]);
+  }, [syncThemeFromProfile]);
 
   // Force PIN verification on reload/load if logged in (only when token seems valid)
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(() => {
@@ -127,16 +122,10 @@ export default function App() {
           setIsLoginModalOpen(false);
           profileService.getProfile()
             .then(data => {
-              if (data?.preferences?.theme) {
-                setTheme(data.preferences.theme as Parameters<typeof setTheme>[0]);
-              } else {
-                setTheme('light');
-              }
+              syncThemeFromProfile(data?.preferences?.theme, true);
             })
             .catch(() => {
-              if (!localStorage.getItem('theme')) {
-                setTheme('light');
-              }
+              syncThemeFromProfile(null, true);
             });
         }}
         onLogout={() => {

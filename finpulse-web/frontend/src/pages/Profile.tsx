@@ -626,7 +626,12 @@ export default function Profile() {
                       key={t}
                       onClick={() => {
                         setTheme(t);
-                        handleUpdatePreferences({ theme: t });
+                        if (profileData) {
+                          setProfileData({
+                            ...profileData,
+                            preferences: { ...(profileData.preferences || {}), theme: t } as any
+                          });
+                        }
                       }}
                       className={`py-2 rounded-xl text-xs font-black uppercase border capitalize transition-all ${
                         theme === t

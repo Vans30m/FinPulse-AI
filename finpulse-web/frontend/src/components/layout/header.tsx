@@ -31,6 +31,11 @@ interface HeaderProps {
 export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderProps) {
   const location = useLocation();
   const { theme, setTheme } = useTheme();
+  const isDarkMode =
+    theme === 'dark' ||
+    (theme === 'system' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
   const { user } = useAppData();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
@@ -234,13 +239,13 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
 
                     <button
                       onClick={() => {
-                        setTheme(theme === 'dark' ? 'light' : 'dark');
+                        setTheme(isDarkMode ? 'light' : 'dark');
                         setShowProfileMenu(false);
                       }}
                       className="w-full flex items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-[#171717] rounded transition-colors"
                     >
-                      {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-400" />}
-                      <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+                      {isDarkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-400" />}
+                      <span>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</span>
                     </button>
                   </motion.div>
                 )}
