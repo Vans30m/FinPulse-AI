@@ -68,11 +68,11 @@ export default function AIRankingCard({ assets, isLoading = false, isError = fal
   const isFallback = source === 'fallback';
 
   return (
-    <div className="bg-white dark:bg-[#111111] rounded-2xl border border-slate-200 dark:border-[#242424] p-3.5 sm:p-5 shadow-xs">
+    <div className="rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3.5 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)]">
 
       <div className="flex items-start sm:items-center justify-between gap-2 mb-3 sm:mb-4">
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5 sm:gap-2">
+          <h2 className="text-sm sm:text-lg font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5 sm:gap-2">
             FinPulse AI Rankings
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 mt-0.5 leading-snug">

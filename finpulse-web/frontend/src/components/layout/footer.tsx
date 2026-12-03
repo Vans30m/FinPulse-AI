@@ -125,10 +125,10 @@ export default function Footer() {
 
   return (
     <footer className="w-full border-t border-slate-200 dark:border-[#242424] bg-white dark:bg-[#080808] mt-auto transition-colors duration-300">
-      <div className={`mx-auto pt-10 pb-6 sm:px-6 lg:px-8 ${isScreener ? 'max-w-none px-4 sm:px-8' : 'max-w-[1440px] px-4'}`}>
+      <div className={`mx-auto pt-8 sm:pt-10 pb-6 sm:px-6 lg:px-8 ${isScreener ? 'max-w-none px-4 sm:px-8' : 'max-w-[1440px] px-4'}`}>
 
         {/* Upper Master Grid */}
-        <div className="grid grid-cols-1 gap-10 pb-10 lg:grid-cols-5 lg:gap-8">
+        <div className="grid grid-cols-1 gap-8 pb-8 sm:gap-10 sm:pb-10 lg:grid-cols-5 lg:gap-8">
 
           {/* Brand & Value Proposition Column */}
           <div className="lg:col-span-2 space-y-5">
@@ -177,47 +177,50 @@ export default function Footer() {
           </div>
 
           {/* Dynamic Sitemap Navigation Links */}
-          <div className="grid grid-cols-3 gap-6 lg:col-span-3">
-            {sitemap.map((section) => (
-              <div key={section.title} className="space-y-3">
-                <h3 className="text-[10px] font-bold tracking-[0.18em] uppercase text-slate-900 dark:text-[#f5f5f5]">
-                  {section.title}
-                </h3>
-                <ul className="space-y-1">
-                  {section.links.map((link) => (
-                    <li key={link.label}>
-                      {link.isExternal ? (
-                        <a
-                          href={link.to}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="group inline-flex items-center gap-1 py-1.5 text-sm text-slate-500 hover:text-blue-600 dark:text-[#a3a3a3] dark:hover:text-cyan-400 transition-colors duration-200"
-                        >
-                          {link.label}
-                          <ArrowUpRight className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
-                        </a>
-                      ) : (
-                        <Link
-                          to={link.to}
-                          className="group inline-flex items-center gap-1 py-1.5 text-sm text-slate-500 hover:text-blue-600 dark:text-[#a3a3a3] dark:hover:text-cyan-400 transition-colors duration-200"
-                        >
-                          {link.label}
-                          <ArrowUpRight className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
-                        </Link>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 sm:gap-6 lg:col-span-3">
+            {sitemap.map((section) => {
+              const isLegal = section.title === "Legal";
+              return (
+                <div key={section.title} className={`space-y-2.5 sm:space-y-3 ${isLegal ? "col-span-2 sm:col-span-1" : ""}`}>
+                  <h3 className="text-[10px] font-bold tracking-[0.18em] uppercase text-slate-900 dark:text-[#f5f5f5]">
+                    {section.title}
+                  </h3>
+                  <ul className={isLegal ? "grid grid-cols-2 gap-x-6 gap-y-0.5 sm:block sm:space-y-1" : "space-y-0.5 sm:space-y-1"}>
+                    {section.links.map((link) => (
+                      <li key={link.label}>
+                        {link.isExternal ? (
+                          <a
+                            href={link.to}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="group inline-flex items-center gap-1 py-1 sm:py-1.5 text-[13px] sm:text-sm text-slate-500 hover:text-blue-600 dark:text-[#a3a3a3] dark:hover:text-cyan-400 transition-colors duration-200"
+                          >
+                            <span>{link.label}</span>
+                            <ArrowUpRight className="hidden sm:inline-block h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
+                          </a>
+                        ) : (
+                          <Link
+                            to={link.to}
+                            className="group inline-flex items-center gap-1 py-1 sm:py-1.5 text-[13px] sm:text-sm text-slate-500 hover:text-blue-600 dark:text-[#a3a3a3] dark:hover:text-cyan-400 transition-colors duration-200"
+                          >
+                            <span>{link.label}</span>
+                            <ArrowUpRight className="hidden sm:inline-block h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
         </div>
 
 
 
         {/* Lower Regulatory & Regulatory Compliance Asset Section */}
-        <div className="pt-8 space-y-6">
-          <div className="flex items-start gap-3.5 rounded-lg border border-amber-500/25 bg-amber-500/[0.05] dark:bg-amber-500/[0.04] p-4 sm:p-5 text-xs leading-relaxed text-slate-500 dark:text-[#a3a3a3] max-w-6xl mx-auto shadow-sm">
+        <div className="pt-6 sm:pt-8 space-y-5 sm:space-y-6">
+          <div className="flex items-start gap-3 sm:gap-3.5 rounded-lg border border-amber-500/25 bg-amber-500/[0.05] dark:bg-amber-500/[0.04] p-3.5 sm:p-5 text-[11px] sm:text-xs leading-relaxed text-slate-500 dark:text-[#a3a3a3] max-w-6xl mx-auto shadow-sm">
             <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-amber-500/25 bg-amber-500/10">
               <ShieldAlert className="h-4 w-4 text-amber-500 dark:text-amber-400" />
             </div>
