@@ -51,7 +51,7 @@ function SectorCard({ sector, score, reason }: SectorCardProps) {
 
   const momentum = ((score - 50) * 0.12);
   const momentumStr = momentum >= 0 ? `+${momentum.toFixed(1)}%` : `${momentum.toFixed(1)}%`;
-  
+
   let trendArrow = "→";
   let trendColor = "text-amber-500 dark:text-amber-400";
   let barColor = "bg-amber-500";
@@ -85,7 +85,7 @@ function SectorCard({ sector, score, reason }: SectorCardProps) {
   }
 
   const relativeStrength = score >= 80 ? "Strong" : score >= 60 ? "Moderate" : score >= 48 ? "Average" : "Weak";
-  
+
   const d1Change = (momentum * 0.5).toFixed(2);
   const d5Change = (momentum * 1.3).toFixed(2);
 
@@ -228,9 +228,9 @@ function MarketPulse({ confidence, mood }: MarketPulseProps) {
     { name: "NIFTY 50", data: nifty, icon: <Layers className="h-3.5 w-3.5 text-emerald-500" /> },
     { name: "BSE SENSEX", data: sensex, icon: <Building className="h-3.5 w-3.5 text-amber-500" /> },
     { name: "NIFTY BANK", data: bankNifty, icon: <Landmark className="h-3.5 w-3.5 text-violet-500" /> },
-    { 
-      name: "SENTIMENT", 
-      data: { price: `${confidence}/100`, changePercent: mood === "Bullish" ? 1.0 : mood === "Bearish" ? -1.0 : 0 }, 
+    {
+      name: "SENTIMENT",
+      data: { price: `${confidence}/100`, changePercent: mood === "Bullish" ? 1.0 : mood === "Bearish" ? -1.0 : 0 },
       icon: <Brain className="h-3.5 w-3.5 text-pink-500" />,
       isSentiment: true
     }
@@ -249,7 +249,7 @@ function MarketPulse({ confidence, mood }: MarketPulseProps) {
           {indices.map((idxVal, idx) => {
             const isUp = idxVal.data.changePercent >= 0;
             return (
-              <div 
+              <div
                 key={idx}
                 className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/30 bg-slate-100/10 dark:border-white/[0.02] dark:bg-white/[0.005] hover:border-slate-350 dark:hover:border-white/10 hover:bg-slate-100/30 dark:hover:bg-white/[0.015] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer shadow-sm"
               >
@@ -312,7 +312,7 @@ export default function AIMarketSentiment() {
 
       // 2. Fetch from backend
       const result = await getAIMarketBrief(forceRefresh);
-      
+
       // Validate schema
       if (!result || !result.marketMood || !Array.isArray(result.sectorStrength)) {
         throw new Error("Invalid schema received from AI service");
@@ -324,7 +324,7 @@ export default function AIMarketSentiment() {
     } catch (err: any) {
       if (err.name === "AbortError") return;
       console.error("AI Brief fetch error:", err);
-      
+
       // Use cached backup if available on failure
       const backup = sessionStorage.getItem("marketBrief");
       if (backup) {
@@ -404,7 +404,7 @@ export default function AIMarketSentiment() {
   }
 
   const brief = data!;
-  
+
   // Sort sectors by score descending
   const sortedSectors = [...brief.sectorStrength].sort((a, b) => b.score - a.score);
   const strongSectors = sortedSectors.filter(s => s.score >= 60);
@@ -449,9 +449,6 @@ export default function AIMarketSentiment() {
       {/* Header */}
       <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-[#242424] pb-4">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-md bg-slate-100 dark:bg-[#171717] border border-slate-200 dark:border-[#242424] flex items-center justify-center">
-            <Brain className="h-4 w-4 text-slate-800 dark:text-neutral-200" />
-          </div>
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               AI Market Brief
@@ -486,13 +483,12 @@ export default function AIMarketSentiment() {
                 {brief.marketMood}
               </div>
             </div>
-            <div className={`rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wider border ${
-              brief.marketMood === "Bullish"
+            <div className={`rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wider border ${brief.marketMood === "Bullish"
                 ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
                 : brief.marketMood === "Bearish"
-                ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
-                : "bg-amber-500/10 text-amber-500 border-amber-500/20"
-            }`}>
+                  ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
+                  : "bg-amber-500/10 text-amber-500 border-amber-500/20"
+              }`}>
               {brief.marketMood === "Bullish" ? "BUY" : brief.marketMood === "Bearish" ? "SELL" : "HOLD"}
             </div>
           </div>
@@ -555,7 +551,7 @@ export default function AIMarketSentiment() {
         <p className="text-[11px] text-slate-500 dark:text-neutral-500 mb-3">
           Market-wide sector strength and rotation signals
         </p>
-        
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
           {/* Column 1: Strong momentum sectors */}
           <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] p-4 rounded-md flex flex-col h-full justify-between gap-3">

@@ -2,7 +2,6 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  BrainCircuit,
   FileText,
   Layers3,
   PieChart,
@@ -18,8 +17,7 @@ import {
   AlertTriangle,
   Download,
   FileSpreadsheet,
-  RefreshCcw,
-  Check
+  RefreshCcw
 } from "lucide-react";
 import AnimatedNumber from "./AnimatedNumber";
 import toast from "react-hot-toast";
@@ -390,7 +388,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                   </div>
                   <div>
                     <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Best Opportunity</h3>
-                    <p className="text-[9px] font-medium text-slate-400">AI-ranked upside candidate</p>
+                    <p className="text-[9px] font-medium text-slate-400">Top upside candidate</p>
                   </div>
                 </div>
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -412,7 +410,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">+{advisor.bestOpportunity.expectedUpside}%</span>
                 </div>
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-slate-400">AI Confidence</span>
+                  <span className="font-semibold text-slate-400">Confidence</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">{advisor.bestOpportunity.confidence}%</span>
                 </div>
               </div>
@@ -458,7 +456,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
       <div className="relative mt-4 space-y-2">
         <h3 className="mb-2 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">
           <Info className="h-3 w-3 text-blue-600 dark:text-cyan-400" />
-          Deep AI Portfolio Breakdown
+          Portfolio Breakdown
         </h3>
 
         {[
@@ -467,7 +465,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
           { id: "risks", title: "Risk Breakdown & Market Headwinds", icon: ShieldAlert, color: "text-amber-500", data: advisor.portfolioHealth.risks },
           { id: "diversification", title: "Diversification Suggestions", icon: PieChart, color: "text-cyan-500", data: [advisor.diversification.reason, `Suggested structure: ${advisor.diversification.suggestedAllocation}`] },
           { id: "rebalancing", title: "Rebalancing Recommendations", icon: RotateCcw, color: "text-cyan-500", data: advisor.rebalanceSuggestions.map(s => `${s.action} ${s.asset} - ${s.reason}`) },
-          { id: "outlook", title: "Long-term Outlook & AI Summary", icon: BrainCircuit, color: "text-cyan-500", data: [advisor.portfolioHealth.outlook + " Outlook.", ...advisor.portfolioHealth.recommendations] }
+          { id: "outlook", title: "Long-term Outlook & Summary", icon: TrendingUp, color: "text-cyan-500", data: [advisor.portfolioHealth.outlook + " Outlook.", ...advisor.portfolioHealth.recommendations] }
         ].map((sec) => {
           const isExpanded = expandedSection === sec.id;
 
@@ -514,17 +512,17 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
         })}
       </div>
 
-      {/* AI Action Center */}
-      <div className="mt-4 rounded-xl border border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 shadow-2xs">
-        <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-2">
-          <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">AI Action Center</span>
+      {/* Action Center */}
+      <div className="mt-4 rounded-xl border border-slate-200/70 dark:border-[#242424] bg-white/70 dark:bg-[#121212] p-3 sm:p-4 shadow-2xs">
+        <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 dark:border-[#242424] pb-2">
+          <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-neutral-500">Action Center</span>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {[
-            { id: "full-report", label: "Generate Full Report", icon: FileText },
-            { id: "optimize", label: "Optimize Portfolio", icon: BrainCircuit },
-            { id: "risk-profile", label: "Improve Risk Profile", icon: ShieldAlert },
+            { id: "full-report", label: "Generate Full Report" },
+            { id: "optimize", label: "Optimize Portfolio" },
+            { id: "risk-profile", label: "Improve Risk Profile" },
           ].map((action) => {
             const isActive = activeAction === action.id;
             return (
@@ -532,7 +530,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                 key={action.id}
                 type="button"
                 onClick={() => handleAction(action.id)}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-100/70 hover:bg-slate-200/70 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] px-3.5 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 transition-all hover:border-blue-500/30 dark:hover:border-cyan-400/30 focus:outline-none"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-100/70 hover:bg-slate-200/70 dark:bg-[#181818] dark:hover:bg-[#202020] px-3.5 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-neutral-200 transition-all hover:border-blue-500/30 dark:hover:border-neutral-600 focus:outline-none cursor-pointer"
               >
                 {isActive && <RefreshCcw className="h-3.5 w-3.5 animate-spin text-blue-600 dark:text-cyan-400" />}
                 {action.label}
@@ -544,21 +542,21 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
         <div className="mt-3 flex flex-wrap justify-end gap-2">
           <button
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-100/70 hover:bg-slate-200/70 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 transition-all focus:outline-none"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-100/70 hover:bg-slate-200/70 dark:bg-[#181818] dark:hover:bg-[#202020] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-300 transition-all focus:outline-none cursor-pointer"
           >
             <FileText className="h-3.5 w-3.5 text-blue-500" /> PDF
           </button>
           <button
             onClick={downloadCSV}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-100/70 hover:bg-slate-200/70 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 transition-all focus:outline-none"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-100/70 hover:bg-slate-200/70 dark:bg-[#181818] dark:hover:bg-[#202020] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-300 transition-all focus:outline-none cursor-pointer"
           >
             <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-500" /> CSV
           </button>
           <button
             onClick={downloadCSV}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-100/70 hover:bg-slate-200/70 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 transition-all focus:outline-none"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-100/70 hover:bg-slate-200/70 dark:bg-[#181818] dark:hover:bg-[#202020] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-300 transition-all focus:outline-none cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5 text-purple-500" /> Excel
+            <Download className="h-3.5 w-3.5 text-violet-500" /> Excel
           </button>
         </div>
       </div>
@@ -570,7 +568,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
             <div
               role="dialog"
               aria-modal="true"
-              className="fixed inset-0 z-[99999] flex h-[100dvh] w-[100dvw] items-center justify-center overflow-y-auto bg-black/60 dark:bg-black/85 p-3 sm:p-6 backdrop-blur-md"
+              className="fixed inset-0 z-[99999] flex h-[100dvh] w-[100dvw] items-center justify-center overflow-y-auto bg-black/60 dark:bg-black/80 p-3 sm:p-6 backdrop-blur-sm"
               onClick={handleCloseModal}
             >
               {/* 1. Rebalance Modal */}
@@ -579,65 +577,60 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                   initial={{ scale: 0.95, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.95, opacity: 0 }}
-                  className="relative flex flex-col max-h-[calc(100dvh-5rem)] w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151b28] text-slate-800 dark:text-slate-200 shadow-2xl overflow-hidden"
+                  className="relative flex flex-col max-h-[calc(100dvh-5rem)] w-full max-w-lg rounded-2xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] text-slate-800 dark:text-neutral-200 shadow-2xl overflow-hidden font-sans"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 dark:border-white/10 bg-white/95 dark:bg-[#151b28]/95 px-4 py-3 sm:px-5 sm:py-3.5 backdrop-blur-md">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-cyan-500/10 text-blue-600 dark:text-cyan-400">
-                        <RotateCcw className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                          AI Rebalancing Plan
-                        </h3>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400">Optimize risk-adjusted return parameters</p>
-                      </div>
+                  <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 dark:border-[#242424] bg-white/95 dark:bg-[#111111]/95 px-4 py-3 sm:px-5 sm:py-3.5 backdrop-blur-md">
+                    <div>
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                        Rebalancing Plan
+                      </h3>
+                      <p className="text-[11px] text-slate-500 dark:text-neutral-400">Optimize risk-adjusted return parameters</p>
                     </div>
                     <button
                       onClick={handleCloseModal}
                       aria-label="Close"
-                      className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 transition-all focus:outline-none"
+                      className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-[#1C1C1C] dark:hover:bg-[#262626] transition-all focus:outline-none"
                     >
                       <X className="h-5 w-5" />
                     </button>
                   </div>
 
                   <div className="overflow-y-auto p-4 sm:p-6 space-y-4 text-xs custom-scrollbar">
-                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-                      Based on target allocations, the AI recommends the following actions to optimize risk adjusted returns.
+                    <p className="text-slate-600 dark:text-neutral-300 leading-relaxed font-medium">
+                      Based on target allocations, the following adjustments can help balance risk-adjusted returns.
                     </p>
 
                     <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
                       {advisor.rebalanceSuggestions.length > 0 ? (
                         advisor.rebalanceSuggestions.map((s, idx) => (
-                          <div key={idx} className="flex flex-col gap-1 p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5">
+                          <div key={idx} className="flex flex-col gap-1 p-3 rounded-xl bg-slate-50 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424]">
                             <div className="flex items-center justify-between text-xs font-extrabold uppercase">
-                              <span className={s.action === "Reduce" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}>{s.action} {s.asset}</span>
-                              <span className="text-[10px] text-slate-400 font-mono">Suggested Action</span>
+                              <span className={s.action === "Reduce" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}>{s.action} <span className="font-mono">{s.asset}</span></span>
+                              <span className="text-[10px] text-slate-400 dark:text-neutral-500">Suggested Action</span>
                             </div>
-                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-mono">{s.reason}</p>
+                            <p className="text-xs text-slate-600 dark:text-neutral-300 leading-relaxed">{s.reason}</p>
                           </div>
                         ))
                       ) : (
-                        <span className="text-xs text-slate-400 italic">No rebalancing required. Asset mix looks optimal!</span>
+                        <span className="text-xs text-slate-400 italic">No rebalancing required. Asset mix looks optimal.</span>
                       )}
                     </div>
 
-                    <div className="border-t border-slate-100 dark:border-white/5 pt-3.5 grid grid-cols-2 gap-3 text-center">
+                    <div className="border-t border-slate-100 dark:border-[#242424] pt-3.5 grid grid-cols-2 gap-3 text-center">
                       <div className="bg-emerald-50 dark:bg-emerald-500/10 p-3 rounded-xl border border-emerald-200/70 dark:border-emerald-500/20">
-                        <span className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">Risk Reduction</span>
-                        <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">-12.4%</span>
+                        <span className="block text-[10px] font-bold text-slate-500 dark:text-neutral-400 uppercase">Risk Reduction</span>
+                        <span className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">-12.4%</span>
                       </div>
                       <div className="bg-blue-50 dark:bg-cyan-500/10 p-3 rounded-xl border border-blue-200/70 dark:border-cyan-500/20">
-                        <span className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">Return Increase</span>
-                        <span className="text-lg font-black text-blue-600 dark:text-cyan-400">+4.8%</span>
+                        <span className="block text-[10px] font-bold text-slate-500 dark:text-neutral-400 uppercase">Return Increase</span>
+                        <span className="text-lg font-black font-mono text-blue-600 dark:text-cyan-400">+4.8%</span>
                       </div>
                     </div>
 
                     <button
                       onClick={handleCloseModal}
-                      className="w-full mt-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 py-3 text-xs font-black uppercase tracking-wider transition-all"
+                      className="w-full mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-3 text-xs font-black uppercase tracking-wider shadow-sm transition-all cursor-pointer"
                     >
                       Acknowledge & Close
                     </button>
@@ -651,64 +644,54 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                   initial={{ scale: 0.95, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.95, opacity: 0 }}
-                  className="relative flex flex-col max-h-[calc(100dvh-5rem)] w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151b28] text-slate-800 dark:text-slate-200 shadow-2xl overflow-hidden"
+                  className="relative flex flex-col max-h-[calc(100dvh-5rem)] w-full max-w-lg rounded-2xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] text-slate-800 dark:text-neutral-200 shadow-2xl overflow-hidden font-sans"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 dark:border-white/10 bg-white/95 dark:bg-[#151b28]/95 px-4 py-3 sm:px-5 sm:py-3.5 backdrop-blur-md">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-cyan-500/10 text-blue-600 dark:text-cyan-400">
-                        <BrainCircuit className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 id="optimize-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                          AI Portfolio Optimization
-                        </h3>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400">Smart capital reallocation and alpha discovery</p>
-                      </div>
+                  <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 dark:border-[#242424] bg-white/95 dark:bg-[#111111]/95 px-4 py-3 sm:px-5 sm:py-3.5 backdrop-blur-md">
+                    <div>
+                      <h3 id="optimize-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                        Portfolio Optimization
+                      </h3>
+                      <p className="text-[11px] text-slate-500 dark:text-neutral-400">Capital allocation & sector balance</p>
                     </div>
 
                     <button
                       onClick={handleCloseModal}
                       aria-label="Close portfolio optimization"
-                      className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 transition-all focus:outline-none"
+                      className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-[#1C1C1C] dark:hover:bg-[#262626] transition-all focus:outline-none"
                     >
                       <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                     </button>
                   </div>
 
                   <div className="overflow-y-auto p-4 sm:p-6 space-y-4 text-xs custom-scrollbar">
-                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-                      Our model recommends reallocating capital to capture alpha opportunities and balance your sector exposures.
+                    <p className="text-slate-600 dark:text-neutral-300 leading-relaxed font-medium">
+                      Based on your holdings, reallocating capital can improve sector balance and risk-adjusted return potential.
                     </p>
 
                     {advisor.bestOpportunity.symbol !== "N/A" && (
-                      <div className="bg-emerald-50/80 dark:bg-emerald-500/10 p-4 rounded-xl border border-emerald-200 dark:border-emerald-500/20 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-400 block">
-                            Top recommendation
-                          </span>
-                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
-                            High Conviction
-                          </span>
-                        </div>
+                      <div className="bg-emerald-50/80 dark:bg-emerald-500/[0.07] p-4 rounded-xl border border-emerald-200 dark:border-emerald-500/20 space-y-2.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
+                          Top Recommendation
+                        </span>
                         <p className="font-bold text-slate-900 dark:text-white text-sm">
-                          Initiate or expand positions in <span className="underline text-emerald-700 dark:text-emerald-400">{advisor.bestOpportunity.symbol}</span> ({advisor.bestOpportunity.company})
+                          Initiate or expand positions in <span className="font-mono underline text-emerald-700 dark:text-emerald-400">{advisor.bestOpportunity.symbol}</span> ({advisor.bestOpportunity.company})
                         </p>
-                        <p className="text-slate-700 dark:text-slate-300 font-mono leading-relaxed text-[11px] bg-white/70 dark:bg-black/20 p-2.5 rounded-lg border border-emerald-100 dark:border-white/5">
+                        <p className="text-slate-700 dark:text-neutral-300 leading-relaxed text-xs bg-white/70 dark:bg-[#161616] p-3 rounded-lg border border-emerald-100 dark:border-[#242424]">
                           {advisor.bestOpportunity.reason}
                         </p>
-                        <div className="flex justify-between items-center text-xs pt-1 border-t border-emerald-200/50 dark:border-white/5">
-                          <span className="text-slate-600 dark:text-slate-400 font-semibold">Expected Upside:</span>
-                          <span className="font-black text-emerald-600 dark:text-emerald-400 text-sm">+{advisor.bestOpportunity.expectedUpside}%</span>
+                        <div className="flex justify-between items-center text-xs pt-1.5 border-t border-emerald-200/50 dark:border-[#242424]">
+                          <span className="text-slate-600 dark:text-neutral-400 font-semibold">Expected Upside</span>
+                          <span className="font-black font-mono text-emerald-600 dark:text-emerald-400 text-sm">+{advisor.bestOpportunity.expectedUpside}%</span>
                         </div>
                       </div>
                     )}
 
-                    <div className="space-y-2.5 rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.02] p-3.5">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                        Suggested steps
+                    <div className="space-y-2.5 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-50/70 dark:bg-[#161616] p-3.5 sm:p-4">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-neutral-400 block">
+                        Suggested Steps
                       </span>
-                      <div className="space-y-2 text-slate-700 dark:text-slate-200">
+                      <div className="space-y-2 text-slate-700 dark:text-neutral-200">
                         <div className="flex items-start gap-2.5 text-xs">
                           <span className="text-blue-600 dark:text-cyan-400 font-black mt-0.5">•</span>
                           <span className="leading-relaxed">
@@ -716,11 +699,11 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                           </span>
                         </div>
                         {advisor.rebalanceSuggestions.map((s, idx) => (
-                          <div key={idx} className="flex items-start gap-2.5 text-xs font-mono">
+                          <div key={idx} className="flex items-start gap-2.5 text-xs">
                             <span className="text-blue-600 dark:text-cyan-400 font-black mt-0.5">•</span>
                             <span className="leading-relaxed">
                               <span className={s.action === "Reduce" || s.action === "SELL" ? "text-rose-600 dark:text-rose-400 font-bold" : "text-emerald-600 dark:text-emerald-400 font-bold"}>
-                                {s.action} {s.asset}
+                                {s.action} <span className="font-mono">{s.asset}</span>
                               </span>{" "}
                               to decrease correlation.
                             </span>
@@ -731,7 +714,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
                     <button
                       onClick={handleCloseModal}
-                      className="w-full mt-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 py-3 text-xs font-black uppercase tracking-wider shadow-md transition-all active:scale-[0.99]"
+                      className="w-full mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-3 text-xs font-black uppercase tracking-wider shadow-sm transition-all active:scale-[0.99] cursor-pointer"
                     >
                       Apply Optimization Targets
                     </button>
@@ -745,60 +728,50 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                   initial={{ scale: 0.95, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.95, opacity: 0 }}
-                  className="relative flex flex-col max-h-[calc(100dvh-5rem)] w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151b28] text-slate-800 dark:text-slate-200 shadow-2xl overflow-hidden"
+                  className="relative flex flex-col max-h-[calc(100dvh-5rem)] w-full max-w-lg rounded-2xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] text-slate-800 dark:text-neutral-200 shadow-2xl overflow-hidden font-sans"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 dark:border-white/10 bg-white/95 dark:bg-[#151b28]/95 px-4 py-3 sm:px-5 sm:py-3.5 backdrop-blur-md">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400">
-                        <ShieldAlert className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 id="risk-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                          AI Risk Mitigation
-                        </h3>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400">Protect portfolio against downside exposure</p>
-                      </div>
+                  <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 dark:border-[#242424] bg-white/95 dark:bg-[#111111]/95 px-4 py-3 sm:px-5 sm:py-3.5 backdrop-blur-md">
+                    <div>
+                      <h3 id="risk-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                        Risk Mitigation
+                      </h3>
+                      <p className="text-[11px] text-slate-500 dark:text-neutral-400">Protect portfolio against downside exposure</p>
                     </div>
 
                     <button
                       onClick={handleCloseModal}
                       aria-label="Close risk mitigation"
-                      className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 transition-all focus:outline-none"
+                      className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-[#1C1C1C] dark:hover:bg-[#262626] transition-all focus:outline-none"
                     >
                       <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                     </button>
                   </div>
 
                   <div className="overflow-y-auto p-4 sm:p-6 space-y-4 text-xs custom-scrollbar">
-                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+                    <p className="text-slate-600 dark:text-neutral-300 leading-relaxed font-medium">
                       Risk score is currently rated at{" "}
-                      <span className="font-extrabold text-rose-600 dark:text-rose-400">{advisor.riskAnalysis.score}/100</span>{" "}
-                      ({advisor.riskAnalysis.risk} Risk). Here are the hedging guidelines:
+                      <span className="font-mono font-extrabold text-rose-600 dark:text-rose-400">{advisor.riskAnalysis.score}/100</span>{" "}
+                      ({advisor.riskAnalysis.risk} Risk). Review the hedging guidelines below:
                     </p>
 
-                    <div className="bg-rose-50/80 dark:bg-rose-500/10 p-4 rounded-xl border border-rose-200 dark:border-rose-500/20 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 dark:text-rose-400 block">
-                          Required Action
-                        </span>
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300">
-                          Priority Alert
-                        </span>
-                      </div>
+                    <div className="bg-rose-50/80 dark:bg-rose-500/[0.07] p-4 rounded-xl border border-rose-200 dark:border-rose-500/20 space-y-2.5">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-400 block">
+                        Required Action
+                      </span>
                       <p className="font-bold text-slate-900 dark:text-white text-sm">
                         {advisor.riskAnalysis.suggestedAction}
                       </p>
-                      <p className="text-slate-700 dark:text-slate-300 font-mono leading-relaxed text-[11px] bg-white/70 dark:bg-black/20 p-2.5 rounded-lg border border-rose-100 dark:border-white/5">
+                      <p className="text-slate-700 dark:text-neutral-300 leading-relaxed text-xs bg-white/70 dark:bg-[#161616] p-3 rounded-lg border border-rose-100 dark:border-[#242424]">
                         {advisor.riskAnalysis.reason}
                       </p>
                     </div>
 
-                    <div className="space-y-2.5 rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.02] p-3.5">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                    <div className="space-y-2.5 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-50/70 dark:bg-[#161616] p-3.5 sm:p-4">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-neutral-400 block">
                         Hedging Checklist
                       </span>
-                      <div className="space-y-2 font-mono text-slate-700 dark:text-slate-200">
+                      <div className="space-y-2 text-slate-700 dark:text-neutral-200">
                         {advisor.portfolioHealth.risks.map((risk, idx) => (
                           <div key={idx} className="flex items-start gap-2.5 text-xs">
                             <span className="text-rose-600 dark:text-rose-400 font-black mt-0.5">•</span>
@@ -808,7 +781,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                         <div className="flex items-start gap-2.5 text-xs">
                           <span className="text-rose-600 dark:text-rose-400 font-black mt-0.5">•</span>
                           <span className="leading-relaxed">
-                            <strong className="text-slate-900 dark:text-white font-sans">Target sector allocation:</strong> {advisor.diversification.sectorExposure}
+                            <strong className="text-slate-900 dark:text-white">Target sector allocation:</strong> {advisor.diversification.sectorExposure}
                           </span>
                         </div>
                       </div>
@@ -816,7 +789,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
                     <button
                       onClick={handleCloseModal}
-                      className="w-full mt-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 py-3 text-xs font-black uppercase tracking-wider shadow-md transition-all active:scale-[0.99]"
+                      className="w-full mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-3 text-xs font-black uppercase tracking-wider shadow-sm transition-all active:scale-[0.99] cursor-pointer"
                     >
                       Implement Risk Hedging
                     </button>
@@ -830,24 +803,24 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                   initial={{ scale: 0.96, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.96, opacity: 0 }}
-                  className="relative flex flex-col max-h-[calc(100dvh-5rem)] w-full max-w-5xl rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151b28] text-slate-900 dark:text-slate-100 shadow-2xl overflow-hidden"
+                  className="relative flex flex-col max-h-[calc(100dvh-5rem)] w-full max-w-5xl rounded-2xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] text-slate-900 dark:text-neutral-100 shadow-2xl overflow-hidden font-sans"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Sticky Header with visible Close Button & Actions */}
-                  <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#151b28]/95 px-4 py-3 sm:px-6 sm:py-4 backdrop-blur-md">
+                  <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 dark:border-[#242424] bg-white/95 dark:bg-[#111111]/95 px-4 py-3 sm:px-6 sm:py-4 backdrop-blur-md">
                 <div>
                   <h3 id="report-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                    Detailed AI Portfolio Audit
+                    Detailed Portfolio Audit
                   </h3>
-                  <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">
-                    Comprehensive diagnostics and AI asset audit
+                  <p className="text-[10px] sm:text-xs text-slate-500 dark:text-neutral-400">
+                    Comprehensive portfolio diagnostics & asset audit
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 sm:gap-3">
                   <button
                     onClick={handlePrint}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.08] hover:text-blue-600 dark:hover:text-cyan-400 transition-all active:scale-95 shadow-2xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#181818] text-[11px] sm:text-xs font-bold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-[#222222] hover:text-blue-600 dark:hover:text-cyan-400 transition-all active:scale-95 shadow-2xs cursor-pointer"
                   >
                     <Printer className="h-3.5 w-3.5 text-blue-600 dark:text-cyan-400" />
                     <span>Print PDF</span>
@@ -856,7 +829,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                   <button
                     onClick={handleCloseModal}
                     aria-label="Close detailed portfolio audit"
-                    className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 transition-all focus:outline-none"
+                    className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-[#1C1C1C] dark:hover:bg-[#262626] transition-all focus:outline-none"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -865,74 +838,74 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
               {/* Scrollable Printable Body Content */}
               <div className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6 md:px-8 md:py-8 custom-scrollbar">
-                <div id="detailed-report-print-area" className="space-y-6 text-slate-700 dark:text-slate-300 text-xs md:text-sm leading-relaxed">
+                <div id="detailed-report-print-area" className="space-y-6 text-slate-700 dark:text-neutral-300 text-xs md:text-sm leading-relaxed">
 
                   {/* Executive Summary */}
                   <div className="space-y-2.5">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-white/10 uppercase tracking-wider">
+                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
                       I. Executive Summary
                     </h4>
-                    <p className="bg-slate-50/80 dark:bg-white/[0.02] p-3.5 sm:p-4 rounded-xl border border-slate-200/80 dark:border-white/5 text-slate-700 dark:text-slate-300">
-                      This comprehensive portfolio audit evaluates asset diversification, volatility, and concentration parameters based on real-time market quotes synced via Yahoo Finance. Current portfolio health grade is determined as <span className="font-extrabold text-blue-600 dark:text-cyan-400">{advisor.healthGrade}</span> with a final score of <span className="font-extrabold text-blue-600 dark:text-cyan-400">{advisor.healthScore}/100</span>. AI confidence index stands at <span className="font-extrabold text-blue-600 dark:text-cyan-400">{advisor.diversification.confidence}%</span>.
+                    <p className="bg-slate-50/80 dark:bg-[#161616] p-3.5 sm:p-4 rounded-xl border border-slate-200/80 dark:border-[#242424] text-slate-700 dark:text-neutral-300">
+                      This comprehensive portfolio audit evaluates asset diversification, volatility, and concentration parameters based on real-time market quotes synced via Yahoo Finance. Current portfolio health grade is determined as <span className="font-mono font-extrabold text-blue-600 dark:text-cyan-400">{advisor.healthGrade}</span> with a final score of <span className="font-mono font-extrabold text-blue-600 dark:text-cyan-400">{advisor.healthScore}/100</span>. Confidence index stands at <span className="font-mono font-extrabold text-blue-600 dark:text-cyan-400">{advisor.diversification.confidence}%</span>.
                     </p>
                   </div>
 
                   {/* Portfolio Overview */}
                   <div className="space-y-2.5">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-white/10 uppercase tracking-wider">
+                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
                       II. Allocation & Diversification Audit
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-2">
-                      <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/5">
-                        <span className="block font-black text-slate-400 dark:text-slate-500 mb-1.5 uppercase text-[9px] sm:text-[10px] tracking-wider">Sector & Regional Exposure</span>
-                        <p className="text-slate-900 dark:text-slate-100 font-semibold">{advisor.diversification.sectorExposure}</p>
+                      <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424]">
+                        <span className="block font-black text-slate-400 dark:text-neutral-500 mb-1.5 uppercase text-[9px] sm:text-[10px] tracking-wider">Sector & Regional Exposure</span>
+                        <p className="text-slate-900 dark:text-neutral-100 font-semibold">{advisor.diversification.sectorExposure}</p>
                       </div>
-                      <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/5">
-                        <span className="block font-black text-slate-400 dark:text-slate-500 mb-1.5 uppercase text-[9px] sm:text-[10px] tracking-wider">Suggested AI Allocation Mix</span>
-                        <p className="text-slate-900 dark:text-slate-100 font-semibold">{advisor.diversification.suggestedAllocation}</p>
+                      <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424]">
+                        <span className="block font-black text-slate-400 dark:text-neutral-500 mb-1.5 uppercase text-[9px] sm:text-[10px] tracking-wider">Suggested Allocation Mix</span>
+                        <p className="text-slate-900 dark:text-neutral-100 font-semibold">{advisor.diversification.suggestedAllocation}</p>
                       </div>
                     </div>
-                    <p className="text-slate-600 dark:text-slate-400 pl-1">{advisor.diversification.reason}</p>
+                    <p className="text-slate-600 dark:text-neutral-400 pl-1">{advisor.diversification.reason}</p>
                   </div>
 
                   {/* Risk Analysis */}
                   <div className="space-y-2.5">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-white/10 uppercase tracking-wider">
+                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
                       III. Volatility & Risk Analysis
                     </h4>
-                    <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/5 space-y-2.5">
-                      <div className="flex items-center justify-between text-xs md:text-sm">
-                        <span className="text-slate-600 dark:text-slate-400">Risk Rating</span>
-                        <span className="font-extrabold text-rose-600 dark:text-rose-400 uppercase tracking-wider bg-rose-50 dark:bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-500/20">{advisor.riskAnalysis.risk} (Score: {advisor.riskAnalysis.score})</span>
+                    <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424] space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm">
+                        <span className="text-slate-600 dark:text-neutral-400">Risk Rating</span>
+                        <span className="font-mono font-extrabold text-rose-600 dark:text-rose-400 uppercase tracking-wider bg-rose-50 dark:bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-500/20">{advisor.riskAnalysis.risk} (Score: {advisor.riskAnalysis.score})</span>
                       </div>
-                      <div className="flex items-center justify-between text-xs md:text-sm border-t border-slate-200/70 dark:border-white/5 pt-2.5">
-                        <span className="text-slate-600 dark:text-slate-400">Mitigation Protocol</span>
-                        <span className="font-extrabold text-slate-900 dark:text-white">{advisor.riskAnalysis.suggestedAction}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm border-t border-slate-200/70 dark:border-[#242424] pt-2.5">
+                        <span className="text-slate-600 dark:text-neutral-400">Mitigation Protocol</span>
+                        <span className="font-bold text-slate-900 dark:text-white">{advisor.riskAnalysis.suggestedAction}</span>
                       </div>
-                      <p className="text-slate-600 dark:text-slate-400 border-t border-slate-200/70 dark:border-white/5 pt-2.5">{advisor.riskAnalysis.reason}</p>
+                      <p className="text-slate-600 dark:text-neutral-400 border-t border-slate-200/70 dark:border-[#242424] pt-2.5">{advisor.riskAnalysis.reason}</p>
                     </div>
                   </div>
 
                   {/* Core Strengths & Weaknesses */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 pt-2">
                     <div className="space-y-2.5">
-                      <h5 className="font-black text-emerald-600 dark:text-emerald-400 uppercase border-b border-slate-200 dark:border-white/10 pb-1.5 mb-2 tracking-wide text-xs">Strengths</h5>
+                      <h5 className="font-black text-emerald-600 dark:text-emerald-400 uppercase border-b border-slate-200 dark:border-[#242424] pb-1.5 mb-2 tracking-wide text-xs">Strengths</h5>
                       <ul className="space-y-2">
                         {advisor.portfolioHealth.strengths.map((s, idx) => (
-                          <li key={idx} className="flex items-start gap-2.5 bg-emerald-50/70 dark:bg-emerald-500/[0.04] border border-emerald-200/70 dark:border-emerald-500/10 p-3 rounded-xl text-xs">
-                            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                            <span className="text-slate-700 dark:text-slate-300">{s}</span>
+                          <li key={idx} className="flex items-start gap-2.5 bg-emerald-50/70 dark:bg-emerald-500/[0.04] border border-emerald-200/70 dark:border-emerald-500/15 p-3 rounded-xl text-xs">
+                            <span className="text-emerald-600 dark:text-emerald-400 font-black mt-0.5">•</span>
+                            <span className="text-slate-700 dark:text-neutral-300">{s}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
                     <div className="space-y-2.5">
-                      <h5 className="font-black text-rose-600 dark:text-rose-400 uppercase border-b border-slate-200 dark:border-white/10 pb-1.5 mb-2 tracking-wide text-xs">Weaknesses & Drawdowns</h5>
+                      <h5 className="font-black text-rose-600 dark:text-rose-400 uppercase border-b border-slate-200 dark:border-[#242424] pb-1.5 mb-2 tracking-wide text-xs">Weaknesses & Drawdowns</h5>
                       <ul className="space-y-2">
                         {advisor.portfolioHealth.weaknesses.map((w, idx) => (
-                          <li key={idx} className="flex items-start gap-2.5 bg-rose-50/70 dark:bg-rose-500/[0.04] border border-rose-200/70 dark:border-rose-500/10 p-3 rounded-xl text-xs">
-                            <AlertTriangle className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                            <span className="text-slate-700 dark:text-slate-300">{w}</span>
+                          <li key={idx} className="flex items-start gap-2.5 bg-rose-50/70 dark:bg-rose-500/[0.04] border border-rose-200/70 dark:border-rose-500/15 p-3 rounded-xl text-xs">
+                            <span className="text-rose-600 dark:text-rose-400 font-black mt-0.5">•</span>
+                            <span className="text-slate-700 dark:text-neutral-300">{w}</span>
                           </li>
                         ))}
                       </ul>
@@ -941,14 +914,14 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
                   {/* Rebalancing Strategy */}
                   <div className="space-y-2.5 pt-2">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-white/10 uppercase tracking-wider">
+                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
                       IV. Rebalancing & Asset Rotation Plan
                     </h4>
                     <div className="space-y-2.5">
                       {advisor.rebalanceSuggestions.map((s, idx) => (
                         <div key={idx} className={`p-3.5 rounded-xl border flex items-center gap-3.5 transition-all ${s.action === "Reduce" || s.action === "Trim"
-                          ? "bg-rose-50/50 dark:bg-rose-500/[0.02] border-rose-200 dark:border-rose-500/15"
-                          : "bg-emerald-50/50 dark:bg-emerald-500/[0.02] border-emerald-200 dark:border-emerald-500/15"
+                          ? "bg-rose-50/50 dark:bg-rose-500/[0.04] border-rose-200 dark:border-rose-500/15"
+                          : "bg-emerald-50/50 dark:bg-emerald-500/[0.04] border-emerald-200 dark:border-emerald-500/15"
                           }`}>
                           <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 ${s.action === "Reduce" || s.action === "Trim"
                             ? "bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400 border-rose-200 dark:border-rose-500/20"
@@ -956,7 +929,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                             }`}>{s.action}</span>
                           <div className="text-xs">
                             <strong className="font-mono text-slate-950 dark:text-white mr-2 text-sm">{s.asset}</strong>
-                            <span className="text-slate-600 dark:text-slate-400">{s.reason}</span>
+                            <span className="text-slate-600 dark:text-neutral-400">{s.reason}</span>
                           </div>
                         </div>
                       ))}
@@ -966,48 +939,48 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                   {/* Best Market Opportunity */}
                   {advisor.bestOpportunity.symbol !== "N/A" && (
                     <div className="space-y-2.5 pt-2">
-                      <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-white/10 uppercase tracking-wider">
+                      <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
                         V. Recommended Opportunity & Capital Deployment
                       </h4>
-                      <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-white/[0.03] dark:bg-gradient-to-r dark:from-blue-500/[0.06] dark:to-cyan-500/[0.06] border border-blue-200/80 dark:border-cyan-500/20 space-y-3">
-                        <p className="text-slate-700 dark:text-slate-300">
-                          The AI opportunity screener identified <strong className="text-slate-950 dark:text-white">{advisor.bestOpportunity.symbol}</strong> ({advisor.bestOpportunity.company}) as the highest-conviction target matching your risk tolerance profile.
+                      <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-[#161616] border border-blue-200/80 dark:border-[#242424] space-y-3">
+                        <p className="text-slate-700 dark:text-neutral-300">
+                          Portfolio screening identified <strong className="font-mono text-slate-950 dark:text-white">{advisor.bestOpportunity.symbol}</strong> ({advisor.bestOpportunity.company}) as the top candidate matching your risk profile.
                         </p>
-                        <div className="grid grid-cols-2 gap-4 border-t border-slate-200/80 dark:border-white/5 pt-3">
+                        <div className="grid grid-cols-2 gap-4 border-t border-slate-200/80 dark:border-[#242424] pt-3">
                           <div>
-                            <span className="block text-[10px] text-slate-500 dark:text-slate-400 uppercase font-black tracking-wider mb-0.5">Target Upside</span>
-                            <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">+{advisor.bestOpportunity.expectedUpside}%</span>
+                            <span className="block text-[10px] text-slate-500 dark:text-neutral-400 uppercase font-black tracking-wider mb-0.5">Target Upside</span>
+                            <span className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">+{advisor.bestOpportunity.expectedUpside}%</span>
                           </div>
                           <div>
-                            <span className="block text-[10px] text-slate-500 dark:text-slate-400 uppercase font-black tracking-wider mb-0.5">Target Valuation</span>
-                            <span className="text-lg font-black text-slate-900 dark:text-white">{formatOpportunityPrice(advisor.bestOpportunity.targetPrice)} <span className="text-xs text-slate-500 dark:text-slate-400 font-normal font-mono">(vs {formatOpportunityPrice(advisor.bestOpportunity.currentPrice)})</span></span>
+                            <span className="block text-[10px] text-slate-500 dark:text-neutral-400 uppercase font-black tracking-wider mb-0.5">Target Valuation</span>
+                            <span className="text-lg font-black font-mono text-slate-900 dark:text-white">{formatOpportunityPrice(advisor.bestOpportunity.targetPrice)} <span className="text-xs text-slate-500 dark:text-neutral-400 font-normal">(vs {formatOpportunityPrice(advisor.bestOpportunity.currentPrice)})</span></span>
                           </div>
                         </div>
-                        <p className="border-t border-slate-200/80 dark:border-white/5 pt-3 text-slate-600 dark:text-slate-400"><strong>Rationale:</strong> {advisor.bestOpportunity.reason}</p>
+                        <p className="border-t border-slate-200/80 dark:border-[#242424] pt-3 text-slate-600 dark:text-neutral-400"><strong>Rationale:</strong> {advisor.bestOpportunity.reason}</p>
                       </div>
                     </div>
                   )}
 
                   {/* Long-term Strategy */}
                   <div className="space-y-2.5 pt-2">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-white/10 uppercase tracking-wider">
+                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
                       VI. Strategic Long-term Outlook
                     </h4>
-                    <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.015] border border-slate-200/80 dark:border-white/5 space-y-3">
-                      <p className="text-slate-700 dark:text-slate-300"><strong>Outlook Posture:</strong> <span className="font-extrabold text-blue-600 dark:text-cyan-400 uppercase">{advisor.portfolioHealth.outlook}</span></p>
-                      <ul className="space-y-2 border-t border-slate-200/80 dark:border-white/5 pt-3">
+                    <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424] space-y-3">
+                      <p className="text-slate-700 dark:text-neutral-300"><strong>Outlook Posture:</strong> <span className="font-extrabold text-blue-600 dark:text-cyan-400 uppercase">{advisor.portfolioHealth.outlook}</span></p>
+                      <ul className="space-y-2 border-t border-slate-200/80 dark:border-[#242424] pt-3">
                         {advisor.portfolioHealth.recommendations.map((rec, idx) => (
                           <li key={idx} className="flex items-start gap-2 text-xs">
-                            <span className="text-purple-600 dark:text-purple-400 font-bold">•</span>
-                            <span className="text-slate-700 dark:text-slate-300">{rec}</span>
+                            <span className="text-blue-600 dark:text-cyan-400 font-bold">•</span>
+                            <span className="text-slate-700 dark:text-neutral-300">{rec}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
                   </div>
 
-                  <div className="border-t border-slate-200 dark:border-slate-800 pt-4 flex justify-between text-[10px] text-slate-400 font-mono">
-                    <span>FinPulse AI Portfolio Advisor Report</span>
+                  <div className="border-t border-slate-200 dark:border-[#242424] pt-4 flex justify-between text-[10px] text-slate-400 dark:text-neutral-500 font-mono">
+                    <span>FinPulse Portfolio Audit Report</span>
                     <span>Calculated: {formattedDate}</span>
                   </div>
                 </div>
