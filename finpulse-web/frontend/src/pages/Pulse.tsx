@@ -108,8 +108,8 @@ export default function Pulse() {
         <section aria-label="News and Wealth Calculator">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
             <div>
-              <div className="h-[600px]">
-                <AlertsTimeline fullPage={true} />
+              <div className="h-auto lg:h-[600px]">
+                <AlertsTimeline fullPage={true} linkToNewsPage={true} />
               </div>
             </div>
             <div>

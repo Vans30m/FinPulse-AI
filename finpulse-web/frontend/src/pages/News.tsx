@@ -90,7 +90,7 @@ export default function News() {
 
       {/* Feed & Calendar Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
-        <div className="lg:col-span-2 h-[580px] sm:h-[620px]">
+        <div className="lg:col-span-2 h-auto lg:h-[620px]">
           <AlertsTimeline fullPage />
         </div>
         <div className="lg:col-span-1 h-full">
