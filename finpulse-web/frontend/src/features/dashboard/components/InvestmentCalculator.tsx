@@ -1,60 +1,73 @@
 import React, { useState, useMemo } from 'react';
-import { Calculator, TrendingUp, DollarSign } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 
 export default function InvestmentCalculator() {
-  const [isSip, setIsSip] = useState(false);
+  const [isSip, setIsSip] = useState(true);
 
   // Use string states to allow natural typing, clearing, and backspacing
-  const [amountStr, setAmountStr] = useState('25000');
+  const [amountStr, setAmountStr] = useState('5000');
   const [rateStr, setRateStr] = useState('12');
   const [yearsStr, setYearsStr] = useState('10');
 
-  // Convert string values to numbers for calculation
-  const amount = useMemo(() => parseFloat(amountStr) || 0, [amountStr]);
-  const rate = useMemo(() => parseFloat(rateStr) || 0, [rateStr]);
-  const years = useMemo(() => parseFloat(yearsStr) || 0, [yearsStr]);
+  // Convert string values to non-negative numbers for calculation
+  const amount = useMemo(() => Math.max(0, parseFloat(amountStr) || 0), [amountStr]);
+  const rate = useMemo(() => Math.max(0, parseFloat(rateStr) || 0), [rateStr]);
+  const years = useMemo(() => Math.max(0, parseFloat(yearsStr) || 0), [yearsStr]);
 
   // Calculate Returns based on SIP or Lumpsum formulas
   const results = useMemo(() => {
+    const safeAmount = Math.max(0, amount);
+    const safeRate = Math.max(0, rate);
+    const safeYears = Math.max(0, years);
+
     let totalInvested = 0;
     let totalValue = 0;
 
     if (isSip) {
-      // SIP Calculation: P × ({[1 + i]n - 1} / i) × (1 + i)
-      const monthlyRate = rate / 12 / 100;
-      const months = years * 12;
-      totalInvested = amount * months;
-      if (monthlyRate === 0) {
+      // SIP Calculation (annuity due): P × ({[1 + i]^n - 1} / i) × (1 + i)
+      const monthlyRate = safeRate / 12 / 100;
+      const months = Math.max(0, Math.round(safeYears * 12));
+      totalInvested = safeAmount * months;
+      if (months === 0 || safeAmount === 0) {
+        totalValue = 0;
+      } else if (monthlyRate === 0) {
         totalValue = totalInvested;
       } else {
         totalValue =
-          amount *
+          safeAmount *
           ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) *
           (1 + monthlyRate);
       }
     } else {
       // Lumpsum Calculation: P(1 + r/100)^t
-      totalInvested = amount;
-      totalValue = amount * Math.pow(1 + rate / 100, years);
+      totalInvested = safeAmount;
+      totalValue = safeYears === 0 ? safeAmount : safeAmount * Math.pow(1 + safeRate / 100, safeYears);
     }
 
-    const estimatedReturns = Math.max(totalValue - totalInvested, 0);
-    const total = Math.max(totalValue, totalInvested);
+    const roundedInvested = Math.round(totalInvested);
+    const safeTotal = Number.isFinite(totalValue) ? Math.max(totalValue, totalInvested) : totalInvested;
+    const roundedTotal = Math.round(safeTotal);
+    // Derive returns from rounded totals so Invested + Est. Returns === Total Value
+    const roundedReturns = Math.max(0, roundedTotal - roundedInvested);
 
-    const investedPercentage = total > 0 ? (totalInvested / total) * 100 : 100;
-    const returnsPercentage = total > 0 ? (estimatedReturns / total) * 100 : 0;
+    const returnsSharePercentage = roundedTotal > 0 ? (roundedReturns / roundedTotal) * 100 : 0;
+    const investedPercentage = roundedTotal > 0 ? 100 - returnsSharePercentage : 100;
+    const totalReturnPercentage = roundedInvested > 0 ? (roundedReturns / roundedInvested) * 100 : 0;
+    const multiplier = roundedInvested > 0 ? roundedTotal / roundedInvested : 0;
 
     // SVG Doughnut constants
     const radius = 60;
     const circumference = 2 * Math.PI * radius; // ~377
-    const returnsStrokeOffset = circumference - (returnsPercentage / 100) * circumference;
+    const returnsStrokeOffset = circumference - (returnsSharePercentage / 100) * circumference;
 
     return {
-      totalInvested: Math.round(totalInvested),
-      estimatedReturns: Math.round(estimatedReturns),
-      totalValue: Math.round(total),
+      totalInvested: roundedInvested,
+      estimatedReturns: roundedReturns,
+      totalValue: roundedTotal,
       investedPercentage,
-      returnsPercentage,
+      returnsSharePercentage,
+      totalReturnPercentage,
+      multiplier,
       circumference,
       returnsStrokeOffset
     };
@@ -70,14 +83,19 @@ export default function InvestmentCalculator() {
   };
 
   // UI change handlers
-  const handleAmountStrChange = (val: string) => {
+  const sanitizeDecimal = (val: string) => {
     const clean = val.replace(/[^0-9.]/g, '');
-    setAmountStr(clean);
+    const dotIndex = clean.indexOf('.');
+    if (dotIndex === -1) return clean;
+    return clean.slice(0, dotIndex + 1) + clean.slice(dotIndex + 1).replace(/\./g, '');
+  };
+
+  const handleAmountStrChange = (val: string) => {
+    setAmountStr(sanitizeDecimal(val));
   };
 
   const handleRateStrChange = (val: string) => {
-    const clean = val.replace(/[^0-9.]/g, '');
-    setRateStr(clean);
+    setRateStr(sanitizeDecimal(val));
   };
 
   const handleYearsStrChange = (val: string) => {
@@ -86,13 +104,16 @@ export default function InvestmentCalculator() {
   };
 
   const toggleSip = (sipMode: boolean) => {
+    if (sipMode === isSip) return;
     setIsSip(sipMode);
-    if (sipMode) {
-      setAmountStr('5000');
-    } else {
-      setAmountStr('25000');
-    }
+    setAmountStr(sipMode ? '5000' : '25000');
   };
+
+  const minAmount = isSip ? 500 : 5000;
+  const maxAmount = isSip ? 1000000 : 10000000;
+  const clampedAmountSlider = Math.min(maxAmount, Math.max(minAmount, amount));
+  const clampedRateSlider = Math.min(30, Math.max(1, rate));
+  const clampedYearsSlider = Math.min(40, Math.max(1, years));
 
   return (
     <>
@@ -179,12 +200,12 @@ export default function InvestmentCalculator() {
       <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.01] via-transparent to-cyan-500/[0.02] pointer-events-none" />
       
       {/* Header Row */}
-      <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-3.5 border-b border-slate-150 dark:border-white/5 shrink-0">
+      <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-3.5 border-b border-slate-200 dark:border-white/5 shrink-0">
         <div>
           <h2 className="text-sm cool-heading uppercase leading-tight">
             Wealth Compound Calculator
           </h2>
-          <p className="text-[10px] text-slate-550 dark:text-slate-455 mt-0.5">
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
             Project mutual fund and equity compounding returns dynamically.
           </p>
         </div>
@@ -217,17 +238,18 @@ export default function InvestmentCalculator() {
       {/* Main Grid Content */}
       <div className="relative grid gap-5 sm:gap-6 lg:grid-cols-12 flex-1 items-center p-4">
         {/* Left Side: Controls & Sliders */}
-        <div className="lg:col-span-7 flex flex-col justify-around h-full py-6">
+        <div className="lg:col-span-7 flex flex-col justify-around gap-5 h-full py-4 sm:py-6">
           {/* Amount Field */}
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-[10px] sm:text-[11px] font-black text-slate-500 dark:text-slate-455 uppercase tracking-wider">
+              <label className="text-[10px] sm:text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 {isSip ? 'Monthly Investment' : 'Total Investment'}
               </label>
               <div className="relative flex items-center max-w-[160px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] px-3 py-1.5 focus-within:border-blue-500 dark:focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-blue-500/10 dark:focus-within:ring-cyan-400/10 transition-all">
                 <span className="text-xs text-slate-400 font-extrabold mr-1">₹</span>
                 <input
                   type="text"
+                  inputMode="decimal"
                   value={amountStr}
                   onChange={(e) => handleAmountStrChange(e.target.value)}
                   className="w-full bg-transparent text-right font-black text-sm text-blue-600 dark:text-cyan-400 outline-none"
@@ -237,10 +259,10 @@ export default function InvestmentCalculator() {
             </div>
             <input
               type="range"
-              min={isSip ? 500 : 5000}
-              max={isSip ? 1000000 : 10000000}
+              min={minAmount}
+              max={maxAmount}
               step={isSip ? 500 : 5000}
-              value={amount}
+              value={clampedAmountSlider}
               onChange={(e) => setAmountStr(e.target.value)}
               className="premium-slider"
             />
@@ -249,13 +271,15 @@ export default function InvestmentCalculator() {
           {/* Return Rate Field */}
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-[10px] sm:text-[11px] font-black text-slate-500 dark:text-slate-455 uppercase tracking-wider">Expected Return Rate (p.a)</label>
+              <label className="text-[10px] sm:text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Expected Return Rate (p.a)</label>
               <div className="flex items-center max-w-[110px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] px-3 py-1.5 focus-within:border-blue-500 dark:focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-blue-500/10 dark:focus-within:ring-cyan-400/10 transition-all">
                 <input
                   type="text"
+                  inputMode="decimal"
                   value={rateStr}
                   onChange={(e) => handleRateStrChange(e.target.value)}
                   className="w-full bg-transparent text-right font-black text-sm text-blue-600 dark:text-cyan-400 outline-none"
+                  placeholder="0"
                 />
                 <span className="text-xs text-slate-400 font-bold ml-1">%</span>
               </div>
@@ -265,7 +289,7 @@ export default function InvestmentCalculator() {
               min="1"
               max="30"
               step="0.1"
-              value={rate}
+              value={clampedRateSlider}
               onChange={(e) => setRateStr(e.target.value)}
               className="premium-slider"
             />
@@ -274,13 +298,15 @@ export default function InvestmentCalculator() {
           {/* Time Period Field */}
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-[10px] sm:text-[11px] font-black text-slate-500 dark:text-slate-455 uppercase tracking-wider">Time Period</label>
+              <label className="text-[10px] sm:text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Time Period</label>
               <div className="flex items-center max-w-[110px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] px-3 py-1.5 focus-within:border-blue-500 dark:focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-blue-500/10 dark:focus-within:ring-cyan-400/10 transition-all">
                 <input
                   type="text"
+                  inputMode="numeric"
                   value={yearsStr}
                   onChange={(e) => handleYearsStrChange(e.target.value)}
                   className="w-full bg-transparent text-right font-black text-sm text-blue-600 dark:text-cyan-400 outline-none"
+                  placeholder="0"
                 />
                 <span className="text-xs text-slate-400 font-bold ml-1">Yr</span>
               </div>
@@ -290,7 +316,7 @@ export default function InvestmentCalculator() {
               min="1"
               max="40"
               step="1"
-              value={years}
+              value={clampedYearsSlider}
               onChange={(e) => setYearsStr(e.target.value)}
               className="premium-slider"
             />
@@ -325,26 +351,34 @@ export default function InvestmentCalculator() {
                 strokeWidth="12"
                 strokeDasharray={results.circumference}
                 strokeDashoffset={results.returnsStrokeOffset}
-                strokeLinecap="round"
+                strokeLinecap={results.returnsSharePercentage > 0 ? 'round' : 'butt'}
                 className="transition-all duration-700 ease-out"
               />
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center z-20">
-              <span className="text-[9px] uppercase font-black text-slate-400 dark:text-slate-500 tracking-wider">Est. Yield</span>
-              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
-                {results.returnsPercentage.toFixed(0)}%
+            <div className="absolute inset-0 flex flex-col items-center justify-center z-20 pointer-events-none text-center px-2">
+              <span className="text-[9px] uppercase font-black text-slate-400 dark:text-slate-500 tracking-wider">Gain Share</span>
+              <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
+                {results.returnsSharePercentage.toFixed(1)}%
               </span>
+              <span className="text-[8px] font-semibold text-slate-400 dark:text-slate-500">of total value</span>
             </div>
           </div>
 
-          {/* Capital Growth Multiplier Card */}
-          <div className="w-full bg-blue-500/[0.03] dark:bg-cyan-500/[0.02] border border-blue-500/10 dark:border-cyan-500/10 rounded-2xl p-4 text-center my-2 shadow-inner">
-            <span className="text-[9px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500 block">Compounding Multiplier</span>
-            <span className="text-base font-extrabold text-blue-600 dark:text-cyan-400 mt-1 block">
-              {(results.totalInvested > 0 ? (results.totalValue / results.totalInvested) : 1).toFixed(1)}x Capital Growth
+          {/* Capital Growth Multiplier & Total Return Card */}
+          <div className="w-full bg-blue-500/[0.03] dark:bg-cyan-500/[0.02] border border-blue-500/10 dark:border-cyan-500/10 rounded-2xl p-3.5 text-center my-2 shadow-inner">
+            <div className="flex items-center justify-center gap-1.5">
+              <span className="text-[9px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500">Total Return</span>
+              <span className="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                +{results.totalReturnPercentage.toFixed(1)}%
+              </span>
+            </div>
+            <span className="text-base font-extrabold text-blue-600 dark:text-cyan-400 mt-1 block tabular-nums">
+              {results.multiplier.toFixed(2)}x Capital Growth
             </span>
             <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 block">
-              Every ₹1 invested grows to ₹{(results.totalInvested > 0 ? (results.totalValue / results.totalInvested) : 1).toFixed(2)}
+              {results.totalInvested > 0
+                ? `Every ₹1 invested grows to ₹${results.multiplier.toFixed(2)}`
+                : 'Enter investment details above'}
             </span>
           </div>
 
