@@ -536,15 +536,14 @@ export default function PortfolioDashboard() {
 
   const handleCurrencyChange = (newCurrency: 'USD' | 'INR' | 'EUR' | 'GBP') => {
     setPortfolioCurrency(newCurrency);
-    if (newCurrency !== getCurrencyCode(user?.currency)) {
-      fetchSingleRate(newCurrency);
-    }
+    fetchSingleRate(newCurrency);
   };
 
   useEffect(() => {
     let timerId: any = null;
 
     const initialize = async () => {
+      fetchSingleRate('INR');
       const cached = sessionStorage.getItem("portfolioSections");
       if (cached) {
         setLoading(false);

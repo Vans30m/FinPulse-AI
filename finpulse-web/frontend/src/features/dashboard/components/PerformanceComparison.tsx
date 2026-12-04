@@ -140,6 +140,7 @@ export default function PerformanceComparison() {
 
   useEffect(() => {
     loadPerformanceData();
+    fetchSingleRate('INR');
 
     // Auto-refresh performance data on window focus and periodic 30s intervals
     const interval = setInterval(() => {
@@ -238,14 +239,19 @@ export default function PerformanceComparison() {
 
   const handleCurrencyChange = (newCurrency: 'USD' | 'INR' | 'EUR' | 'GBP') => {
     setPortfolioCurrency(newCurrency);
-    if (newCurrency !== getCurrencyCode(user?.currency)) {
-      fetchSingleRate(newCurrency);
-    }
+    fetchSingleRate(newCurrency);
   };
 
   const handleRefresh = () => {
+    fetchSingleRate(portfolioCurrency);
+    if (portfolioCurrency !== 'INR') fetchSingleRate('INR');
     loadPerformanceData();
     fetchBenchmarkComparison();
+  };
+
+  const isDomesticAsset = (marketId?: string, ticker?: string) => {
+    const upper = (ticker || '').toUpperCase();
+    return marketId === 'domestic' || upper.endsWith('.NS') || upper.endsWith('.BO');
   };
 
   const processedSeries = useMemo(() => {
@@ -282,7 +288,7 @@ export default function PerformanceComparison() {
       let cost = h.avgCost !== undefined ? costBasis : 0;
       let pnl = typeof h.totalGain === 'number' ? h.totalGain : gain;
 
-      if (h.marketId === 'domestic') {
+      if (isDomesticAsset(h.marketId, h.ticker)) {
         value = value / usdToInrRate;
         cost = cost / usdToInrRate;
         pnl = pnl / usdToInrRate;
@@ -436,8 +442,8 @@ export default function PerformanceComparison() {
     maximumFractionDigits: 2,
   })}`;
 
-  const normalizeHoldingValueForDisplay = (value: number, marketId?: string) => {
-    if (marketId === 'domestic') {
+  const normalizeHoldingValueForDisplay = (value: number, marketId?: string, ticker?: string) => {
+    if (isDomesticAsset(marketId, ticker)) {
       const valueInUsd = value / usdToInrRate;
       if (portfolioCurrency === 'INR') return value;
       if (portfolioCurrency === 'USD') return valueInUsd;
@@ -701,6 +707,23 @@ export default function PerformanceComparison() {
                         </div>
                       )}
 
+                      <div className="inline-flex items-center gap-0.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 p-0.5">
+                        {TIMEFRAME_OPTIONS.map((tf) => (
+                          <button
+                            key={tf}
+                            type="button"
+                            onClick={() => setBenchmarkTimeframe(tf)}
+                            className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
+                              benchmarkTimeframe === tf
+                                ? "bg-blue-600 dark:bg-cyan-500 text-white dark:text-slate-950 shadow-xs"
+                                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                            }`}
+                          >
+                            {tf}
+                          </button>
+                        ))}
+                      </div>
+
                       <div className="relative inline-flex items-center justify-between w-full sm:w-auto rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-2.5 sm:px-3 py-1.5 text-[10px] font-bold text-slate-700 dark:text-slate-300 shadow-xs">
                         <span className="text-slate-500 dark:text-slate-400 mr-1.5 uppercase text-[9px] font-bold shrink-0">Benchmark:</span>
                         <select
@@ -813,7 +836,7 @@ export default function PerformanceComparison() {
                       <div className="text-slate-400 text-xs py-4 font-bold text-center">No profitable assets currently.</div>
                     ) : (
                       contributors.map((c, i) => {
-                        const displayVal = normalizeHoldingValueForDisplay(c.profit, c.marketId);
+                        const displayVal = normalizeHoldingValueForDisplay(c.profit, c.marketId, c.symbol);
                         return (
                           <div key={i} className="flex justify-between items-center px-2.5 py-1.5 sm:px-3 sm:py-2 bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/5 rounded-lg sm:rounded-xl hover:border-emerald-500/40 hover:bg-emerald-50/20 transition-all">
                             <div className="min-w-0 pr-2">
@@ -842,7 +865,7 @@ export default function PerformanceComparison() {
                       <div className="text-slate-400 text-xs py-4 font-bold text-center">No negative assets currently.</div>
                     ) : (
                       losses.map((l, i) => {
-                        const displayVal = normalizeHoldingValueForDisplay(Math.abs(l.loss), l.marketId);
+                        const displayVal = normalizeHoldingValueForDisplay(Math.abs(l.loss), l.marketId, l.symbol);
                         return (
                           <div key={i} className="flex justify-between items-center px-2.5 py-1.5 sm:px-3 sm:py-2 bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/5 rounded-lg sm:rounded-xl hover:border-rose-500/40 hover:bg-rose-50/20 transition-all">
                             <div className="min-w-0 pr-2">

@@ -21,6 +21,66 @@ interface CachedQuote {
 }
 const quoteCache = new Map<string, CachedQuote>();
 const CACHE_TTL_MS = 30 * 1000; // 30 seconds TTL
+const FX_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes TTL
+let cachedUsdInr: { rate: number; timestamp: number } | null = null;
+
+function isDomesticHolding(h: { marketId?: string | null; ticker: string }): boolean {
+  const upper = h.ticker.toUpperCase();
+  return h.marketId === 'domestic' || upper.endsWith('.NS') || upper.endsWith('.BO');
+}
+
+function calcMean(arr: number[]): number {
+  return arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+}
+
+function calcVariance(arr: number[], m: number): number {
+  return arr.length > 1 ? arr.reduce((a, b) => a + Math.pow(b - m, 2), 0) / (arr.length - 1) : 0;
+}
+
+function computeSeriesStats(points: { value: number }[]) {
+  if (points.length < 2) {
+    return { totalReturn: 0, volatility: 0, sharpeRatio: 0, maxDrawdown: 0, dailyReturns: [] as number[] };
+  }
+  const startVal = points[0].value || 1;
+  const endVal = points[points.length - 1].value;
+  const totalReturn = ((endVal - startVal) / startVal) * 100;
+
+  const dailyReturns: number[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1].value || 1;
+    dailyReturns.push((points[i].value - prev) / prev);
+  }
+
+  const meanR = calcMean(dailyReturns);
+  const stdR = Math.sqrt(calcVariance(dailyReturns, meanR));
+  const volatility = stdR * Math.sqrt(252) * 100;
+
+  const dailyRf = 0.04 / 252;
+  const excess = dailyReturns.map(r => r - dailyRf);
+  const meanExcess = calcMean(excess);
+  const stdExcess = Math.sqrt(calcVariance(excess, meanExcess));
+  const sharpeRatio = stdExcess > 0 ? (meanExcess / stdExcess) * Math.sqrt(252) : 0;
+
+  let peak = -Infinity;
+  let maxDrawdown = 0;
+  for (const pt of points) {
+    if (pt.value > peak) peak = pt.value;
+    const dd = ((pt.value - peak) / (peak || 1)) * 100;
+    if (dd < maxDrawdown) maxDrawdown = dd;
+  }
+
+  return { totalReturn, volatility, sharpeRatio, maxDrawdown, dailyReturns };
+}
+
+function normalizeRadarPair(pVal: number, bVal: number, higherIsBetter: boolean): [number, number] {
+  const maxAbs = Math.max(Math.abs(pVal), Math.abs(bVal), 1);
+  const scoreFor = (val: number) => {
+    const ratio = Math.max(-1, Math.min(1, val / maxAbs));
+    const raw = higherIsBetter ? 50 + ratio * 42 : 50 + (1 - Math.min(2, Math.abs(val) / maxAbs)) * 42;
+    return Math.round(Math.max(12, Math.min(96, raw)));
+  };
+  return [scoreFor(pVal), scoreFor(bVal)];
+}
 
 // Helper to fetch live quotes from Yahoo Finance
 async function fetchMultipleQuotes(symbols: string[]): Promise<Record<string, { price: number; change: number; changePercent: number }>> {
@@ -89,33 +149,35 @@ async function fetchMultipleQuotes(symbols: string[]): Promise<Record<string, { 
       }
     } catch (subErr: any) {
       console.warn(`Direct Yahoo multi-quote fetch failed:`, subErr.message);
-      // Final fallback: Use previously cached values if available (even if expired), or default to mock price
+      // Final fallback: Use previously cached real values if available (even if expired)
       for (const sym of symbolsToFetch) {
         const expiredCache = quoteCache.get(sym);
         if (expiredCache) {
           results[sym] = { price: expiredCache.price, change: expiredCache.change, changePercent: expiredCache.changePercent };
-        } else {
-          // Hardcoded fallback price based on asset type/name
-          let defaultPrice = 150;
-          if (sym.endsWith('.NS') || sym.endsWith('.BO')) defaultPrice = 1250; // Indian stocks average
-          else if (sym.endsWith('-USD') || sym.endsWith('/USD')) defaultPrice = 35000; // Bitcoin/crypto average
-          else if (sym === 'GC=F') defaultPrice = 2300; // Gold
-          else if (sym === 'SI=F') defaultPrice = 28; // Silver
-          
-          results[sym] = { price: defaultPrice, change: 0, changePercent: 0 };
         }
       }
     }
   }
 
-  // Ensure all requested symbols have a entry in results
-  for (const sym of cleanSymbols) {
-    if (!results[sym]) {
-      results[sym] = { price: 150, change: 0, changePercent: 0 };
-    }
-  }
-
   return results;
+}
+
+async function getLiveUsdToInrRate(): Promise<number> {
+  const now = Date.now();
+  if (cachedUsdInr && now - cachedUsdInr.timestamp < FX_CACHE_TTL_MS) {
+    return cachedUsdInr.rate;
+  }
+  try {
+    const quotes = await fetchMultipleQuotes(['USDINR=X']);
+    const rate = quotes['USDINR=X']?.price;
+    if (typeof rate === 'number' && rate > 10 && !isNaN(rate)) {
+      cachedUsdInr = { rate, timestamp: now };
+      return rate;
+    }
+  } catch {
+    // Fallback below
+  }
+  return cachedUsdInr?.rate ?? 83.5;
 }
 
 
@@ -453,14 +515,15 @@ router.get('/portfolio/rolling-cagr', protect, async (req: AuthenticatedRequest,
       return res.json({ series, kpis });
     }
 
+    const usdToInr = await getLiveUsdToInrRate();
     const totalInvested = dbHoldings.reduce((sum: number, h: any) => {
       const val = Math.abs(h.shares) * h.avgCost;
-      const valUSD = h.marketId === 'domestic' ? val / 83.5 : val;
+      const valUSD = isDomesticHolding(h) ? val / usdToInr : val;
       return sum + valUSD;
     }, 0);
     const totalBookedPL = dbHoldings.reduce((sum: number, h: any) => {
       const val = h.bookedPL || 0;
-      const valUSD = h.marketId === 'domestic' ? val / 83.5 : val;
+      const valUSD = isDomesticHolding(h) ? val / usdToInr : val;
       return sum + valUSD;
     }, 0);
 
@@ -470,7 +533,7 @@ router.get('/portfolio/rolling-cagr', protect, async (req: AuthenticatedRequest,
       const quote = quotes[h.ticker.toUpperCase()];
       const price = typeof quote?.price === 'number' && !isNaN(quote.price) ? quote.price : h.avgCost;
       const val = Math.abs(h.shares) * price;
-      const valUSD = h.marketId === 'domestic' ? val / 83.5 : val;
+      const valUSD = isDomesticHolding(h) ? val / usdToInr : val;
       return sum + valUSD;
     }, 0);
 
@@ -547,9 +610,10 @@ router.get('/portfolio/analysis', protect, async (req: AuthenticatedRequest, res
       }
     });
 
+    const usdToInr = await getLiveUsdToInrRate();
     const totalInvested = dbHoldings.reduce((sum: number, h: any) => {
       const val = Math.abs(h.shares) * h.avgCost;
-      const valUSD = h.marketId === 'domestic' ? val / 83.5 : val;
+      const valUSD = isDomesticHolding(h) ? val / usdToInr : val;
       return sum + valUSD;
     }, 0);
     const tickers = dbHoldings.map((h: any) => h.ticker.toUpperCase());
@@ -558,7 +622,7 @@ router.get('/portfolio/analysis', protect, async (req: AuthenticatedRequest, res
       const quote = quotes[h.ticker.toUpperCase()];
       const price = typeof quote?.price === 'number' && !isNaN(quote.price) ? quote.price : h.avgCost;
       const val = Math.abs(h.shares) * price;
-      const valUSD = h.marketId === 'domestic' ? val / 83.5 : val;
+      const valUSD = isDomesticHolding(h) ? val / usdToInr : val;
       return sum + valUSD;
     }, 0);
 
@@ -610,14 +674,19 @@ router.get('/portfolio/analysis', protect, async (req: AuthenticatedRequest, res
 async function getHistoricalQuotes(symbol: string, timeframe: string): Promise<{ date: string; close: number }[]> {
   const getPeriod1ForRange = (r: string): Date => {
     const now = new Date();
-    const lower = r.toLowerCase();
-    const match = lower.match(/^(\d+)(d|wk|mo|y)$/);
+    const lower = r.toLowerCase().trim();
+    if (lower === 'ytd') return new Date(now.getFullYear(), 0, 1);
+    if (lower === 'all' || lower === 'max') {
+      now.setFullYear(now.getFullYear() - 5);
+      return now;
+    }
+    const match = lower.match(/^(\d+)(d|wk|mo|m|y)$/);
     if (match) {
-      const value = parseInt(match[1]);
+      const value = parseInt(match[1], 10);
       const unit = match[2];
       if (unit === 'd') return new Date(now.getTime() - value * 24 * 60 * 60 * 1000);
       if (unit === 'wk') return new Date(now.getTime() - value * 7 * 24 * 60 * 60 * 1000);
-      if (unit === 'mo') {
+      if (unit === 'mo' || unit === 'm') {
         now.setMonth(now.getMonth() - value);
         return now;
       }
@@ -687,6 +756,7 @@ async function getPortfolioHistory(userId: string, period1: Date, period2: Date)
     lastPrices[h.ticker] = h.avgCost;
   });
 
+  const usdToInr = await getLiveUsdToInrRate();
   const series = allDates.map(date => {
     let portfolioVal = 0;
     histories.forEach(h => {
@@ -695,7 +765,7 @@ async function getPortfolioHistory(userId: string, period1: Date, period2: Date)
         lastPrices[h.ticker] = quote.close;
       }
       const rawVal = Math.abs(h.shares) * lastPrices[h.ticker];
-      const valUSD = (h.marketId === 'domestic' || h.ticker.endsWith('.NS') || h.ticker.endsWith('.BO')) ? rawVal / 83.5 : rawVal;
+      const valUSD = isDomesticHolding(h) ? rawVal / usdToInr : rawVal;
       portfolioVal += valUSD;
     });
     return { date, value: portfolioVal };
@@ -747,6 +817,7 @@ router.get('/portfolio/benchmark-comparison', protect, async (req: Authenticated
     let dateValues: { date: string; portfolioVal: number; benchmarkVal: number }[] = [];
 
     if (benchmarkHistory.length > 0) {
+      const usdToInr = await getLiveUsdToInrRate();
       const benchmarkMap = new Map(benchmarkHistory.map(q => [q.date, q.close]));
       const sortedDates = benchmarkHistory.map(q => q.date).sort();
       
@@ -762,7 +833,9 @@ router.get('/portfolio/benchmark-comparison', protect, async (req: Authenticated
           if (quoteOnDate && quoteOnDate.close > 0) {
             lastPrices[h.ticker] = quoteOnDate.close;
           }
-          portfolioVal += Math.abs(h.shares) * lastPrices[h.ticker];
+          const rawVal = Math.abs(h.shares) * lastPrices[h.ticker];
+          const valUSD = isDomesticHolding(h) ? rawVal / usdToInr : rawVal;
+          portfolioVal += valUSD;
         });
         
         const benchmarkVal = benchmarkMap.get(date) || 0;
@@ -789,31 +862,18 @@ router.get('/portfolio/benchmark-comparison', protect, async (req: Authenticated
       };
     });
 
-    // Compute stats
-    const dailyPortfolioReturns: number[] = [];
-    const dailyBenchmarkReturns: number[] = [];
-    
-    for (let i = 1; i < dateValues.length; i++) {
-      const prevP = dateValues[i-1].portfolioVal || 1;
-      const curP = dateValues[i].portfolioVal;
-      dailyPortfolioReturns.push((curP - prevP) / prevP);
+    const pStats = computeSeriesStats(dateValues.map(v => ({ value: v.portfolioVal })));
+    const bStats = computeSeriesStats(dateValues.map(v => ({ value: v.benchmarkVal })));
 
-      const prevB = dateValues[i-1].benchmarkVal || 1;
-      const curB = dateValues[i].benchmarkVal;
-      dailyBenchmarkReturns.push((curB - prevB) / prevB);
-    }
-
-    const mean = (arr: number[]) => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-    const variance = (arr: number[], m: number) => arr.length > 1 ? arr.reduce((a, b) => a + Math.pow(b - m, 2), 0) / (arr.length - 1) : 0;
-    
-    const meanP = mean(dailyPortfolioReturns);
-    const meanB = mean(dailyBenchmarkReturns);
-    const varP = variance(dailyPortfolioReturns, meanP);
-    const varB = variance(dailyBenchmarkReturns, meanB);
-    
+    const dailyPortfolioReturns = pStats.dailyReturns;
+    const dailyBenchmarkReturns = bStats.dailyReturns;
+    const meanP = calcMean(dailyPortfolioReturns);
+    const meanB = calcMean(dailyBenchmarkReturns);
+    const varP = calcVariance(dailyPortfolioReturns, meanP);
+    const varB = calcVariance(dailyBenchmarkReturns, meanB);
     const stdP = Math.sqrt(varP);
     const stdB = Math.sqrt(varB);
-    
+
     let cov = 0;
     for (let i = 0; i < dailyPortfolioReturns.length; i++) {
       cov += (dailyPortfolioReturns[i] - meanP) * (dailyBenchmarkReturns[i] - meanB);
@@ -822,28 +882,16 @@ router.get('/portfolio/benchmark-comparison', protect, async (req: Authenticated
 
     const beta = varB > 0 ? cov / varB : 1.0;
     const correlation = (stdP * stdB) > 0 ? cov / (stdP * stdB) : 1.0;
-    const volatility = stdP * Math.sqrt(252) * 100;
-    
-    const dailyRf = 0.04 / 252;
-    const excessReturns = dailyPortfolioReturns.map(r => r - dailyRf);
-    const meanExcess = mean(excessReturns);
-    const stdExcess = Math.sqrt(variance(excessReturns, meanExcess));
-    const sharpeRatio = stdExcess > 0 ? (meanExcess / stdExcess) * Math.sqrt(252) : 0;
-    
-    let peak = -Infinity;
-    let maxDrawdown = 0;
-    dateValues.forEach(v => {
-      if (v.portfolioVal > peak) peak = v.portfolioVal;
-      const dd = ((v.portfolioVal - peak) / (peak || 1)) * 100;
-      if (dd < maxDrawdown) maxDrawdown = dd;
-    });
+    const volatility = pStats.volatility;
+    const sharpeRatio = pStats.sharpeRatio;
+    const maxDrawdown = pStats.maxDrawdown;
 
     const portfolioReturn = series[series.length - 1]?.portfolioReturn || 0;
     const benchmarkReturn = series[series.length - 1]?.benchmarkReturn || 0;
-    
+
     const activeReturns = dailyPortfolioReturns.map((r, i) => r - (dailyBenchmarkReturns[i] || 0));
-    const meanActive = mean(activeReturns);
-    const trackingError = Math.sqrt(variance(activeReturns, meanActive)) * Math.sqrt(252) * 100;
+    const meanActive = calcMean(activeReturns);
+    const trackingError = Math.sqrt(calcVariance(activeReturns, meanActive)) * Math.sqrt(252) * 100;
     const informationRatio = trackingError > 0 ? (portfolioReturn - benchmarkReturn) / trackingError : 0;
     const alpha = portfolioReturn - beta * benchmarkReturn;
 
@@ -881,92 +929,92 @@ router.get('/portfolio/benchmarks', protect, async (req: AuthenticatedRequest, r
     const start = new Date();
     start.setFullYear(start.getFullYear() - 1);
 
-    const pHistory = await getPortfolioHistory(userId, start, end);
-    let pReturn = 18.5;
-    let pVol = 14.2;
-    let pSharpe = 1.3;
-    let pDrawdown = -12.5;
-
-    if (pHistory.length > 1) {
-      const startVal = pHistory[0].value || 1;
-      const endVal = pHistory[pHistory.length - 1].value;
-      pReturn = ((endVal - startVal) / startVal) * 100;
-
-      const dailyP: number[] = [];
-      for (let i = 1; i < pHistory.length; i++) {
-        const prev = pHistory[i-1].value || 1;
-        const cur = pHistory[i].value;
-        dailyP.push((cur - prev) / prev);
-      }
-      
-      const mean = (arr: number[]) => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-      const variance = (arr: number[], m: number) => arr.length > 1 ? arr.reduce((a, b) => a + Math.pow(b - m, 2), 0) / (arr.length - 1) : 0;
-      const meanP = mean(dailyP);
-      const varP = variance(dailyP, meanP);
-      const stdP = Math.sqrt(varP);
-
-      pVol = stdP * Math.sqrt(252) * 100;
-      const dailyRf = 0.04 / 252;
-      const excess = dailyP.map(r => r - dailyRf);
-      const meanExcess = mean(excess);
-      const stdExcess = Math.sqrt(variance(excess, meanExcess));
-      pSharpe = stdExcess > 0 ? (meanExcess / stdExcess) * Math.sqrt(252) : 0;
-
-      let peak = -Infinity;
-      pDrawdown = 0;
-      pHistory.forEach(v => {
-        if (v.value > peak) peak = v.value;
-        const dd = ((v.value - peak) / (peak || 1)) * 100;
-        if (dd < pDrawdown) pDrawdown = dd;
-      });
-    }
-
-    const radarData: Record<string, any> = {};
-    const benchmarksList = [
-      { name: "NIFTY 50", return: 14.8, vol: 13.5, sharpe: 1.1, drawdown: -15.0, alpha: 3.7 },
-      { name: "S&P 500", return: 12.4, vol: 15.8, sharpe: 0.8, drawdown: -18.2, alpha: 6.1 },
-      { name: "NASDAQ", return: 18.2, vol: 21.4, sharpe: 0.95, drawdown: -24.5, alpha: 0.3 },
-      { name: "Gold", return: 8.5, vol: 11.2, sharpe: 0.5, drawdown: -10.0, alpha: 10.0 },
-      { name: "Bitcoin", return: 45.0, vol: 55.0, sharpe: 0.75, drawdown: -65.0, alpha: -26.5 },
+    const benchmarkSpecs = [
+      { name: 'NIFTY 50', symbol: '^NSEI' },
+      { name: 'S&P 500', symbol: '^GSPC' },
+      { name: 'NASDAQ', symbol: '^IXIC' },
+      { name: 'Gold', symbol: 'GC=F' },
+      { name: 'Bitcoin', symbol: 'BTC-USD' },
     ];
 
-    benchmarksList.forEach(b => {
+    const [pHistory, ...benchmarkHistories] = await Promise.all([
+      getPortfolioHistory(userId, start, end),
+      ...benchmarkSpecs.map(b => getHistoricalQuotes(b.symbol, '1y'))
+    ]);
+
+    if (pHistory.length <= 1) {
+      return res.json({});
+    }
+
+    const pStats = computeSeriesStats(pHistory);
+    const pReturn = pStats.totalReturn;
+    const pVol = pStats.volatility;
+    const pSharpe = pStats.sharpeRatio;
+    const pDrawdown = pStats.maxDrawdown;
+
+    const radarData: Record<string, any> = {};
+
+    benchmarkSpecs.forEach((spec, idx) => {
+      const history = benchmarkHistories[idx] || [];
+      if (history.length <= 1) return;
+
+      const bStats = computeSeriesStats(history.map(q => ({ value: q.close })));
+      const b = {
+        name: spec.name,
+        return: bStats.totalReturn,
+        vol: bStats.volatility,
+        sharpe: bStats.sharpeRatio,
+        drawdown: bStats.maxDrawdown,
+      };
+      const alphaDiff = pReturn - b.return;
+
+      const [pRetNorm, bRetNorm] = normalizeRadarPair(pReturn, b.return, true);
+      const [pVolNorm, bVolNorm] = normalizeRadarPair(pVol, b.vol, false);
+      const [pSharpeNorm, bSharpeNorm] = normalizeRadarPair(pSharpe, b.sharpe, true);
+      const [pDdNorm, bDdNorm] = normalizeRadarPair(pDrawdown, b.drawdown, true);
+      const [pAlphaNorm, bAlphaNorm] = normalizeRadarPair(alphaDiff, 0, true);
+
       const outperformedMetrics = [
         pReturn > b.return,
         pVol < b.vol,
         pSharpe > b.sharpe,
         pDrawdown > b.drawdown,
-        pReturn - b.return > 0,
+        alphaDiff > 0,
       ];
-      const strengths = outperformedMetrics.some(Boolean)
+      const outperformCount = outperformedMetrics.filter(Boolean).length;
+      const strengths = outperformCount > 0
         ? [
             ...(pReturn > b.return ? [`Annualized returns of ${pReturn.toFixed(2)}% compared to the ${b.name} benchmark of ${b.return.toFixed(2)}%.`] : []),
             ...(pVol < b.vol ? [`Portfolio volatility of ${pVol.toFixed(2)}% is below the ${b.name} benchmark of ${b.vol.toFixed(2)}%.`] : []),
             ...(pSharpe > b.sharpe ? [`Sharpe ratio of ${pSharpe.toFixed(2)} exceeds the ${b.name} benchmark of ${b.sharpe.toFixed(2)}.`] : []),
             ...(pDrawdown > b.drawdown ? [`Maximum drawdown of ${pDrawdown.toFixed(2)}% is better than the ${b.name} benchmark of ${b.drawdown.toFixed(2)}%.`] : []),
-            ...(pReturn - b.return > 0 ? [`Positive alpha of ${(pReturn - b.return).toFixed(2)}% versus the ${b.name} benchmark.`] : []),
+            ...(alphaDiff > 0 ? [`Positive alpha of ${alphaDiff.toFixed(2)}% versus the ${b.name} benchmark.`] : []),
           ]
         : [`No outperforming metrics detected against ${b.name}.`];
 
+      const weaknesses: string[] = [];
+      if (pReturn <= b.return) weaknesses.push(`Annualized return (${pReturn.toFixed(2)}%) trails ${b.name} (${b.return.toFixed(2)}%).`);
+      if (pVol >= b.vol) weaknesses.push(`Portfolio volatility (${pVol.toFixed(2)}%) exceeds ${b.name} (${b.vol.toFixed(2)}%).`);
+      if (pSharpe <= b.sharpe) weaknesses.push(`Risk-adjusted Sharpe ratio (${pSharpe.toFixed(2)}) is below ${b.name} (${b.sharpe.toFixed(2)}).`);
+      if (pDrawdown <= b.drawdown) weaknesses.push(`Max drawdown (${pDrawdown.toFixed(2)}%) is deeper than ${b.name} (${b.drawdown.toFixed(2)}%).`);
+      if (weaknesses.length === 0) weaknesses.push(`Portfolio currently leads ${b.name} across all tracked risk and return metrics.`);
+
       radarData[b.name] = {
-        overallScore: Math.round((pReturn > b.return ? 75 : 55) + (pSharpe > b.sharpe ? 15 : 0)),
-        rating: pReturn > b.return ? "Outperforming" : "Underperforming",
+        overallScore: Math.min(98, Math.max(25, Math.round(35 + outperformCount * 12 + (pSharpe > 1 ? 8 : 0)))),
+        rating: outperformCount >= 3 ? 'Outperforming' : outperformCount >= 2 ? 'Balanced' : 'Underperforming',
         metrics: [
-          { name: "Annual Return", portfolioValue: pReturn, benchmarkValue: b.return, higherIsBetter: true, portfolioNormalized: 85, benchmarkNormalized: 60, portfolioDisplay: `${pReturn.toFixed(2)}%`, benchmarkDisplay: `${b.return.toFixed(2)}%` },
-          { name: "Volatility", portfolioValue: pVol, benchmarkValue: b.vol, higherIsBetter: false, portfolioNormalized: 72, benchmarkNormalized: 55, portfolioDisplay: `${pVol.toFixed(2)}%`, benchmarkDisplay: `${b.vol.toFixed(2)}%` },
-          { name: "Sharpe Ratio", portfolioValue: pSharpe, benchmarkValue: b.sharpe, higherIsBetter: true, portfolioNormalized: 90, benchmarkNormalized: 65, portfolioDisplay: pSharpe.toFixed(2), benchmarkDisplay: b.sharpe.toFixed(2) },
-          { name: "Max Drawdown", portfolioValue: pDrawdown, benchmarkValue: b.drawdown, higherIsBetter: true, portfolioNormalized: 80, benchmarkNormalized: 50, portfolioDisplay: `${pDrawdown.toFixed(2)}%`, benchmarkDisplay: `${b.drawdown.toFixed(2)}%` },
-          { name: "Alpha", portfolioValue: pReturn - b.return, benchmarkValue: 0.0, higherIsBetter: true, portfolioNormalized: 88, benchmarkNormalized: 40, portfolioDisplay: `${(pReturn - b.return).toFixed(2)}%`, benchmarkDisplay: "0.00%" }
+          { name: 'Annual Return', portfolioValue: pReturn, benchmarkValue: b.return, higherIsBetter: true, portfolioNormalized: pRetNorm, benchmarkNormalized: bRetNorm, portfolioDisplay: `${pReturn.toFixed(2)}%`, benchmarkDisplay: `${b.return.toFixed(2)}%` },
+          { name: 'Volatility', portfolioValue: pVol, benchmarkValue: b.vol, higherIsBetter: false, portfolioNormalized: pVolNorm, benchmarkNormalized: bVolNorm, portfolioDisplay: `${pVol.toFixed(2)}%`, benchmarkDisplay: `${b.vol.toFixed(2)}%` },
+          { name: 'Sharpe Ratio', portfolioValue: pSharpe, benchmarkValue: b.sharpe, higherIsBetter: true, portfolioNormalized: pSharpeNorm, benchmarkNormalized: bSharpeNorm, portfolioDisplay: pSharpe.toFixed(2), benchmarkDisplay: b.sharpe.toFixed(2) },
+          { name: 'Max Drawdown', portfolioValue: pDrawdown, benchmarkValue: b.drawdown, higherIsBetter: true, portfolioNormalized: pDdNorm, benchmarkNormalized: bDdNorm, portfolioDisplay: `${pDrawdown.toFixed(2)}%`, benchmarkDisplay: `${b.drawdown.toFixed(2)}%` },
+          { name: 'Alpha', portfolioValue: alphaDiff, benchmarkValue: 0.0, higherIsBetter: true, portfolioNormalized: pAlphaNorm, benchmarkNormalized: bAlphaNorm, portfolioDisplay: `${alphaDiff.toFixed(2)}%`, benchmarkDisplay: '0.00%' }
         ],
         aiInsights: {
           strengths,
-          weaknesses: [
-            `Volatility metrics are at ${pVol.toFixed(2)}% against ${b.name}'s volatility profile.`,
-            `Max drawdown profile reached ${pDrawdown.toFixed(2)}% during testing period.`
-          ],
+          weaknesses,
           recommendations: [
-            "Rebalance highly volatile assets into defensive sectors during high beta cycles.",
-            "Hedge index tail-risk by allocating to physical commodities like Gold."
+            pVol > b.vol ? `Consider trimming high-beta holdings to bring volatility closer to ${b.name} (${b.vol.toFixed(2)}%).` : `Maintain current risk discipline; volatility remains lower than ${b.name}.`,
+            alphaDiff < 0 ? `Review underperforming holdings dragging cumulative return below ${b.name}.` : `Positive active alpha vs ${b.name}; monitor position sizing on top gainers.`
           ]
         }
       };
