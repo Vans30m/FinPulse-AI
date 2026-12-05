@@ -79,7 +79,7 @@ export default function PortfolioPerformanceChart({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div className="flex items-center justify-between w-full md:w-auto gap-4">
           <div className="flex items-center gap-2.5">
-            <TrendingUp className="h-5 w-5 text-blue-600 dark:text-cyan-400" />
+            <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-600" />
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               Portfolio Performance
             </h2>

@@ -248,7 +248,7 @@ export default function Watchlist() {
   }, [activeWatchlist.items, searchQuery, sortField, sortDirection]);
 
   const getAvatarColor = (sym: string) => {
-    const colors = ["from-blue-500 to-indigo-600", "from-cyan-500 to-blue-600", "from-emerald-500 to-teal-600", "from-violet-500 to-purple-600", "from-rose-500 to-pink-600"];
+    const colors = ["from-blue-500 to-indigo-600", "from-blue-700 to-blue-600", "from-emerald-500 to-teal-600", "from-violet-500 to-purple-600", "from-rose-500 to-pink-600"];
     return colors[sym.charCodeAt(0) % colors.length];
   };
 
@@ -313,11 +313,11 @@ export default function Watchlist() {
               <h1 className="text-lg sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
                 Your Watchlists
               </h1>
-              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:bg-cyan-500/15 dark:text-cyan-300 border border-blue-500/20 dark:border-cyan-400/30 shrink-0">
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:bg-blue-600/15 dark:text-blue-500 border border-blue-500/20 dark:border-blue-600/30 shrink-0">
                 Signal Radar
               </span>
               {(addItemMutation.isPending || removeItemMutation.isPending || updateItemMutation.isPending) && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-cyan-400 bg-blue-500/10 dark:bg-cyan-500/10 px-2.5 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-blue-600 bg-blue-500/10 dark:bg-blue-600/10 px-2.5 py-0.5 rounded-full">
                   <Loader2 className="h-3 w-3 animate-spin" /> Saving…
                 </span>
               )}
@@ -364,10 +364,10 @@ export default function Watchlist() {
             isPositive: avgMoveValue >= 0,
             icon: Activity,
             accentClass: avgMoveValue >= 0
-              ? "text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-500/10 border-cyan-200 dark:border-cyan-500/20"
+              ? "text-blue-600 dark:text-blue-600 bg-blue-50 dark:bg-blue-600/10 border-blue-200 dark:border-blue-600/20"
               : "text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20",
             valueClass: avgMoveValue >= 0
-              ? "text-cyan-700 dark:text-cyan-400"
+              ? "text-blue-700 dark:text-blue-500"
               : "text-rose-600 dark:text-rose-400",
             caption: "Mean percentage change today",
             spanClass: "col-span-2 sm:col-span-1"
@@ -381,9 +381,9 @@ export default function Watchlist() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: i * 0.05, ease: "easeOut" }}
               whileHover={{ y: -4 }}
-              className={`group relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 md:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] transition-all duration-300 hover:border-blue-500/30 dark:hover:border-cyan-500/20 hover:shadow-md dark:hover:shadow-[0_18px_48px_-28px_rgba(6,182,212,0.45)] ${card.spanClass}`}
+              className={`group relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 md:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] transition-all duration-300 hover:border-blue-500/30 dark:hover:border-blue-600/25 hover:shadow-md dark:hover:shadow-[0_18px_48px_-28px_rgba(37,99,235,0.45)] ${card.spanClass}`}
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.04] to-cyan-500/[0.05] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.04] to-blue-600/[0.05] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
               <div className="relative flex items-center justify-between gap-1.5 sm:gap-2 mb-2.5 sm:mb-3">
                 <div className={`flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl border shadow-xs shrink-0 ${card.accentClass}`}>
@@ -432,7 +432,7 @@ export default function Watchlist() {
                     onChange={(e) => setNewListName(e.target.value)}
                     className="bg-white dark:bg-[#0A0A0A] border border-slate-200 dark:border-[#242424] px-2.5 py-1 text-xs rounded-lg focus:outline-none w-28 sm:w-32 text-slate-900 dark:text-white font-medium"
                   />
-                  <button type="submit" disabled={createListMutation.isPending} className="bg-blue-600 dark:bg-cyan-500 text-white dark:text-[#07110a] hover:bg-blue-700 dark:hover:bg-cyan-400 disabled:opacity-60 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors flex items-center gap-1">
+                  <button type="submit" disabled={createListMutation.isPending} className="bg-blue-600 dark:bg-blue-600 text-white hover:bg-blue-700 dark:hover:bg-blue-500 disabled:opacity-60 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors flex items-center gap-1">
                     {createListMutation.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
                     Save
                   </button>
@@ -447,19 +447,19 @@ export default function Watchlist() {
                         key={list.id}
                         onClick={() => setActiveListId(list.id)}
                         className={`group relative flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer border shrink-0 min-h-[32px] sm:min-h-[36px] ${isActive
-                          ? "watchlist-active-tab bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-cyan-500 dark:text-[#07110a] dark:border-cyan-500"
+                          ? "watchlist-active-tab bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-600 dark:text-white dark:border-blue-600"
                           : "bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:hover:text-white dark:border-[#242424]"
                           }`}
                       >
                         <span className="truncate max-w-[110px] sm:max-w-none">{list.name}</span>
-                        <span className={`text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold ${isActive ? "bg-white/20 text-white dark:bg-black/15 dark:text-[#07110a]" : "bg-slate-100 dark:bg-[#242424] text-slate-600 dark:text-neutral-400"
+                        <span className={`text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold ${isActive ? "bg-white/20 text-white" : "bg-slate-100 dark:bg-[#242424] text-slate-600 dark:text-neutral-400"
                           }`}>
                           {list.items?.length || 0}
                         </span>
                         {watchlists.length > 1 && (
                           <button
                             onClick={(e) => handleDeleteWatchlist(e, list.id, list.name)}
-                            className={`p-0.5 rounded transition-colors ${isActive ? "text-white/75 hover:text-white dark:text-black/60 dark:hover:text-black" : "text-slate-400 hover:text-rose-500 hover:bg-rose-500/10"
+                            className={`p-0.5 rounded transition-colors ${isActive ? "text-white/75 hover:text-white" : "text-slate-400 hover:text-rose-500 hover:bg-rose-500/10"
                               }`}
                             title={`Delete watchlist "${list.name}"`}
                           >
@@ -471,7 +471,7 @@ export default function Watchlist() {
                   })}
                   <button
                     onClick={() => setIsCreatingList(true)}
-                    className="inline-flex items-center justify-center h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/20 dark:text-cyan-400 transition-all border border-blue-200/80 dark:border-cyan-500/25 shadow-2xs shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-600/10 dark:hover:bg-blue-600/20 dark:text-blue-600 transition-all border border-blue-200/80 dark:border-blue-600/25 shadow-2xs shrink-0 cursor-pointer"
                     title="Create custom watchlist"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -485,7 +485,7 @@ export default function Watchlist() {
           <div className="shrink-0 w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-row gap-2">
             <button
               onClick={() => setShowAddAsset((current) => !current)}
-              className="watchlist-add justify-center px-3.5 py-1.5 sm:px-4 sm:py-2 border border-blue-600 dark:border-cyan-500 bg-blue-600 text-white dark:bg-cyan-500 dark:text-[#07110a] hover:bg-blue-700 dark:hover:bg-cyan-400 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 shadow-sm min-h-[32px] sm:min-h-[36px] cursor-pointer"
+              className="watchlist-add justify-center px-3.5 py-1.5 sm:px-4 sm:py-2 border border-blue-600 dark:border-blue-600 bg-blue-600 text-white dark:bg-blue-600 dark:text-white hover:bg-blue-700 dark:hover:bg-blue-500 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 shadow-sm min-h-[32px] sm:min-h-[36px] cursor-pointer"
               title="Add an asset to this watchlist"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -493,7 +493,7 @@ export default function Watchlist() {
             </button>
             <button
               onClick={handleExportCSV}
-              className="watchlist-export justify-center px-3.5 py-1.5 sm:px-4 sm:py-2 border border-slate-200/90 dark:border-cyan-500/40 bg-white hover:bg-slate-50 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/15 text-slate-700 hover:text-blue-600 dark:text-cyan-400 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 shadow-2xs min-h-[32px] sm:min-h-[36px] cursor-pointer"
+              className="watchlist-export justify-center px-3.5 py-1.5 sm:px-4 sm:py-2 border border-slate-200/90 dark:border-blue-600/40 bg-white hover:bg-slate-50 dark:bg-blue-600/10 dark:hover:bg-blue-600/15 text-slate-700 hover:text-blue-600 dark:text-blue-500 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 shadow-2xs min-h-[32px] sm:min-h-[36px] cursor-pointer"
               title="Download watchlist items as CSV file"
             >
               <Download className="h-3.5 w-3.5" />
@@ -524,7 +524,7 @@ export default function Watchlist() {
               ) : (
                 <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400 dark:text-slate-500" />
               )}
-              <button type="submit" disabled={addItemMutation.isPending || !newAssetSymbol.trim()} className="absolute right-1.5 top-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-white hover:bg-blue-700 disabled:opacity-40 dark:bg-cyan-500 dark:text-[#07110a] dark:hover:bg-cyan-400">
+              <button type="submit" disabled={addItemMutation.isPending || !newAssetSymbol.trim()} className="absolute right-1.5 top-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-white hover:bg-blue-700 disabled:opacity-40 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500">
                 Add
               </button>
             </div>
@@ -593,7 +593,7 @@ export default function Watchlist() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.2 }}
-                    className={`group rounded-2xl border border-slate-200/80 dark:border-white/5 ${isPositive ? 'border-l-3 sm:border-l-4 border-l-emerald-500' : 'border-l-3 sm:border-l-4 border-l-rose-500'} bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 md:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-cyan-500/20 hover:shadow-md transition-all duration-300 flex flex-col justify-between`}
+                    className={`group rounded-2xl border border-slate-200/80 dark:border-white/5 ${isPositive ? 'border-l-3 sm:border-l-4 border-l-emerald-500' : 'border-l-3 sm:border-l-4 border-l-rose-500'} bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 md:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-blue-600/25 hover:shadow-md transition-all duration-300 flex flex-col justify-between`}
                   >
                     <div>
                       {/* Top bar with symbol, title, live quote */}
@@ -610,7 +610,7 @@ export default function Watchlist() {
                           title="Click to view detailed asset profile page"
                         >
                           <div className="min-w-0">
-                            <h3 className="font-black text-xs sm:text-base tracking-tight text-slate-900 dark:text-white leading-tight transition-colors group-hover:text-blue-600 dark:group-hover:text-cyan-400 truncate">
+                            <h3 className="font-black text-xs sm:text-base tracking-tight text-slate-900 dark:text-white leading-tight transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-500 truncate">
                               {item.symbol}
                             </h3>
                             <p className="text-[9px] sm:text-xs text-slate-500 dark:text-slate-400 truncate max-w-[90px] sm:max-w-[160px] font-medium mt-0.5">{item.name || "Stock Asset"}</p>

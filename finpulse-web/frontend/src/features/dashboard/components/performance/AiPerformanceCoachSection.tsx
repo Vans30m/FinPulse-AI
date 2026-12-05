@@ -17,7 +17,7 @@ import API_BASE_URL from "../../../../config/api";
 
 function scoreTone(score: number) {
   if (score >= 80) return "text-emerald-400";
-  if (score >= 65) return "text-cyan-400";
+  if (score >= 65) return "text-blue-600";
   if (score >= 50) return "text-amber-400";
   return "text-rose-400";
 }
@@ -89,7 +89,7 @@ export default function AiPerformanceCoachSection() {
 
   return (
     <section className="bg-white dark:bg-[#121a2a]/45 border border-slate-200 dark:border-slate-900 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-md relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-56 h-56 bg-cyan-500/5 blur-3xl pointer-events-none rounded-full" />
+      <div className="absolute top-0 right-0 w-56 h-56 bg-blue-600/5 blur-3xl pointer-events-none rounded-full" />
 
       <div className="flex items-center justify-between gap-4 mb-4 border-b border-slate-200 dark:border-slate-900 pb-4">
         <div>
@@ -140,7 +140,7 @@ export default function AiPerformanceCoachSection() {
                         initial={{ width: 0 }}
                         animate={{ width: `${metric.value}%` }}
                         transition={{ duration: 0.8, ease: "easeOut" }}
-                        className="h-full bg-gradient-to-r from-cyan-500 to-emerald-500 rounded-full"
+                        className="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full"
                       />
                     </div>
                   </div>
@@ -227,7 +227,7 @@ export default function AiPerformanceCoachSection() {
 
           <div className="mt-4 rounded-2xl border border-slate-900 bg-[#050711]/70 p-4">
             <div className="flex items-center gap-2 mb-3 border-b border-slate-200 dark:border-slate-900 pb-3">
-              <Target className="h-4 w-4 text-cyan-400" />
+              <Target className="h-4 w-4 text-blue-600" />
               <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">AI Action Center</span>
             </div>
 
@@ -242,7 +242,7 @@ export default function AiPerformanceCoachSection() {
                     onClick={() => handleAction(action.id)}
                     className="rounded-xl border border-slate-900 bg-[#050711]/85 px-2.5 py-2 sm:px-3 sm:py-2.5 text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 hover:text-white hover:bg-slate-900 transition-colors inline-flex items-center justify-center gap-1.5"
                   >
-                    {isActive ? <RefreshCcw className="h-3.5 w-3.5 animate-spin text-cyan-400" /> : <Icon className="h-3.5 w-3.5 text-cyan-400" />}
+                    {isActive ? <RefreshCcw className="h-3.5 w-3.5 animate-spin text-blue-600" /> : <Icon className="h-3.5 w-3.5 text-blue-600" />}
                     {action.label}
                   </button>
                 );

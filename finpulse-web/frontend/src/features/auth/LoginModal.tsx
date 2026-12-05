@@ -1,8 +1,27 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, LayoutDashboard, LockKeyhole } from 'lucide-react';
+import { X, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { useAppData } from '../../context/AppDataContext';
 import API_BASE_URL, { apiFetch, ApiRequestError } from "../../config/api";
+import BrandLogo from '../../components/ui/BrandLogo';
+
+const LABEL_CLASS = 'block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400 mb-1.5';
+const INPUT_CLASS = 'w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-[#141414] focus:outline-none transition-colors';
+const PRIMARY_BTN_CLASS = 'w-full rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2';
+const ICON_BOX_CLASS = 'mb-5 flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#171717] text-blue-600 dark:text-blue-500';
+const ERROR_BOX_CLASS = 'mt-4 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 text-center';
+
+function SpinnerLabel({ label }: { label: string }) {
+  return (
+    <>
+      <svg className="animate-spin h-4 w-4 text-current" fill="none" viewBox="0 0 24 24">
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+      </svg>
+      {label}
+    </>
+  );
+}
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -535,7 +554,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
   return (
     <div className="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-4 sm:p-6 pt-16 sm:pt-6">
       <div
-        className="absolute inset-0 bg-slate-900/60 dark:bg-night-950/80 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 bg-slate-900/50 dark:bg-black/75 backdrop-blur-sm transition-opacity"
         onClick={() => {
           if (!isForcePin) {
             onClose();
@@ -543,29 +562,57 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
         }}
       />
 
-      <div className="relative z-10 flex w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-night-900 shadow-2xl animate-in fade-in zoom-in-95 duration-300">
+      <div className="relative z-10 flex w-full max-w-3xl overflow-hidden rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] shadow-xl dark:shadow-none animate-in fade-in zoom-in-95 duration-200">
 
-        {/* LEFT PANE: Branding */}
-        <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-blue-600 dark:bg-cyan-500 p-12 md:flex">
-          <div className="absolute inset-0 z-0 bg-grid opacity-20" />
-          <div className="absolute -left-24 -top-24 z-0 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
-          <div className="absolute -bottom-24 -right-24 z-0 h-64 w-64 rounded-full bg-black/10 blur-3xl" />
-          <div className="relative z-10">
-            <h2 className="text-5xl font-bold leading-[1.1] text-white tracking-tight">
-              Smarter, AI-Driven<br />Investing.
+        {/* LEFT PANE: Brand & Workspace Summary */}
+        <div className="relative hidden md:flex md:w-[42%] flex-col justify-between bg-slate-50 dark:bg-[#0A0A0A] border-r border-slate-200 dark:border-[#242424] p-8 lg:p-9">
+          <div>
+            <div className="flex items-center gap-2 mb-6">
+              <BrandLogo className="h-8 w-8 shrink-0" />
+              <span className="font-bold text-base tracking-tight text-slate-900 dark:text-white">
+                FinPulse<span className="text-blue-600 dark:text-blue-500 font-extrabold">.ai</span>
+              </span>
+            </div>
+
+            <h2 className="text-xl font-bold leading-snug tracking-tight text-slate-900 dark:text-white">
+              Market &amp; Portfolio Workspace
             </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-neutral-400">
+              Monitor global equities, manage holdings, and review benchmark analytics from one account.
+            </p>
           </div>
-          <div className="relative z-10 mt-auto">
-            <div className="mb-4 h-1.5 w-10 bg-slate-900/50 dark:bg-night-900/50" />
-            <p className="text-3xl font-bold text-white tracking-tight">Equities</p>
+
+          <div className="my-6 space-y-3 border-t border-slate-200 dark:border-[#242424] pt-6">
+            <div className="border-l-2 border-blue-600 dark:border-blue-500 pl-3">
+              <p className="text-xs font-semibold text-slate-900 dark:text-white">Equities &amp; Market Feeds</p>
+              <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">NSE, BSE &amp; US market quotes</p>
+            </div>
+            <div className="border-l-2 border-slate-300 dark:border-[#2A2A2A] pl-3">
+              <p className="text-xs font-semibold text-slate-900 dark:text-white">Portfolio &amp; Watchlists</p>
+              <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">Live P&amp;L tracking and paper trading</p>
+            </div>
+            <div className="border-l-2 border-slate-300 dark:border-[#2A2A2A] pl-3">
+              <p className="text-xs font-semibold text-slate-900 dark:text-white">Performance Attribution</p>
+              <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">Rolling CAGR and benchmark comparison</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 border-t border-slate-200 dark:border-[#242424] pt-4 text-[11px] font-medium text-slate-500 dark:text-neutral-500">
+            <ShieldCheck className="h-3.5 w-3.5 text-slate-400 dark:text-neutral-500 shrink-0" />
+            <span>PIN-protected session access</span>
           </div>
         </div>
 
         {/* RIGHT PANE: Authentication Forms */}
-        <div className="relative w-full p-8 sm:p-12 md:w-1/2">
+        <div className="relative w-full p-6 sm:p-9 md:w-[58%] bg-white dark:bg-[#111111]">
           {!isForcePin && (
-            <button onClick={onClose} className="absolute right-6 top-6 rounded-full p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
-              <X className="h-5 w-5" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close sign in dialog"
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-neutral-500 dark:hover:bg-[#171717] dark:hover:text-white transition-colors"
+            >
+              <X className="h-4 w-4" />
             </button>
           )}
 
@@ -573,22 +620,25 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
 
             {/* STEP 1: EMAIL & OAUTH */}
             {step === 'email' && (
-              <div className="animate-in slide-in-from-right-4 fade-in duration-300">
-                <div className="mb-6 flex md:hidden h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 dark:bg-cyan-400 text-white dark:text-night-900 shadow-md">
-                  <LayoutDashboard className="h-6 w-6" />
+              <div className="animate-in slide-in-from-right-4 fade-in duration-200">
+                <div className="mb-5 flex md:hidden items-center gap-2">
+                  <BrandLogo className="h-7 w-7 shrink-0" />
+                  <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-white">
+                    FinPulse<span className="text-blue-600 dark:text-blue-500 font-extrabold">.ai</span>
+                  </span>
                 </div>
-                <h2 className="mb-6 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                  {isRegisterMode ? 'Create your account' : 'Welcome to FinPulse'}
+                <h2 className="mb-5 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  {isRegisterMode ? 'Create your account' : 'Sign in to FinPulse'}
                 </h2>
 
                 {/* Tab selector */}
-                <div className="flex border-b border-slate-200 dark:border-white/10 mb-6">
+                <div className="flex border-b border-slate-200 dark:border-[#242424] mb-5">
                   <button
                     type="button"
                     onClick={() => { setIsRegisterMode(false); setError(''); }}
-                    className={`flex-1 pb-3 text-sm font-bold border-b-2 transition-all ${!isRegisterMode
-                      ? 'border-blue-600 dark:border-cyan-400 text-blue-600 dark:text-cyan-400'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                    className={`flex-1 pb-2.5 text-sm font-semibold border-b-2 transition-colors ${!isRegisterMode
+                      ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-500'
+                      : 'border-transparent text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white'
                       }`}
                   >
                     Sign In
@@ -596,62 +646,56 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                   <button
                     type="button"
                     onClick={() => { setIsRegisterMode(true); setError(''); }}
-                    className={`flex-1 pb-3 text-sm font-bold border-b-2 transition-all ${isRegisterMode
-                      ? 'border-blue-600 dark:border-cyan-400 text-blue-600 dark:text-cyan-400'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                    className={`flex-1 pb-2.5 text-sm font-semibold border-b-2 transition-colors ${isRegisterMode
+                      ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-500'
+                      : 'border-transparent text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white'
                       }`}
                   >
                     Sign Up
                   </button>
                 </div>
 
-                <form onSubmit={handleTraditionalSubmit} className="space-y-4 mb-6">
+                <form onSubmit={handleTraditionalSubmit} className="space-y-4 mb-5">
                   {isRegisterMode && (
                     <div>
-                      <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                        Name
-                      </label>
+                      <label className={LABEL_CLASS}>Name</label>
                       <input
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors"
+                        className={INPUT_CLASS}
                       />
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                      Email address
-                    </label>
+                    <label className={LABEL_CLASS}>Email address</label>
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors"
+                      className={INPUT_CLASS}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                      Password
-                    </label>
+                    <label className={LABEL_CLASS}>Password</label>
                     <input
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors"
+                      className={INPUT_CLASS}
                     />
                   </div>
 
                   {!isRegisterMode && (
-                    <div className="text-left -mt-2">
+                    <div className="text-left -mt-1">
                       <button
                         type="button"
                         onClick={() => { setStep('forgot-password'); setError(''); }}
-                        className="text-xs font-semibold text-blue-600 dark:text-cyan-400 hover:underline focus:outline-none"
+                        className="text-xs font-medium text-blue-600 dark:text-blue-500 hover:underline focus:outline-none"
                       >
                         Forgot password?
                       </button>
@@ -661,25 +705,19 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-xl bg-blue-600 dark:bg-cyan-400 py-3 text-sm font-black uppercase tracking-wider text-white dark:text-night-950 shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:hover:bg-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className={PRIMARY_BTN_CLASS}
                   >
                     {loading ? (
-                      <>
-                        <svg className="animate-spin h-5 w-5 text-current" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
-                        Processing...
-                      </>
+                      <SpinnerLabel label="Processing..." />
                     ) : (
                       isRegisterMode ? 'Create Account' : 'Sign In'
                     )}
                   </button>
                 </form>
 
-                <div className="relative flex items-center justify-center my-6">
-                  <div className="absolute w-full border-t border-slate-200 dark:border-white/10" />
-                  <span className="relative bg-white dark:bg-night-900 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <div className="relative flex items-center justify-center my-5">
+                  <div className="absolute w-full border-t border-slate-200 dark:border-[#242424]" />
+                  <span className="relative bg-white dark:bg-[#111111] px-3 text-[11px] font-semibold text-slate-400 dark:text-neutral-500 uppercase tracking-wider">
                     or
                   </span>
                 </div>
@@ -689,8 +727,9 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                   type="button"
                   disabled={googleLoading || loading}
                   onClick={() => loginWithGoogle()}
-                  className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 dark:border-white/10 py-3.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-                  <svg className="h-5 w-5" viewBox="0 0 24 24">
+                  className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#171717] py-2.5 text-sm font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-50 dark:hover:bg-[#1C1C1C] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24">
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
                     <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
                     <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
@@ -699,34 +738,33 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                   {googleLoading ? 'Connecting...' : 'Continue with Google'}
                 </button>
 
-                {error && (
-                  <p className="mt-4 text-sm text-rose-500 font-medium text-center animate-pulse">{error}</p>
-                )}
+                {error && <p className={ERROR_BOX_CLASS}>{error}</p>}
               </div>
             )}
 
             {/* STEP 3: OTP VERIFICATION */}
             {step === 'otp-verification' && (
-              <div className="animate-in slide-in-from-right-4 fade-in duration-300">
+              <div className="animate-in slide-in-from-right-4 fade-in duration-200">
                 <button
+                  type="button"
                   onClick={() => setStep('email')}
-                  className="mb-6 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+                  className="mb-5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
                 >
                   ← Back
                 </button>
 
-                <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-white/5 text-blue-600 dark:text-cyan-400">
-                  <LockKeyhole className="h-6 w-6" />
+                <div className={ICON_BOX_CLASS}>
+                  <LockKeyhole className="h-5 w-5" />
                 </div>
 
-                <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mb-2">
+                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-1.5">
                   Verify your email
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-10">
-                  We've sent a 6-digit verification code to <span className="font-extrabold">{email}</span>. Please enter it below to {isRegisterMode ? 'complete registration' : 'sign in'}.
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mb-7 leading-relaxed">
+                  We've sent a 6-digit verification code to <span className="font-semibold text-slate-700 dark:text-neutral-200">{email}</span>. Enter it below to {isRegisterMode ? 'complete registration' : 'sign in'}.
                 </p>
 
-                <form onSubmit={handleOtpSubmit} className="space-y-6">
+                <form onSubmit={handleOtpSubmit} className="space-y-4">
                   <div>
                     <input
                       type="text"
@@ -734,123 +772,95 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter code"
-                      className={`w-full text-center font-black rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-xl text-slate-900 dark:text-white focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors ${otpCode ? 'tracking-[12px] pl-[12px]' : 'tracking-normal'}`}
+                      className={`${INPUT_CLASS} text-center font-mono font-bold text-lg ${otpCode ? 'tracking-[10px] pl-[18px]' : 'tracking-normal'}`}
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-xl bg-blue-600 dark:bg-cyan-400 py-3 text-sm font-black uppercase tracking-wider text-white dark:text-night-950 shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:hover:bg-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className={PRIMARY_BTN_CLASS}
                   >
-                    {loading ? (
-                      <>
-                        <svg className="animate-spin h-5 w-5 text-current" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
-                        Verifying...
-                      </>
-                    ) : (
-                      'Verify'
-                    )}
+                    {loading ? <SpinnerLabel label="Verifying..." /> : 'Verify'}
                   </button>
                 </form>
 
-                {error && (
-                  <p className="mt-4 text-sm text-rose-500 font-medium text-center animate-pulse">{error}</p>
-                )}
+                {error && <p className={ERROR_BOX_CLASS}>{error}</p>}
               </div>
             )}
 
             {/* STEP 3.5: FORGOT PASSWORD */}
             {step === 'forgot-password' && (
-              <div className="animate-in slide-in-from-right-4 fade-in duration-300">
+              <div className="animate-in slide-in-from-right-4 fade-in duration-200">
                 <button
                   type="button"
                   onClick={() => setStep('email')}
-                  className="mb-6 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+                  className="mb-5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
                 >
                   ← Back to Login
                 </button>
 
-                <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-white/5 text-blue-600 dark:text-cyan-400">
-                  <LockKeyhole className="h-6 w-6" />
+                <div className={ICON_BOX_CLASS}>
+                  <LockKeyhole className="h-5 w-5" />
                 </div>
 
-                <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mb-2">
+                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-1.5">
                   Forgot Password
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">
-                  Enter your email address and we'll send you a 6-digit verification code to reset your password.
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mb-6 leading-relaxed">
+                  Enter your email address and we'll send a 6-digit code to reset your password.
                 </p>
 
                 <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                      Email address
-                    </label>
+                    <label className={LABEL_CLASS}>Email address</label>
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors"
+                      className={INPUT_CLASS}
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-xl bg-blue-600 dark:bg-cyan-400 py-3 text-sm font-black uppercase tracking-wider text-white dark:text-night-950 shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:hover:bg-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className={PRIMARY_BTN_CLASS}
                   >
-                    {loading ? (
-                      <>
-                        <svg className="animate-spin h-5 w-5 text-current" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
-                        Sending code...
-                      </>
-                    ) : (
-                      'Send Verification Code'
-                    )}
+                    {loading ? <SpinnerLabel label="Sending code..." /> : 'Send Verification Code'}
                   </button>
                 </form>
 
-                {error && (
-                  <p className="mt-4 text-sm text-rose-500 font-medium text-center animate-pulse">{error}</p>
-                )}
+                {error && <p className={ERROR_BOX_CLASS}>{error}</p>}
               </div>
             )}
 
             {/* STEP 3.6: RESET PASSWORD */}
             {step === 'reset-password' && (
-              <div className="animate-in slide-in-from-right-4 fade-in duration-300">
+              <div className="animate-in slide-in-from-right-4 fade-in duration-200">
                 <button
                   type="button"
                   onClick={() => setStep('forgot-password')}
-                  className="mb-6 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+                  className="mb-5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
                 >
                   ← Back
                 </button>
 
-                <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-white/5 text-blue-600 dark:text-cyan-400">
-                  <LockKeyhole className="h-6 w-6" />
+                <div className={ICON_BOX_CLASS}>
+                  <LockKeyhole className="h-5 w-5" />
                 </div>
 
-                <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mb-2">
+                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-1.5">
                   Reset Password
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">
-                  Please enter the 6-digit OTP code sent to <span className="font-extrabold">{email}</span> and choose a new password.
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mb-6 leading-relaxed">
+                  Enter the 6-digit OTP code sent to <span className="font-semibold text-slate-700 dark:text-neutral-200">{email}</span> and choose a new password.
                 </p>
 
                 <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                      Verification Code
-                    </label>
+                    <label className={LABEL_CLASS}>Verification Code</label>
                     <input
                       type="text"
                       maxLength={6}
@@ -858,142 +868,113 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                       value={resetPasswordOtp}
                       onChange={(e) => setResetPasswordOtp(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter 6-digit OTP"
-                      className={`w-full text-center font-black rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-lg text-slate-900 dark:text-white focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors ${resetPasswordOtp ? 'tracking-[12px] pl-[12px]' : 'tracking-normal'}`}
+                      className={`${INPUT_CLASS} text-center font-mono font-bold text-base ${resetPasswordOtp ? 'tracking-[10px] pl-[18px]' : 'tracking-normal'}`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                      New Password
-                    </label>
+                    <label className={LABEL_CLASS}>New Password</label>
                     <input
                       type="password"
                       required
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors"
+                      className={INPUT_CLASS}
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-xl bg-blue-600 dark:bg-cyan-400 py-3 text-sm font-black uppercase tracking-wider text-white dark:text-night-950 shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:hover:bg-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className={PRIMARY_BTN_CLASS}
                   >
-                    {loading ? (
-                      <>
-                        <svg className="animate-spin h-5 w-5 text-current" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
-                        Resetting...
-                      </>
-                    ) : (
-                      'Reset Password & Sign In'
-                    )}
+                    {loading ? <SpinnerLabel label="Resetting..." /> : 'Reset Password & Sign In'}
                   </button>
                 </form>
 
-                {error && (
-                  <p className="mt-4 text-sm text-rose-500 font-medium text-center animate-pulse">{error}</p>
-                )}
+                {error && <p className={ERROR_BOX_CLASS}>{error}</p>}
               </div>
             )}
 
             {/* STEP 4: RESET PIN WITH OTP */}
             {step === 'reset-pin' && (
-              <div className="animate-in slide-in-from-right-4 fade-in duration-300">
+              <div className="animate-in slide-in-from-right-4 fade-in duration-200">
                 <button
+                  type="button"
                   onClick={() => setStep('enter-pin')}
-                  className="mb-6 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+                  className="mb-5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
                 >
                   ← Back
                 </button>
 
-                <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-white/5 text-blue-600 dark:text-cyan-400">
-                  <LockKeyhole className="h-6 w-6" />
+                <div className={ICON_BOX_CLASS}>
+                  <LockKeyhole className="h-5 w-5" />
                 </div>
 
-                <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mb-2">
+                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-1.5">
                   Reset your PIN
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">
-                  We've sent a 6-digit code to <span className="font-extrabold">{email}</span>. Enter the code and your new 6-digit PIN below.
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mb-6 leading-relaxed">
+                  We've sent a 6-digit code to <span className="font-semibold text-slate-700 dark:text-neutral-200">{email}</span>. Enter the code and your new 6-digit PIN below.
                 </p>
 
                 <form onSubmit={handleResetPinSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                      Email OTP Code
-                    </label>
+                    <label className={LABEL_CLASS}>Email OTP Code</label>
                     <input
                       type="text"
                       maxLength={6}
                       value={resetOtp}
                       onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter 6-digit OTP"
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors"
+                      className={INPUT_CLASS}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                      New 6-Digit PIN
-                    </label>
+                    <label className={LABEL_CLASS}>New 6-Digit PIN</label>
                     <input
                       type="password"
                       maxLength={6}
                       value={newPin}
                       onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter new 6-digit PIN"
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors"
+                      className={INPUT_CLASS}
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-xl bg-blue-600 dark:bg-cyan-400 py-3 text-sm font-black uppercase tracking-wider text-white dark:text-night-950 shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:hover:bg-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className={PRIMARY_BTN_CLASS}
                   >
-                    {loading ? (
-                      <>
-                        <svg className="animate-spin h-5 w-5 text-current" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
-                        Resetting...
-                      </>
-                    ) : (
-                      'Reset PIN & Log In'
-                    )}
+                    {loading ? <SpinnerLabel label="Resetting..." /> : 'Reset PIN & Log In'}
                   </button>
                 </form>
 
-                {error && (
-                  <p className="mt-4 text-sm text-rose-500 font-medium text-center animate-pulse">{error}</p>
-                )}
+                {error && <p className={ERROR_BOX_CLASS}>{error}</p>}
               </div>
             )}
 
             {/* STEP 5: PROFILE SETUP */}
             {step === 'profile-setup' && (
-              <div className="animate-in slide-in-from-right-4 fade-in duration-300">
-                <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-white/5 text-blue-600 dark:text-cyan-400">
-                  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="animate-in slide-in-from-right-4 fade-in duration-200">
+                <div className={ICON_BOX_CLASS}>
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
                 </div>
 
-                <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mb-2">
+                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-1.5">
                   Set up your profile
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">
-                  Let's personalize your FinPulse AI experience.
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mb-6 leading-relaxed">
+                  Complete your account details to continue.
                 </p>
 
-                <form onSubmit={handleProfileSetupSubmit} className="space-y-5">
+                <form onSubmit={handleProfileSetupSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    <label className={LABEL_CLASS}>
                       Display Name <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -1002,51 +983,39 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Your name"
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors"
+                      className={INPUT_CLASS}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                      Bio <span className="text-slate-400 font-normal">(Optional)</span>
+                    <label className={LABEL_CLASS}>
+                      Bio <span className="text-slate-400 dark:text-neutral-500 font-normal normal-case">(Optional)</span>
                     </label>
                     <textarea
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
-                      placeholder="Tell us about your investment journey..."
+                      placeholder="Brief note about your portfolio focus..."
                       rows={3}
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-blue-500 dark:focus:border-cyan-400 focus:outline-none transition-colors resize-none"
+                      className={`${INPUT_CLASS} resize-none`}
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-xl bg-blue-600 dark:bg-cyan-400 py-3 text-sm font-black uppercase tracking-wider text-white dark:text-night-950 shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:hover:bg-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className={PRIMARY_BTN_CLASS}
                   >
-                    {loading ? (
-                      <>
-                        <svg className="animate-spin h-5 w-5 text-current" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
-                        Saving...
-                      </>
-                    ) : (
-                      'Save & Finish Setup'
-                    )}
+                    {loading ? <SpinnerLabel label="Saving..." /> : 'Save & Finish Setup'}
                   </button>
                 </form>
 
-                {error && (
-                  <p className="mt-4 text-sm text-rose-500 font-medium text-center animate-pulse">{error}</p>
-                )}
+                {error && <p className={ERROR_BOX_CLASS}>{error}</p>}
               </div>
             )}
 
             {/* STEP 2: PIN ENTRY / CREATION */}
             {(step === 'set-pin' || step === 'enter-pin') && (
-              <div className="animate-in slide-in-from-right-4 fade-in duration-300">
+              <div className="animate-in slide-in-from-right-4 fade-in duration-200">
 
                 <button
                   type="button"
@@ -1064,35 +1033,35 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                       setStep('email');
                     }
                   }}
-                  className="mb-6 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+                  className="mb-5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
                 >
                   {isForcePin ? '← Sign Out' : '← Back'}
                 </button>
 
-                <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-white/5 text-blue-600 dark:text-cyan-400">
-                  <LockKeyhole className="h-6 w-6" />
+                <div className={ICON_BOX_CLASS}>
+                  <LockKeyhole className="h-5 w-5" />
                 </div>
 
-                <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mb-2">
+                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-1.5">
                   {step === 'set-pin' ? 'Set up a 6-digit PIN' : 'Enter your PIN'}
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-10">
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mb-7 leading-relaxed">
                   {step === 'set-pin'
-                    ? 'Create a secure PIN to quickly access your account in the future.'
-                    : `Welcome back, ${email}. Enter your PIN to continue.`}
+                    ? 'Create a 6-digit PIN to quickly unlock your workspace.'
+                    : <>Signed in as <span className="font-medium text-slate-700 dark:text-neutral-200">{email}</span>. Enter your PIN to continue.</>}
                 </p>
 
-                {/* The clever hidden input & visible boxes trick */}
-                <div className="relative mb-8">
+                {/* Hidden input synced with 6-slot PIN indicator */}
+                <div className="relative mb-6">
                   {isSuccess ? (
-                    <div className="flex flex-col items-center justify-center py-2 space-y-2 animate-in zoom-in-95 duration-300">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-500 border-2 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-                        <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                    <div className="flex flex-col items-center justify-center py-2 space-y-2 animate-in zoom-in-95 duration-200">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                        <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
                       </div>
-                      <p className="text-sm font-bold text-emerald-500 dark:text-emerald-400">
-                        Securely Verified
+                      <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                        PIN Verified
                       </p>
                     </div>
                   ) : (
@@ -1105,35 +1074,38 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                         value={pin}
                         disabled={loading}
                         onChange={handlePinChange}
+                        aria-label={step === 'set-pin' ? 'Create 6-digit PIN' : 'Enter 6-digit PIN'}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-text z-20 disabled:cursor-not-allowed"
                       />
 
-                      <div className="flex gap-3 justify-between pointer-events-none">
+                      <div className="flex gap-2.5 sm:gap-3 justify-between pointer-events-none">
                         {[...Array(6)].map((_, i) => {
                           const isFocused = pin.length === i && !loading;
                           const isFilled = pin.length > i;
                           return (
                             <div
                               key={i}
-                              className={`flex h-14 w-12 items-center justify-center rounded-xl border-2 text-xl font-bold transition-all duration-200 ${
+                              className={`flex h-12 flex-1 items-center justify-center rounded-lg border font-mono transition-colors duration-150 ${
                                 loading
-                                  ? 'border-blue-600/40 dark:border-cyan-400/40 text-blue-600/40 dark:text-cyan-400/40 bg-slate-50/50 dark:bg-white/[0.01] scale-95'
+                                  ? 'border-slate-200 dark:border-[#242424] bg-slate-100/60 dark:bg-[#171717] opacity-60'
                                   : isFocused
-                                  ? 'border-blue-600 dark:border-cyan-400 text-slate-900 dark:text-white scale-105 shadow-md shadow-blue-500/10'
+                                  ? 'border-blue-600 dark:border-blue-500 bg-white dark:bg-[#171717] ring-2 ring-blue-600/15 dark:ring-blue-500/20'
                                   : isFilled
-                                  ? 'border-blue-500 dark:border-cyan-400/80 text-blue-600 dark:text-cyan-400 bg-blue-50/20 dark:bg-cyan-500/5'
-                                  : 'border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
+                                  ? 'border-slate-300 dark:border-[#333333] bg-slate-100/70 dark:bg-[#171717]'
+                                  : 'border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A]'
                               }`}
                             >
-                              {isFilled ? '•' : ''}
+                              {isFilled ? (
+                                <span className="h-2 w-2 rounded-full bg-slate-900 dark:bg-white" />
+                              ) : null}
                             </div>
                           );
                         })}
                       </div>
 
                       {loading && (
-                        <div className="absolute -bottom-6 left-0 right-0 flex items-center justify-center">
-                          <svg className="animate-spin h-4 w-4 text-blue-600 dark:text-cyan-400" fill="none" viewBox="0 0 24 24">
+                        <div className="mt-4 flex items-center justify-center">
+                          <svg className="animate-spin h-4 w-4 text-blue-600 dark:text-blue-500" fill="none" viewBox="0 0 24 24">
                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                           </svg>
@@ -1143,20 +1115,17 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                   )}
                 </div>
 
-                {error && (
-                  <p className="text-sm text-rose-500 font-medium text-center animate-in fade-in duration-200">{error}</p>
-                )}
+                {error && <p className={ERROR_BOX_CLASS}>{error}</p>}
 
                 {step === 'enter-pin' && (
                   <button
                     type="button"
                     onClick={handleForgotPinClick}
-                    className="mt-4 w-full text-center text-xs font-semibold text-blue-600 dark:text-cyan-400 hover:underline"
+                    className="mt-4 w-full text-center text-xs font-semibold text-blue-600 dark:text-blue-500 hover:underline"
                   >
                     Forgot PIN?
                   </button>
                 )}
-
 
               </div>
             )}

@@ -147,7 +147,7 @@ export default function AlertsTimeline({
       {/* HEADER */}
       <div className="border-b border-slate-100 dark:border-slate-800/80 px-4 sm:px-5 py-3.5 shrink-0 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-cyan-500/20 dark:bg-cyan-500/10 dark:text-cyan-400 shrink-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
             <Newspaper className="h-4 w-4" />
           </div>
           <div className="min-w-0">
@@ -174,7 +174,7 @@ export default function AlertsTimeline({
       >
         {isLoading ? (
           <div className="flex justify-center items-center py-20">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 dark:border-cyan-400"></div>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 dark:border-blue-600"></div>
           </div>
         ) : liveNews.length === 0 ? (
           <div className="text-center py-10 text-xs text-slate-400 dark:text-neutral-500">No recent news available.</div>
@@ -186,19 +186,19 @@ export default function AlertsTimeline({
                 href={article.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.06] border border-slate-200/80 dark:border-white/5 hover:border-blue-500/35 dark:hover:border-cyan-500/30 transition-all group shadow-2xs"
+                className="block p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.06] border border-slate-200/80 dark:border-white/5 hover:border-blue-500/35 dark:hover:border-blue-600/35 transition-all group shadow-2xs"
               >
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                      <span className="text-[9px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-700 dark:bg-cyan-500/10 dark:text-cyan-300 border border-blue-500/15 dark:border-cyan-500/20">
+                      <span className="text-[9px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-700 dark:bg-blue-600/15 dark:text-blue-500 border border-blue-500/15 dark:border-blue-600/25">
                         {article.source}
                       </span>
                       <span className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1 font-mono font-semibold">
                         <Clock className="h-3 w-3" /> {formatTime(article.datetime)}
                       </span>
                     </div>
-                    <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors leading-snug break-words">
+                    <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors leading-snug break-words">
                       {article.headline}
                     </h4>
                     {article.summary && (
@@ -208,7 +208,7 @@ export default function AlertsTimeline({
                     )}
                   </div>
                   <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <ExternalLink className="h-3.5 w-3.5 text-blue-600 dark:text-cyan-400" />
+                    <ExternalLink className="h-3.5 w-3.5 text-blue-600 dark:text-blue-500" />
                   </div>
                 </div>
               </a>

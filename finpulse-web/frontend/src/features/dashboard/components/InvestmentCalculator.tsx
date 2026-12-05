@@ -170,8 +170,8 @@ export default function InvestmentCalculator() {
           transition: transform 0.15s ease, background-color 0.15s ease;
         }
         .dark .premium-slider::-webkit-slider-thumb {
-          background: #22d3ee;
-          box-shadow: 0 4px 10px rgba(34, 211, 238, 0.4);
+          background: #2563eb;
+          box-shadow: 0 4px 10px rgba(37, 99, 235, 0.45);
         }
         .premium-slider::-webkit-slider-thumb:hover {
           transform: scale(1.15);
@@ -188,8 +188,8 @@ export default function InvestmentCalculator() {
           transition: transform 0.15s ease, background-color 0.15s ease;
         }
         .dark .premium-slider::-moz-range-thumb {
-          background: #22d3ee;
-          box-shadow: 0 4px 10px rgba(34, 211, 238, 0.4);
+          background: #2563eb;
+          box-shadow: 0 4px 10px rgba(37, 99, 235, 0.45);
         }
         .premium-slider::-moz-range-thumb:hover {
           transform: scale(1.15);
@@ -197,7 +197,7 @@ export default function InvestmentCalculator() {
       `}</style>
       <div className="glass-panel w-full overflow-hidden relative group h-full flex flex-col justify-between">
       
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.01] via-transparent to-cyan-500/[0.02] pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.01] via-transparent to-blue-600/[0.02] pointer-events-none" />
       
       {/* Header Row */}
       <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-3.5 border-b border-slate-200 dark:border-white/5 shrink-0">
@@ -216,7 +216,7 @@ export default function InvestmentCalculator() {
             onClick={() => toggleSip(true)}
             className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
               isSip
-                ? 'bg-blue-600 text-white dark:bg-cyan-500 dark:text-night-950 shadow-md'
+                ? 'bg-blue-600 text-white dark:bg-blue-600 dark:text-white shadow-md'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
@@ -226,7 +226,7 @@ export default function InvestmentCalculator() {
             onClick={() => toggleSip(false)}
             className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
               !isSip
-                ? 'bg-blue-600 text-white dark:bg-cyan-500 dark:text-night-950 shadow-md'
+                ? 'bg-blue-600 text-white dark:bg-blue-600 dark:text-white shadow-md'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
@@ -245,14 +245,14 @@ export default function InvestmentCalculator() {
               <label className="text-[10px] sm:text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 {isSip ? 'Monthly Investment' : 'Total Investment'}
               </label>
-              <div className="relative flex items-center max-w-[160px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] px-3 py-1.5 focus-within:border-blue-500 dark:focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-blue-500/10 dark:focus-within:ring-cyan-400/10 transition-all">
+              <div className="relative flex items-center max-w-[160px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] px-3 py-1.5 focus-within:border-blue-500 dark:focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-500/10 dark:focus-within:ring-blue-600/15 transition-all">
                 <span className="text-xs text-slate-400 font-extrabold mr-1">₹</span>
                 <input
                   type="text"
                   inputMode="decimal"
                   value={amountStr}
                   onChange={(e) => handleAmountStrChange(e.target.value)}
-                  className="w-full bg-transparent text-right font-black text-sm text-blue-600 dark:text-cyan-400 outline-none"
+                  className="w-full bg-transparent text-right font-black text-sm text-blue-600 dark:text-blue-600 outline-none"
                   placeholder="0"
                 />
               </div>
@@ -272,13 +272,13 @@ export default function InvestmentCalculator() {
           <div>
             <div className="flex justify-between items-center mb-2">
               <label className="text-[10px] sm:text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Expected Return Rate (p.a)</label>
-              <div className="flex items-center max-w-[110px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] px-3 py-1.5 focus-within:border-blue-500 dark:focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-blue-500/10 dark:focus-within:ring-cyan-400/10 transition-all">
+              <div className="flex items-center max-w-[110px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] px-3 py-1.5 focus-within:border-blue-500 dark:focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-500/10 dark:focus-within:ring-blue-600/15 transition-all">
                 <input
                   type="text"
                   inputMode="decimal"
                   value={rateStr}
                   onChange={(e) => handleRateStrChange(e.target.value)}
-                  className="w-full bg-transparent text-right font-black text-sm text-blue-600 dark:text-cyan-400 outline-none"
+                  className="w-full bg-transparent text-right font-black text-sm text-blue-600 dark:text-blue-600 outline-none"
                   placeholder="0"
                 />
                 <span className="text-xs text-slate-400 font-bold ml-1">%</span>
@@ -299,13 +299,13 @@ export default function InvestmentCalculator() {
           <div>
             <div className="flex justify-between items-center mb-2">
               <label className="text-[10px] sm:text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Time Period</label>
-              <div className="flex items-center max-w-[110px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] px-3 py-1.5 focus-within:border-blue-500 dark:focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-blue-500/10 dark:focus-within:ring-cyan-400/10 transition-all">
+              <div className="flex items-center max-w-[110px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] px-3 py-1.5 focus-within:border-blue-500 dark:focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-500/10 dark:focus-within:ring-blue-600/15 transition-all">
                 <input
                   type="text"
                   inputMode="numeric"
                   value={yearsStr}
                   onChange={(e) => handleYearsStrChange(e.target.value)}
-                  className="w-full bg-transparent text-right font-black text-sm text-blue-600 dark:text-cyan-400 outline-none"
+                  className="w-full bg-transparent text-right font-black text-sm text-blue-600 dark:text-blue-600 outline-none"
                   placeholder="0"
                 />
                 <span className="text-xs text-slate-400 font-bold ml-1">Yr</span>
@@ -329,7 +329,7 @@ export default function InvestmentCalculator() {
 
           {/* Doughnut SVG */}
           <div className="relative w-40 h-40 flex-shrink-0 flex items-center justify-center my-3">
-            <div className="absolute inset-0 bg-emerald-500/5 dark:bg-cyan-500/5 blur-2xl rounded-full pointer-events-none" />
+            <div className="absolute inset-0 bg-emerald-500/5 dark:bg-blue-600/5 blur-2xl rounded-full pointer-events-none" />
             <svg viewBox="0 0 150 150" className="w-36 h-36 transform -rotate-90 filter drop-shadow-[0_4px_12px_rgba(16,185,129,0.2)] z-10">
               {/* Invested amount (gray background base) */}
               <circle
@@ -365,14 +365,14 @@ export default function InvestmentCalculator() {
           </div>
 
           {/* Capital Growth Multiplier & Total Return Card */}
-          <div className="w-full bg-blue-500/[0.03] dark:bg-cyan-500/[0.02] border border-blue-500/10 dark:border-cyan-500/10 rounded-2xl p-3.5 text-center my-2 shadow-inner">
+          <div className="w-full bg-blue-500/[0.03] dark:bg-blue-600/[0.03] border border-blue-500/10 dark:border-blue-600/15 rounded-2xl p-3.5 text-center my-2 shadow-inner">
             <div className="flex items-center justify-center gap-1.5">
               <span className="text-[9px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500">Total Return</span>
               <span className="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
                 +{results.totalReturnPercentage.toFixed(1)}%
               </span>
             </div>
-            <span className="text-base font-extrabold text-blue-600 dark:text-cyan-400 mt-1 block tabular-nums">
+            <span className="text-base font-extrabold text-blue-600 dark:text-blue-600 mt-1 block tabular-nums">
               {results.multiplier.toFixed(2)}x Capital Growth
             </span>
             <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 block">
@@ -406,7 +406,7 @@ export default function InvestmentCalculator() {
             <div className="flex justify-between items-center pt-1">
               <span className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider">Total Value</span>
               <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white font-display flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-blue-600 dark:text-cyan-400" />
+                <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-600" />
                 {formatCurrency(results.totalValue)}
               </span>
             </div>

@@ -19,8 +19,8 @@ interface Props {
 }
 
 function ScoreBadge({ score }: { score: number }) {
-  let color = "text-cyan-500";
-  let bg = "bg-cyan-500/10";
+  let color = "text-blue-600";
+  let bg = "bg-blue-600/10";
   if (score >= 80) { color = "text-emerald-500"; bg = "bg-emerald-500/10"; }
   else if (score >= 65) { color = "text-blue-500"; bg = "bg-blue-500/10"; }
   else if (score < 50) { color = "text-rose-500"; bg = "bg-rose-500/10"; }

@@ -30,7 +30,7 @@ export default function RollingCagrChart({ data }: Props) {
           />
           <Legend wrapperStyle={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }} />
 
-          <Line type="monotone" dataKey="portfolio" stroke="#38bdf8" strokeWidth={3} dot={false} name="Portfolio" />
+          <Line type="monotone" dataKey="portfolio" stroke="#2563eb" strokeWidth={3} dot={false} name="Portfolio" />
           <Line type="monotone" dataKey="nifty50" stroke="#10b981" strokeWidth={2} dot={false} name="NIFTY 50" />
           <Line type="monotone" dataKey="sp500" stroke="#6366f1" strokeWidth={2} dot={false} name="S&P 500" />
           <Line type="monotone" dataKey="nasdaq" stroke="#a855f7" strokeWidth={2} dot={false} name="NASDAQ" />

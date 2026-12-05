@@ -16,7 +16,7 @@ interface Props {
 }
 
 const COLORS = [
-  "#06b6d4",
+  "#2563eb",
   "#10b981",
   "#8b5cf6",
   "#f59e0b",
@@ -96,7 +96,7 @@ export default function PortfolioAllocationChart({
                   </p>
                   <div className="flex items-center justify-between gap-2 mt-2 text-[10px] font-semibold text-slate-400">
                     <span>{currencySymbol}{item.value.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-                    <span className="inline-flex items-center gap-1 text-blue-600 dark:text-cyan-400">
+                    <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-600">
                       <TrendingUp className="h-3 w-3" />
                       {pct}%
                     </span>

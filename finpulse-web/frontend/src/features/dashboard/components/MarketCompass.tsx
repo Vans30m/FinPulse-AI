@@ -119,7 +119,7 @@ export default function MarketCompass() {
       {/* Strategic pillars at the bottom */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-slate-200/60 dark:border-white/10 pt-4">
         <div className="p-3 rounded-xl bg-slate-550/20 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/[0.04] hover:border-slate-300 dark:hover:border-white/10 transition-colors">
-          <div className="flex items-center gap-2 text-indigo-600 dark:text-cyan-400 mb-1">
+          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-600 mb-1">
             <span className="text-[10px] font-bold uppercase tracking-wider">Capital Guard</span>
           </div>
           <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400 font-medium">

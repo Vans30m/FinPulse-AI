@@ -325,7 +325,7 @@ export default function BenchmarkRadarSection() {
       case "Excellent":
         return "text-emerald-400 border-emerald-500/20 bg-emerald-500/5";
       case "Good":
-        return "text-cyan-400 border-cyan-500/20 bg-cyan-500/5";
+        return "text-blue-600 border-blue-600/20 bg-blue-600/5";
       case "Average":
         return "text-amber-400 border-amber-500/20 bg-amber-500/5";
       default:
@@ -340,7 +340,7 @@ export default function BenchmarkRadarSection() {
       <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 sm:px-5 md:flex-row md:items-center md:justify-between md:gap-6 dark:border-[#263247]">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-[0.12em] text-slate-900 dark:text-white sm:text-base">
-            <Award size={17} className="text-cyan-600 dark:text-cyan-400" />
+            <Award size={17} className="text-blue-600 dark:text-blue-600" />
             Benchmark Radar
           </h3>
           <p className="mt-1 text-[11px] font-medium leading-relaxed text-slate-500 dark:text-slate-400">
@@ -375,7 +375,7 @@ export default function BenchmarkRadarSection() {
                       key={name}
                       onClick={() => handleBenchmarkChange(name)}
                       className={`block w-full px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-[0.06em] transition-colors hover:bg-slate-50 dark:hover:bg-[#111a2b] ${
-                        selectedBenchmark === name ? "text-blue-500 dark:text-cyan-400 bg-slate-100 dark:bg-slate-800/50" : "text-slate-700 dark:text-slate-300"
+                        selectedBenchmark === name ? "text-blue-600 dark:text-blue-600 bg-slate-100 dark:bg-slate-800/50" : "text-slate-700 dark:text-slate-300"
                       }`}
                     >
                       {name}
@@ -478,8 +478,8 @@ export default function BenchmarkRadarSection() {
                     <Radar
                       name={selectedBenchmark}
                       dataKey="Benchmark"
-                      stroke="#38bdf8"
-                      fill="#38bdf8"
+                      stroke="#2563eb"
+                      fill="#2563eb"
                       fillOpacity={0.15}
                       strokeWidth={2}
                     />
@@ -502,7 +502,7 @@ export default function BenchmarkRadarSection() {
                             )}
                             {showBenchmark && (
                               <div className="flex items-center justify-between gap-5 text-xs">
-                                <span className="font-bold text-sky-600 dark:text-sky-400">{selectedBenchmark}</span>
+                                <span className="font-bold text-blue-600 dark:text-blue-500">{selectedBenchmark}</span>
                                 <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{data.benchmarkDisplay}</span>
                               </div>
                             )}
@@ -517,7 +517,7 @@ export default function BenchmarkRadarSection() {
             </div>
             
             <div className="mt-2 flex items-start gap-1.5 text-[10px] font-medium leading-relaxed text-slate-500">
-              <Info size={12} className="mt-0.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
+              <Info size={12} className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-600" />
               <span>Chart values are normalized to a standard 0-100 scale for comparison. Tooltips reflect raw actual figures.</span>
             </div>
           </div>
@@ -537,7 +537,7 @@ export default function BenchmarkRadarSection() {
                 </div>
                 <div className="text-right">
                 <span className="block text-[9px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Comparison Score</span>
-                <span className="mt-1 block font-mono text-xl font-black text-cyan-600 dark:text-cyan-400">
+                <span className="mt-1 block font-mono text-xl font-black text-blue-600 dark:text-blue-600">
                   {benchmarkData.overallScore}
                   <span className="text-sm text-slate-400 dark:text-slate-500 font-normal">/100</span>
                 </span>
@@ -675,13 +675,13 @@ export default function BenchmarkRadarSection() {
           {/* Recommendations */}
           <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#263247] dark:bg-[#080e19]">
             <div>
-              <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2.5 text-cyan-600 dark:border-[#263247] dark:text-cyan-400">
+              <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2.5 text-blue-600 dark:border-[#263247] dark:text-blue-600">
                 <Award size={14} className="shrink-0" />
                 <span className="text-[10px] font-black uppercase tracking-[0.12em]">Outperform Directives</span>
               </div>
               <ul className="space-y-2.5">
                 {benchmarkData.aiInsights.recommendations.map((rec: any, idx: any) => (
-                  <li key={idx} className="border-l-2 border-cyan-500/30 pl-2.5 text-[11px] font-medium leading-relaxed text-slate-600 dark:text-slate-300">
+                  <li key={idx} className="border-l-2 border-blue-600/30 pl-2.5 text-[11px] font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                     {rec}
                   </li>
                 ))}

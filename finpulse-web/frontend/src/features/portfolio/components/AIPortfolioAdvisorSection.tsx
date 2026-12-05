@@ -5,7 +5,6 @@ import {
   FileText,
   Layers3,
   PieChart,
-  RotateCcw,
   ShieldAlert,
   TrendingUp,
   ChevronDown,
@@ -59,11 +58,6 @@ interface Props {
       risks: string[];
       recommendations: string[];
     };
-    rebalanceSuggestions: {
-      action: string;
-      asset: string;
-      reason: string;
-    }[];
     generatedAt: string;
   };
 }
@@ -83,7 +77,7 @@ function ProgressRing({ value }: { value: number }) {
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="#22d3ee"
+          stroke="#2563eb"
           strokeWidth={strokeWidth}
           fill="none"
           strokeLinecap="round"
@@ -107,7 +101,7 @@ function ProgressRing({ value }: { value: number }) {
 
 function RecommendationProgress({ label, value, tone }: { label: string; value: number; tone: "blue" | "emerald" | "amber" | "rose" }) {
   const toneClasses = {
-    blue: "bg-cyan-400",
+    blue: "bg-blue-600",
     emerald: "bg-emerald-400",
     amber: "bg-amber-400",
     rose: "bg-rose-400",
@@ -133,7 +127,7 @@ function RecommendationProgress({ label, value, tone }: { label: string; value: 
 }
 
 function AIPortfolioAdvisorSection({ advisor }: Props) {
-  const [activeModal, setActiveModal] = useState<"rebalance" | "report" | "optimize" | "risk" | null>(null);
+  const [activeModal, setActiveModal] = useState<"report" | "optimize" | "risk" | null>(null);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
 
@@ -169,17 +163,17 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
     if (!advisor) return;
 
     let csvContent = "data:text/csv;charset=utf-8,";
-    csvContent += "FinPulse AI Portfolio Advisor Report\n";
+    csvContent += "FinPulse Portfolio Advisor Report\n";
     csvContent += `Calculated At,${new Date(advisor.generatedAt).toLocaleString()}\n`;
-    csvContent += `AI Health Score,${advisor.healthScore}/100\n`;
+    csvContent += `Health Score,${advisor.healthScore}/100\n`;
     csvContent += `Diversification Score,${advisor.diversification.score}/100\n`;
-    csvContent += `Risk Score,${advisor.riskAnalysis.score}/100\n\n`;
-
-    csvContent += "REBALANCING RECOMMENDATIONS\n";
-    csvContent += "Action,Asset,Reason\n";
-    advisor.rebalanceSuggestions.forEach(s => {
-      csvContent += `"${s.action}","${s.asset}","${s.reason.replace(/"/g, '""')}"\n`;
-    });
+    csvContent += `Risk Score,${advisor.riskAnalysis.score}/100\n`;
+    if (advisor.portfolioHealth.recommendations.length > 0) {
+      csvContent += "\nOUTLOOK RECOMMENDATIONS\n";
+      advisor.portfolioHealth.recommendations.forEach(rec => {
+        csvContent += `"${rec.replace(/"/g, '""')}"\n`;
+      });
+    }
 
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
@@ -257,7 +251,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
   return (
     <section id="ai-advisor-section" className="glass-panel relative overflow-hidden p-4 sm:p-5 lg:p-6 shadow-xl">
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.03] via-transparent to-cyan-500/[0.04] pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.03] via-transparent to-blue-600/[0.04] pointer-events-none" />
 
       <div className="relative mb-5 flex flex-col justify-between gap-3 border-b border-slate-100 dark:border-white/5 pb-4 sm:flex-row sm:items-center">
         <div className="flex flex-col gap-1.5">
@@ -287,10 +281,10 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {/* Card 1: Diversification */}
-          <motion.article whileHover={{ y: -2 }} className="flex flex-col rounded-2xl border border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-white/[0.025] backdrop-blur-sm p-3.5 transition-all hover:border-blue-500/20 dark:hover:border-cyan-500/20 shadow-xs sm:p-4">
+          <motion.article whileHover={{ y: -2 }} className="flex flex-col rounded-2xl border border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-white/[0.025] backdrop-blur-sm p-3.5 transition-all hover:border-blue-500/20 dark:hover:border-blue-600/25 shadow-xs sm:p-4">
             <div className="flex items-center justify-between gap-2.5 mb-2.5">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-500 dark:text-cyan-400">
+                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-blue-600/20 bg-blue-600/10 text-blue-600 dark:text-blue-600">
                   <PieChart className="h-4 w-4" />
                 </div>
                 <div>
@@ -327,7 +321,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
               <div className="flex items-center justify-between text-[11px] pt-0.5">
                 <span className="font-medium text-slate-400">Confidence</span>
-                <span className="font-bold text-blue-600 dark:text-cyan-400 tracking-wide">{advisor.diversification.confidence}%</span>
+                <span className="font-bold text-blue-600 dark:text-blue-600 tracking-wide">{advisor.diversification.confidence}%</span>
               </div>
             </div>
           </motion.article>
@@ -418,10 +412,10 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
           )}
 
           {/* Card 4: Portfolio Health Summary */}
-          <motion.article whileHover={{ y: -2 }} className="flex flex-col rounded-2xl border border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-white/[0.025] backdrop-blur-sm p-3.5 transition-all hover:border-blue-500/20 dark:hover:border-cyan-500/20 shadow-xs sm:p-4">
+          <motion.article whileHover={{ y: -2 }} className="flex flex-col rounded-2xl border border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-white/[0.025] backdrop-blur-sm p-3.5 transition-all hover:border-blue-500/20 dark:hover:border-blue-600/25 shadow-xs sm:p-4">
             <div className="flex items-center justify-between gap-2.5 mb-2.5">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-500 dark:text-cyan-400">
+                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-blue-600/20 bg-blue-600/10 text-blue-600 dark:text-blue-600">
                   <Layers3 className="h-4 w-4" />
                 </div>
                 <div>
@@ -433,7 +427,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                 : advisor.portfolioHealth.outlook === "Bearish"
                   ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                  : "bg-blue-500/10 text-blue-600 dark:text-cyan-400"
+                  : "bg-blue-500/10 text-blue-600 dark:text-blue-600"
                 }`}>
                 {advisor.portfolioHealth.outlook}
               </span>
@@ -455,7 +449,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
       {/* Expandable Sections Accordion */}
       <div className="relative mt-4 space-y-2">
         <h3 className="mb-2 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">
-          <Info className="h-3 w-3 text-blue-600 dark:text-cyan-400" />
+          <Info className="h-3 w-3 text-blue-600 dark:text-blue-600" />
           Portfolio Breakdown
         </h3>
 
@@ -463,9 +457,8 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
           { id: "strengths", title: "Portfolio Strengths", icon: Award, color: "text-emerald-500", data: advisor.portfolioHealth.strengths },
           { id: "weaknesses", title: "Portfolio Weaknesses", icon: AlertTriangle, color: "text-rose-500", data: advisor.portfolioHealth.weaknesses },
           { id: "risks", title: "Risk Breakdown & Market Headwinds", icon: ShieldAlert, color: "text-amber-500", data: advisor.portfolioHealth.risks },
-          { id: "diversification", title: "Diversification Suggestions", icon: PieChart, color: "text-cyan-500", data: [advisor.diversification.reason, `Suggested structure: ${advisor.diversification.suggestedAllocation}`] },
-          { id: "rebalancing", title: "Rebalancing Recommendations", icon: RotateCcw, color: "text-cyan-500", data: advisor.rebalanceSuggestions.map(s => `${s.action} ${s.asset} - ${s.reason}`) },
-          { id: "outlook", title: "Long-term Outlook & Summary", icon: TrendingUp, color: "text-cyan-500", data: [advisor.portfolioHealth.outlook + " Outlook.", ...advisor.portfolioHealth.recommendations] }
+          { id: "diversification", title: "Diversification Suggestions", icon: PieChart, color: "text-blue-600", data: [advisor.diversification.reason, `Suggested structure: ${advisor.diversification.suggestedAllocation}`] },
+          { id: "outlook", title: "Long-term Outlook & Summary", icon: TrendingUp, color: "text-blue-600", data: [advisor.portfolioHealth.outlook + " Outlook.", ...advisor.portfolioHealth.recommendations] }
         ].map((sec) => {
           const isExpanded = expandedSection === sec.id;
 
@@ -496,7 +489,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                       {sec.data && sec.data.length > 0 ? (
                         sec.data.map((item, idx) => (
                           <div key={idx} className="flex items-start gap-2 text-[11px] font-medium leading-relaxed text-slate-600 dark:text-slate-300">
-                            <span className="select-none font-extrabold text-blue-600 dark:text-cyan-400">•</span>
+                            <span className="select-none font-extrabold text-blue-600 dark:text-blue-600">•</span>
                             <span>{item}</span>
                           </div>
                         ))
@@ -532,7 +525,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                 onClick={() => handleAction(action.id)}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-100/70 hover:bg-slate-200/70 dark:bg-[#181818] dark:hover:bg-[#202020] px-3.5 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-neutral-200 transition-all hover:border-blue-500/30 dark:hover:border-neutral-600 focus:outline-none cursor-pointer"
               >
-                {isActive && <RefreshCcw className="h-3.5 w-3.5 animate-spin text-blue-600 dark:text-cyan-400" />}
+                {isActive && <RefreshCcw className="h-3.5 w-3.5 animate-spin text-blue-600 dark:text-blue-600" />}
                 {action.label}
               </button>
             );
@@ -571,74 +564,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
               className="fixed inset-0 z-[99999] flex h-[100dvh] w-[100dvw] items-center justify-center overflow-y-auto bg-black/60 dark:bg-black/80 p-3 sm:p-6 backdrop-blur-sm"
               onClick={handleCloseModal}
             >
-              {/* 1. Rebalance Modal */}
-              {activeModal === "rebalance" && (
-                <motion.div
-                  initial={{ scale: 0.95, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.95, opacity: 0 }}
-                  className="relative flex flex-col max-h-[calc(100dvh-5rem)] w-full max-w-lg rounded-2xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] text-slate-800 dark:text-neutral-200 shadow-2xl overflow-hidden font-sans"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 dark:border-[#242424] bg-white/95 dark:bg-[#111111]/95 px-4 py-3 sm:px-5 sm:py-3.5 backdrop-blur-md">
-                    <div>
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                        Rebalancing Plan
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-neutral-400">Optimize risk-adjusted return parameters</p>
-                    </div>
-                    <button
-                      onClick={handleCloseModal}
-                      aria-label="Close"
-                      className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-[#1C1C1C] dark:hover:bg-[#262626] transition-all focus:outline-none"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-
-                  <div className="overflow-y-auto p-4 sm:p-6 space-y-4 text-xs custom-scrollbar">
-                    <p className="text-slate-600 dark:text-neutral-300 leading-relaxed font-medium">
-                      Based on target allocations, the following adjustments can help balance risk-adjusted returns.
-                    </p>
-
-                    <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
-                      {advisor.rebalanceSuggestions.length > 0 ? (
-                        advisor.rebalanceSuggestions.map((s, idx) => (
-                          <div key={idx} className="flex flex-col gap-1 p-3 rounded-xl bg-slate-50 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424]">
-                            <div className="flex items-center justify-between text-xs font-extrabold uppercase">
-                              <span className={s.action === "Reduce" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}>{s.action} <span className="font-mono">{s.asset}</span></span>
-                              <span className="text-[10px] text-slate-400 dark:text-neutral-500">Suggested Action</span>
-                            </div>
-                            <p className="text-xs text-slate-600 dark:text-neutral-300 leading-relaxed">{s.reason}</p>
-                          </div>
-                        ))
-                      ) : (
-                        <span className="text-xs text-slate-400 italic">No rebalancing required. Asset mix looks optimal.</span>
-                      )}
-                    </div>
-
-                    <div className="border-t border-slate-100 dark:border-[#242424] pt-3.5 grid grid-cols-2 gap-3 text-center">
-                      <div className="bg-emerald-50 dark:bg-emerald-500/10 p-3 rounded-xl border border-emerald-200/70 dark:border-emerald-500/20">
-                        <span className="block text-[10px] font-bold text-slate-500 dark:text-neutral-400 uppercase">Risk Reduction</span>
-                        <span className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">-12.4%</span>
-                      </div>
-                      <div className="bg-blue-50 dark:bg-cyan-500/10 p-3 rounded-xl border border-blue-200/70 dark:border-cyan-500/20">
-                        <span className="block text-[10px] font-bold text-slate-500 dark:text-neutral-400 uppercase">Return Increase</span>
-                        <span className="text-lg font-black font-mono text-blue-600 dark:text-cyan-400">+4.8%</span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={handleCloseModal}
-                      className="w-full mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-3 text-xs font-black uppercase tracking-wider shadow-sm transition-all cursor-pointer"
-                    >
-                      Acknowledge & Close
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* 2. Optimize Portfolio Modal */}
+              {/* 1. Optimize Portfolio Modal */}
               {activeModal === "optimize" && (
                 <motion.div
                   initial={{ scale: 0.95, opacity: 0 }}
@@ -669,7 +595,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                       Based on your holdings, reallocating capital can improve sector balance and risk-adjusted return potential.
                     </p>
 
-                    {advisor.bestOpportunity.symbol !== "N/A" && (
+                    {advisor.bestOpportunity.symbol !== "N/A" ? (
                       <div className="bg-emerald-50/80 dark:bg-emerald-500/[0.07] p-4 rounded-xl border border-emerald-200 dark:border-emerald-500/20 space-y-2.5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
                           Top Recommendation
@@ -685,32 +611,11 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                           <span className="font-black font-mono text-emerald-600 dark:text-emerald-400 text-sm">+{advisor.bestOpportunity.expectedUpside}%</span>
                         </div>
                       </div>
-                    )}
-
-                    <div className="space-y-2.5 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-50/70 dark:bg-[#161616] p-3.5 sm:p-4">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-neutral-400 block">
-                        Suggested Steps
-                      </span>
-                      <div className="space-y-2 text-slate-700 dark:text-neutral-200">
-                        <div className="flex items-start gap-2.5 text-xs">
-                          <span className="text-blue-600 dark:text-cyan-400 font-black mt-0.5">•</span>
-                          <span className="leading-relaxed">
-                            <strong className="text-slate-900 dark:text-white">Adjust sector targets:</strong> {advisor.diversification.suggestedAllocation}
-                          </span>
-                        </div>
-                        {advisor.rebalanceSuggestions.map((s, idx) => (
-                          <div key={idx} className="flex items-start gap-2.5 text-xs">
-                            <span className="text-blue-600 dark:text-cyan-400 font-black mt-0.5">•</span>
-                            <span className="leading-relaxed">
-                              <span className={s.action === "Reduce" || s.action === "SELL" ? "text-rose-600 dark:text-rose-400 font-bold" : "text-emerald-600 dark:text-emerald-400 font-bold"}>
-                                {s.action} <span className="font-mono">{s.asset}</span>
-                              </span>{" "}
-                              to decrease correlation.
-                            </span>
-                          </div>
-                        ))}
+                    ) : (
+                      <div className="rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-50/70 dark:bg-[#161616] p-3.5 text-slate-600 dark:text-neutral-400">
+                        Add holdings with live quotes to evaluate top capital deployment opportunities.
                       </div>
-                    </div>
+                    )}
 
                     <button
                       onClick={handleCloseModal}
@@ -820,9 +725,9 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                 <div className="flex items-center gap-2 sm:gap-3">
                   <button
                     onClick={handlePrint}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#181818] text-[11px] sm:text-xs font-bold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-[#222222] hover:text-blue-600 dark:hover:text-cyan-400 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#181818] text-[11px] sm:text-xs font-bold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-[#222222] hover:text-blue-600 dark:hover:text-blue-500 transition-all active:scale-95 shadow-2xs cursor-pointer"
                   >
-                    <Printer className="h-3.5 w-3.5 text-blue-600 dark:text-cyan-400" />
+                    <Printer className="h-3.5 w-3.5 text-blue-600 dark:text-blue-600" />
                     <span>Print PDF</span>
                   </button>
 
@@ -846,7 +751,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                       I. Executive Summary
                     </h4>
                     <p className="bg-slate-50/80 dark:bg-[#161616] p-3.5 sm:p-4 rounded-xl border border-slate-200/80 dark:border-[#242424] text-slate-700 dark:text-neutral-300">
-                      This comprehensive portfolio audit evaluates asset diversification, volatility, and concentration parameters based on real-time market quotes synced via Yahoo Finance. Current portfolio health grade is determined as <span className="font-mono font-extrabold text-blue-600 dark:text-cyan-400">{advisor.healthGrade}</span> with a final score of <span className="font-mono font-extrabold text-blue-600 dark:text-cyan-400">{advisor.healthScore}/100</span>. Confidence index stands at <span className="font-mono font-extrabold text-blue-600 dark:text-cyan-400">{advisor.diversification.confidence}%</span>.
+                      This comprehensive portfolio audit evaluates asset diversification, volatility, and concentration parameters based on real-time market quotes synced via Yahoo Finance. Current portfolio health grade is determined as <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.healthGrade}</span> with a final score of <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.healthScore}/100</span>. Confidence index stands at <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.diversification.confidence}%</span>.
                     </p>
                   </div>
 
@@ -912,35 +817,11 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                     </div>
                   </div>
 
-                  {/* Rebalancing Strategy */}
-                  <div className="space-y-2.5 pt-2">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
-                      IV. Rebalancing & Asset Rotation Plan
-                    </h4>
-                    <div className="space-y-2.5">
-                      {advisor.rebalanceSuggestions.map((s, idx) => (
-                        <div key={idx} className={`p-3.5 rounded-xl border flex items-center gap-3.5 transition-all ${s.action === "Reduce" || s.action === "Trim"
-                          ? "bg-rose-50/50 dark:bg-rose-500/[0.04] border-rose-200 dark:border-rose-500/15"
-                          : "bg-emerald-50/50 dark:bg-emerald-500/[0.04] border-emerald-200 dark:border-emerald-500/15"
-                          }`}>
-                          <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 ${s.action === "Reduce" || s.action === "Trim"
-                            ? "bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400 border-rose-200 dark:border-rose-500/20"
-                            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20"
-                            }`}>{s.action}</span>
-                          <div className="text-xs">
-                            <strong className="font-mono text-slate-950 dark:text-white mr-2 text-sm">{s.asset}</strong>
-                            <span className="text-slate-600 dark:text-neutral-400">{s.reason}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
                   {/* Best Market Opportunity */}
                   {advisor.bestOpportunity.symbol !== "N/A" && (
                     <div className="space-y-2.5 pt-2">
                       <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
-                        V. Recommended Opportunity & Capital Deployment
+                        IV. Recommended Opportunity & Capital Deployment
                       </h4>
                       <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-[#161616] border border-blue-200/80 dark:border-[#242424] space-y-3">
                         <p className="text-slate-700 dark:text-neutral-300">
@@ -964,14 +845,14 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                   {/* Long-term Strategy */}
                   <div className="space-y-2.5 pt-2">
                     <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
-                      VI. Strategic Long-term Outlook
+                      {advisor.bestOpportunity.symbol !== "N/A" ? "V." : "IV."} Strategic Long-term Outlook
                     </h4>
                     <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424] space-y-3">
-                      <p className="text-slate-700 dark:text-neutral-300"><strong>Outlook Posture:</strong> <span className="font-extrabold text-blue-600 dark:text-cyan-400 uppercase">{advisor.portfolioHealth.outlook}</span></p>
+                      <p className="text-slate-700 dark:text-neutral-300"><strong>Outlook Posture:</strong> <span className="font-extrabold text-blue-600 dark:text-blue-600 uppercase">{advisor.portfolioHealth.outlook}</span></p>
                       <ul className="space-y-2 border-t border-slate-200/80 dark:border-[#242424] pt-3">
                         {advisor.portfolioHealth.recommendations.map((rec, idx) => (
                           <li key={idx} className="flex items-start gap-2 text-xs">
-                            <span className="text-blue-600 dark:text-cyan-400 font-bold">•</span>
+                            <span className="text-blue-600 dark:text-blue-600 font-bold">•</span>
                             <span className="text-slate-700 dark:text-neutral-300">{rec}</span>
                           </li>
                         ))}

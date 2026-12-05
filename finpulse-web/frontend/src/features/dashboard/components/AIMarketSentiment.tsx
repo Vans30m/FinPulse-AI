@@ -11,7 +11,7 @@ const getSectorIcon = (name: string) => {
   if (n.includes("energy")) return <Zap className="h-4 w-4 text-amber-500 dark:text-amber-400" />;
   if (n.includes("defensive") || n.includes("consumer defensive")) return <Shield className="h-4 w-4 text-emerald-500 dark:text-emerald-450" />;
   if (n.includes("healthcare") || n.includes("health")) return <HeartPulse className="h-4 w-4 text-rose-500 dark:text-rose-400" />;
-  if (n.includes("utilities")) return <Zap className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />;
+  if (n.includes("utilities")) return <Zap className="h-4 w-4 text-blue-600 dark:text-blue-600" />;
   if (n.includes("technology") || n.includes("tech")) return <Cpu className="h-4 w-4 text-blue-500 dark:text-blue-400" />;
   if (n.includes("materials")) return <Layers className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />;
   if (n.includes("communication") || n.includes("telecom")) return <Radio className="h-4 w-4 text-violet-500 dark:text-violet-400" />;
@@ -61,8 +61,8 @@ function SectorCard({ sector, score, reason }: SectorCardProps) {
     barColor = "bg-emerald-500";
   } else if (score >= 60) {
     trendArrow = "↗";
-    trendColor = "text-cyan-500 dark:text-cyan-400";
-    barColor = "bg-cyan-500";
+    trendColor = "text-blue-600 dark:text-blue-600";
+    barColor = "bg-blue-600";
   } else if (score >= 40 && score < 48) {
     trendArrow = "↘";
     trendColor = "text-rose-450";
@@ -77,7 +77,7 @@ function SectorCard({ sector, score, reason }: SectorCardProps) {
   if (score >= 80) {
     dotColor = "bg-emerald-500";
   } else if (score >= 60) {
-    dotColor = "bg-cyan-500";
+    dotColor = "bg-blue-600";
   } else if (score >= 40 && score < 48) {
     dotColor = "bg-rose-400";
   } else if (score < 40) {
@@ -152,7 +152,7 @@ function SectorInsight() {
         </div>
         <div className="flex justify-between">
           <span>Growth Strength</span>
-          <span className="text-cyan-500 font-bold">64%</span>
+          <span className="text-blue-600 font-bold">64%</span>
         </div>
         <div className="flex justify-between">
           <span>Risk Appetite</span>
@@ -265,7 +265,7 @@ function MarketPulse({ confidence, mood }: MarketPulseProps) {
                   <div className="text-xs font-extrabold text-slate-900 dark:text-white">
                     {typeof idxVal.data.price === 'number' ? idxVal.data.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : idxVal.data.price}
                   </div>
-                  <div className={`text-[10px] font-bold ${idxVal.isSentiment ? "text-indigo-500 dark:text-cyan-400" : isUp ? "text-emerald-500" : "text-rose-500"}`}>
+                  <div className={`text-[10px] font-bold ${idxVal.isSentiment ? "text-blue-600 dark:text-blue-600" : isUp ? "text-emerald-500" : "text-rose-500"}`}>
                     {idxVal.isSentiment ? mood : isUp ? `+${idxVal.data.changePercent}%` : `${idxVal.data.changePercent}%`}
                   </div>
                 </div>
@@ -414,7 +414,7 @@ export default function AIMarketSentiment() {
   // Helper to determine progress bar color
   const getProgressBarStyles = (score: number) => {
     if (score >= 80) return { bg: "bg-emerald-500 dark:bg-emerald-450", text: "text-emerald-600 dark:text-emerald-400" };
-    if (score >= 60) return { bg: "bg-cyan-500 dark:bg-cyan-400", text: "text-cyan-600 dark:text-cyan-400" };
+    if (score >= 60) return { bg: "bg-blue-600 dark:bg-blue-600", text: "text-blue-600 dark:text-blue-600" };
     if (score >= 40) return { bg: "bg-yellow-500 dark:bg-yellow-400", text: "text-yellow-600 dark:text-yellow-450" };
     return { bg: "bg-red-500 dark:bg-red-400", text: "text-red-500" };
   };
@@ -436,7 +436,7 @@ export default function AIMarketSentiment() {
     }
     return {
       card: "rounded-3xl border-slate-200/80 dark:border-white/10",
-      glowLeft: "bg-cyan-500/10 dark:bg-cyan-500/5",
+      glowLeft: "bg-blue-600/10 dark:bg-blue-600/5",
       glowRight: "bg-blue-500/10 dark:bg-blue-500/5"
     };
   };
