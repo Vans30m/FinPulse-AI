@@ -76,7 +76,7 @@ export default function MarketCompass() {
           </div>
 
           {/* Labels under the bar */}
-          <div className="grid grid-cols-5 gap-1 text-[9px] font-bold text-center text-slate-400 dark:text-slate-500">
+          <div className="grid grid-cols-5 gap-1 text-[10px] font-bold text-center text-slate-500 dark:text-slate-400">
             <div>Fear</div>
             <div>Caution</div>
             <div>Neutral</div>

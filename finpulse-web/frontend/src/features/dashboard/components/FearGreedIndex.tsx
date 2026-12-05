@@ -202,7 +202,7 @@ export default function FearGreedIndex({ className = "" }: { className?: string 
               <span className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
                 {animatedScore}
               </span>
-              <span className={`text-[8px] sm:text-[10px] font-black tracking-widest uppercase mt-1.5 sm:mt-2 transition-colors duration-500 bg-white dark:bg-[#0c1220] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-slate-150/80 dark:border-white/10 ${getLabelColors(brief.sentiment)} shadow-inner`}>
+              <span className={`text-[10px] font-black tracking-widest uppercase mt-1.5 sm:mt-2 transition-colors duration-500 bg-white dark:bg-[#0c1220] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-slate-150/80 dark:border-white/10 ${getLabelColors(brief.sentiment)} shadow-inner`}>
                 {brief.sentiment}
               </span>
             </div>
@@ -250,33 +250,33 @@ export default function FearGreedIndex({ className = "" }: { className?: string 
           </div>
 
           {/* Historical indicators */}
-          <div className="grid grid-cols-3 gap-3 text-center text-xs">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs">
             <div className="flex flex-col bg-slate-50/40 dark:bg-slate-900/40 p-2.5 rounded-xl border border-slate-100/80 dark:border-slate-800/60">
-              <span className="text-[9px] uppercase font-extrabold text-slate-400 dark:text-slate-550 tracking-wider">Yesterday</span>
+              <span className="text-[10px] uppercase font-extrabold text-slate-500 dark:text-slate-400 tracking-wider">Yesterday</span>
               <span className="font-black text-slate-800 dark:text-slate-200 mt-1 block">
                 {brief.yesterday}
               </span>
-              <span className={`text-[9px] font-bold mt-0.5 ${getLabelColors(getHistoricalLabel(brief.yesterday))}`}>
+              <span className={`text-[10px] font-bold mt-0.5 ${getLabelColors(getHistoricalLabel(brief.yesterday))}`}>
                 {getHistoricalLabel(brief.yesterday)}
               </span>
             </div>
 
             <div className="flex flex-col bg-slate-50/40 dark:bg-slate-900/40 p-2.5 rounded-xl border border-slate-100/80 dark:border-slate-800/60">
-              <span className="text-[9px] uppercase font-extrabold text-slate-400 dark:text-slate-550 tracking-wider">Last Week</span>
+              <span className="text-[10px] uppercase font-extrabold text-slate-500 dark:text-slate-400 tracking-wider">Last Week</span>
               <span className="font-black text-slate-800 dark:text-slate-200 mt-1 block">
                 {brief.lastWeek}
               </span>
-              <span className={`text-[9px] font-bold mt-0.5 ${getLabelColors(getHistoricalLabel(brief.lastWeek))}`}>
+              <span className={`text-[10px] font-bold mt-0.5 ${getLabelColors(getHistoricalLabel(brief.lastWeek))}`}>
                 {getHistoricalLabel(brief.lastWeek)}
               </span>
             </div>
 
             <div className="flex flex-col bg-slate-50/40 dark:bg-slate-900/40 p-2.5 rounded-xl border border-slate-100/80 dark:border-slate-800/60">
-              <span className="text-[9px] uppercase font-extrabold text-slate-400 dark:text-slate-550 tracking-wider">Last Month</span>
+              <span className="text-[10px] uppercase font-extrabold text-slate-500 dark:text-slate-400 tracking-wider">Last Month</span>
               <span className="font-black text-slate-800 dark:text-slate-200 mt-1 block">
                 {brief.lastMonth}
               </span>
-              <span className={`text-[9px] font-bold mt-0.5 ${getLabelColors(getHistoricalLabel(brief.lastMonth))}`}>
+              <span className={`text-[10px] font-bold mt-0.5 ${getLabelColors(getHistoricalLabel(brief.lastMonth))}`}>
                 {getHistoricalLabel(brief.lastMonth)}
               </span>
             </div>

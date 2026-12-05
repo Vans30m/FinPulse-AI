@@ -2011,17 +2011,17 @@ export default function PortfolioDashboard() {
                     className="flex-1 min-w-0 text-left flex flex-col gap-0.5 focus:outline-none"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className={`px-1 py-0.2 text-[7px] font-black rounded border leading-tight shrink-0 ${asset.colorClass?.bg || 'bg-slate-50'} ${asset.colorClass?.text || 'text-slate-600'} ${asset.colorClass?.border || 'border-slate-200'}`}>
+                      <span className={`px-1.5 py-0.5 text-[10px] font-black rounded border leading-tight shrink-0 ${asset.colorClass?.bg || 'bg-slate-50'} ${asset.colorClass?.text || 'text-slate-600'} ${asset.colorClass?.border || 'border-slate-200'}`}>
                         {asset.ticker}
                       </span>
-                      <span className="text-[11px] font-bold text-slate-900 dark:text-slate-100 truncate">
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                         {asset.name}
                       </span>
                     </div>
-                    <span className="text-[8px] font-extrabold tracking-wider text-slate-400 dark:text-slate-500 uppercase truncate">
+                    <span className="text-[10px] font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase truncate">
                       {asset.category} · Qty: {asset.shares < 0 ? `${Math.abs(asset.shares)} (Short)` : asset.shares}
                     </span>
-                    <span className="text-[8px] font-semibold text-slate-450 dark:text-slate-500 truncate">
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
                       Avg: {posCurrency}{asset.avgCost.toLocaleString(undefined, { minimumFractionDigits: 2 })} · LTP: {posCurrency}{asset.currentPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </span>
                   </button>
@@ -2108,18 +2108,18 @@ export default function PortfolioDashboard() {
             currencySymbol={displayCurrency}
           />
 
-          <div className="relative mt-4 sm:mt-6 grid grid-cols-3 gap-2 sm:gap-3.5">
-            <div className="rounded-2xl border border-slate-200/70 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 sm:p-4 min-w-0">
-              <p className="text-[7px] sm:text-[10px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.24em] text-slate-400 dark:text-slate-500 truncate">Portfolio Value</p>
-              <p className="mt-1 sm:mt-2 text-xs sm:text-lg font-black text-slate-900 dark:text-white truncate">{displayCurrency}{allocationTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
+          <div className="relative mt-4 sm:mt-6 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
+            <div className="col-span-2 sm:col-span-1 rounded-2xl border border-slate-200/70 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.02] p-3 sm:p-4 min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] sm:tracking-[0.2em] text-slate-500 dark:text-slate-400 truncate">Portfolio Value</p>
+              <p className="mt-1 sm:mt-2 text-sm sm:text-lg font-black text-slate-900 dark:text-white truncate">{displayCurrency}{allocationTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
             </div>
-            <div className="rounded-2xl border border-slate-200/70 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 sm:p-4 min-w-0">
-              <p className="text-[7px] sm:text-[10px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.24em] text-slate-400 dark:text-slate-500 truncate">Largest Slice</p>
-              <p className="mt-1 sm:mt-2 text-xs sm:text-lg font-black text-slate-900 dark:text-white truncate">{dominantAllocation ? dominantAllocation.name : 'N/A'}</p>
+            <div className="rounded-2xl border border-slate-200/70 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.02] p-3 sm:p-4 min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] sm:tracking-[0.2em] text-slate-500 dark:text-slate-400 truncate">Largest Slice</p>
+              <p className="mt-1 sm:mt-2 text-sm sm:text-lg font-black text-slate-900 dark:text-white truncate">{dominantAllocation ? dominantAllocation.name : 'N/A'}</p>
             </div>
-            <div className="rounded-2xl border border-slate-200/70 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 sm:p-4 min-w-0">
-              <p className="text-[7px] sm:text-[10px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.24em] text-slate-400 dark:text-slate-500 truncate">Top Weight</p>
-              <p className="mt-1 sm:mt-2 text-xs sm:text-lg font-black text-slate-900 dark:text-white truncate">{allocationTotal > 0 && dominantAllocation ? `${((dominantAllocation.value / allocationTotal) * 100).toFixed(0)}%` : '0%'}</p>
+            <div className="rounded-2xl border border-slate-200/70 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.02] p-3 sm:p-4 min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] sm:tracking-[0.2em] text-slate-500 dark:text-slate-400 truncate">Top Weight</p>
+              <p className="mt-1 sm:mt-2 text-sm sm:text-lg font-black text-slate-900 dark:text-white truncate">{allocationTotal > 0 && dominantAllocation ? `${((dominantAllocation.value / allocationTotal) * 100).toFixed(0)}%` : '0%'}</p>
             </div>
           </div>
         </div>

@@ -3,7 +3,7 @@ import { X, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { useAppData } from '../../context/AppDataContext';
 import API_BASE_URL, { apiFetch, ApiRequestError } from "../../config/api";
-import BrandLogo from '../../components/ui/BrandLogo';
+import Logo from '../../assets/Logo.png';
 
 const LABEL_CLASS = 'block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400 mb-1.5';
 const INPUT_CLASS = 'w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-[#141414] focus:outline-none transition-colors';
@@ -568,7 +568,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
         <div className="relative hidden md:flex md:w-[42%] flex-col justify-between bg-slate-50 dark:bg-[#0A0A0A] border-r border-slate-200 dark:border-[#242424] p-8 lg:p-9">
           <div>
             <div className="flex items-center gap-2 mb-6">
-              <BrandLogo className="h-8 w-8 shrink-0" />
+              <img src={Logo} alt="FinPulse" className="h-8 w-8 shrink-0 object-contain" />
               <span className="font-bold text-base tracking-tight text-slate-900 dark:text-white">
                 FinPulse<span className="text-blue-600 dark:text-blue-500 font-extrabold">.ai</span>
               </span>
@@ -622,7 +622,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
             {step === 'email' && (
               <div className="animate-in slide-in-from-right-4 fade-in duration-200">
                 <div className="mb-5 flex md:hidden items-center gap-2">
-                  <BrandLogo className="h-7 w-7 shrink-0" />
+                  <img src={Logo} alt="FinPulse" className="h-7 w-7 shrink-0 object-contain" />
                   <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-white">
                     FinPulse<span className="text-blue-600 dark:text-blue-500 font-extrabold">.ai</span>
                   </span>

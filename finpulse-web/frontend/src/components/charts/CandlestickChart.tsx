@@ -1238,7 +1238,7 @@ export default function CandlestickChart({
     // Draw indicators overlays if standard candle chart
     if (candleSeries) {
       if (activeOverlays.includes("EMA 20") && indicatorDataRef.current.ema20) {
-        addLineOverlay("EMA 20", indicatorDataRef.current.ema20, "#38bdf8");
+        addLineOverlay("EMA 20", indicatorDataRef.current.ema20, "#2563eb");
       }
       if (activeOverlays.includes("EMA 50") && indicatorDataRef.current.ema50) {
         addLineOverlay("EMA 50", indicatorDataRef.current.ema50, "#10b981");
@@ -1455,7 +1455,7 @@ export default function CandlestickChart({
         };
 
         if (activeOverlays.includes("EMA 20") && compareIndicatorData.ema20) {
-          addCompareIndicatorLine(compareIndicatorData.ema20, "#38bdf8");
+          addCompareIndicatorLine(compareIndicatorData.ema20, "#2563eb");
         }
         if (activeOverlays.includes("EMA 50") && compareIndicatorData.ema50) {
           addCompareIndicatorLine(compareIndicatorData.ema50, "#10b981");
@@ -1890,7 +1890,7 @@ export default function CandlestickChart({
                   }
                 }
 
-                let colorClass = "text-sky-500";
+                let colorClass = "text-blue-600";
                 if (ov === "EMA 50") colorClass = "text-emerald-500";
                 if (ov === "EMA 200") colorClass = "text-rose-500";
                 if (ov === "SMA") colorClass = "text-purple-500";

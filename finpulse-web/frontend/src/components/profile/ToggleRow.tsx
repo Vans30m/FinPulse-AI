@@ -34,7 +34,7 @@ export default function ToggleRow({
       <button
         onClick={() => onChange(!value)}
         className={`w-11 h-6 rounded-full shrink-0 transition-colors duration-300 p-0.5 focus:outline-none ${
-          value ? "bg-cyan-500 shadow-md shadow-cyan-500/25" : "bg-slate-200 dark:bg-white/10"
+          value ? "bg-blue-600 shadow-md shadow-blue-600/25" : "bg-slate-200 dark:bg-white/10"
         }`}
       >
         <div

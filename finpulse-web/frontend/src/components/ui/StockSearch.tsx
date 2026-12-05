@@ -288,7 +288,7 @@ export default function StockSearch({
                   onClick={() => setActiveFilter(tab)}
                   className={`px-3 py-1.5 rounded-lg border transition-all ${
                     activeFilter === tab
-                      ? "bg-blue-600 dark:bg-cyan-500 border-blue-600 dark:border-cyan-400 text-white dark:text-night-950 shadow-sm"
+                      ? "bg-blue-600 dark:bg-blue-600 border-blue-600 dark:border-blue-600 text-white dark:text-white shadow-sm"
                       : "bg-slate-50 dark:bg-white/[0.01] border-slate-200/50 dark:border-white/5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5"
                   }`}
                 >
@@ -331,7 +331,7 @@ export default function StockSearch({
                             <div className="flex items-center gap-3 overflow-hidden">
                               <StockLogo symbol={item.symbol} name={item.name} className="h-8 w-8" imgSizeClass="w-5 h-5" />
                               <div className="flex flex-col truncate">
-                                <span className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors">
+                                <span className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors">
                                   {item.symbol}
                                 </span>
                                 <span className="text-xs text-slate-400 dark:text-slate-500 truncate font-medium">
@@ -369,7 +369,7 @@ export default function StockSearch({
                       <div className="flex items-center gap-3 overflow-hidden">
                         <StockLogo symbol={item.symbol} name={item.name} className="h-8 w-8" imgSizeClass="w-5 h-5" />
                         <div className="flex flex-col truncate">
-                          <span className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors">
+                          <span className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors">
                             {item.symbol}
                           </span>
                           <span className="text-xs text-slate-400 dark:text-slate-500 truncate font-medium">
@@ -407,7 +407,7 @@ export default function StockSearch({
                             <StockLogo symbol={item.symbol} name={item.name} className="h-8 w-8" imgSizeClass="w-5 h-5" />
                             <div className="flex flex-col truncate">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors">
+                                <span className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors">
                                   {item.symbol}
                                 </span>
                                 {query.length === 0 && (

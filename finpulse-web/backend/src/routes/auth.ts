@@ -1070,10 +1070,14 @@ router.get('/profile-stats/:userId', protect, async (req: AuthenticatedRequest, 
       select: { currency: true }
     });
     const currency = String(user?.currency || 'INR').toUpperCase();
-    const targetCurrency = currency.includes('USD') || currency.includes('$') ? 'USD'
+    const targetCurrency = currency.includes('USD') && !currency.includes('HKD') && !currency.includes('TWD') ? 'USD'
       : currency.includes('EUR') || currency.includes('€') ? 'EUR'
         : currency.includes('GBP') || currency.includes('£') ? 'GBP'
-          : 'INR';
+          : currency.includes('JPY') || currency.includes('¥') ? 'JPY'
+            : currency.includes('HKD') ? 'HKD'
+              : currency.includes('TWD') || currency.includes('NT$') ? 'TWD'
+                : currency.includes('KRW') || currency.includes('₩') ? 'KRW'
+                  : 'INR';
 
     const holdings = await prisma.holding.findMany({
       where: { userId, shares: { not: 0 } }
@@ -1097,18 +1101,30 @@ router.get('/profile-stats/:userId', protect, async (req: AuthenticatedRequest, 
       });
     }
 
-    const symbols = holdings.map(h => h.ticker.toUpperCase());
-    const quotes: Record<string, { price: number; changePercent: number }> = {};
-    const fxSymbols = ['USDINR=X', 'USDEUR=X', 'USDGBP=X'];
-    
+    const symbols = Array.from(new Set(holdings.map(h => h.ticker.toUpperCase())));
+    const quotes: Record<string, { price: number; change: number; changePercent: number }> = {};
+    const fxSymbols = ['USDINR=X', 'USDEUR=X', 'USDGBP=X', 'USDJPY=X', 'USDHKD=X', 'USDTWD=X', 'USDKRW=X'];
+    const allQuerySymbols = [...symbols, ...fxSymbols];
+
     try {
       const { yahooFinance } = await import('../utils/yahooClient.js');
-      const results = await yahooFinance.quote([...symbols, ...fxSymbols]);
-      const quotesArray = Array.isArray(results) ? results : [results];
+      let quotesArray: any[] = [];
+      try {
+        const results = await yahooFinance.quote(allQuerySymbols);
+        quotesArray = Array.isArray(results) ? results : [results];
+      } catch {
+        const settled = await Promise.allSettled(allQuerySymbols.map((sym) => yahooFinance.quote(sym)));
+        for (const entry of settled) {
+          if (entry.status === 'fulfilled' && entry.value) {
+            quotesArray.push(entry.value);
+          }
+        }
+      }
       for (const q of quotesArray) {
-        if (q.symbol) {
+        if (q?.symbol) {
           quotes[q.symbol.toUpperCase()] = {
             price: q.regularMarketPrice ?? 0,
+            change: q.regularMarketChange ?? 0,
             changePercent: q.regularMarketChangePercent ?? 0
           };
         }
@@ -1117,12 +1133,20 @@ router.get('/profile-stats/:userId', protect, async (req: AuthenticatedRequest, 
       console.warn("Error fetching quotes in profile stats:", err);
     }
 
-    const usdToInr = quotes['USDINR=X']?.price || 83.45;
-    const usdToEur = quotes['USDEUR=X']?.price || 0.92;
-    const usdToGbp = quotes['USDGBP=X']?.price || 0.79;
-    const targetPerUsd = targetCurrency === 'INR' ? usdToInr : targetCurrency === 'EUR' ? usdToEur : targetCurrency === 'GBP' ? usdToGbp : 1;
-    const toTargetCurrency = (value: number, marketId: string) => {
-      const usdValue = marketId === 'domestic' ? value / usdToInr : value;
+    const usdToInr = quotes['USDINR=X']?.price || 83.5;
+    const fxRates: Record<string, number> = {
+      USD: 1,
+      INR: usdToInr,
+      EUR: quotes['USDEUR=X']?.price || 0.92,
+      GBP: quotes['USDGBP=X']?.price || 0.79,
+      JPY: quotes['USDJPY=X']?.price || 154.0,
+      HKD: quotes['USDHKD=X']?.price || 7.78,
+      TWD: quotes['USDTWD=X']?.price || 32.5,
+      KRW: quotes['USDKRW=X']?.price || 1390.0,
+    };
+    const targetPerUsd = fxRates[targetCurrency] ?? usdToInr;
+    const toTargetCurrency = (value: number, isDomestic: boolean) => {
+      const usdValue = isDomestic ? value / usdToInr : value;
       return usdValue * targetPerUsd;
     };
 
@@ -1133,14 +1157,20 @@ router.get('/profile-stats/:userId', protect, async (req: AuthenticatedRequest, 
 
     for (const h of holdings) {
       const symbolUpper = h.ticker.toUpperCase();
+      const isDomestic = h.marketId === 'domestic' || symbolUpper.endsWith('.NS') || symbolUpper.endsWith('.BO');
       const quote = quotes[symbolUpper];
+      const positionUnits = Number(h.shares) || 0;
+      const absShares = Math.abs(positionUnits);
       const currentPrice = quote && quote.price > 0 ? quote.price : h.avgCost;
       const changePercent = quote ? quote.changePercent : 0;
+      const absChange = quote && typeof quote.change === 'number' && quote.change !== 0
+        ? quote.change
+        : (changePercent !== 0 ? currentPrice - currentPrice / (1 + changePercent / 100) : 0);
 
-      const marketValue = toTargetCurrency(h.shares * currentPrice, h.marketId);
-      const cost = toTargetCurrency(h.shares * h.avgCost, h.marketId);
-      const profitLoss = marketValue - cost;
-      const dailyGain = marketValue * (changePercent / 100);
+      const marketValue = toTargetCurrency(absShares * currentPrice, isDomestic);
+      const cost = toTargetCurrency(absShares * Number(h.avgCost || 0), isDomestic);
+      const profitLoss = positionUnits < 0 ? cost - marketValue : marketValue - cost;
+      const dailyGain = toTargetCurrency(positionUnits * absChange, isDomestic);
 
       portfolioValue += marketValue;
       totalCost += cost;

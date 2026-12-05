@@ -134,7 +134,7 @@ export default function Footer() {
           <div className="lg:col-span-2 space-y-5">
             <div className="flex items-center gap-2">
               <span className="text-xl font-black tracking-tight text-slate-950 dark:text-white">
-                FinPulse<span className="brand-logo-ai text-blue-600 dark:text-cyan-400 font-extrabold">.ai</span>
+                FinPulse<span className="brand-logo-ai text-blue-600 dark:text-blue-500 font-extrabold">.ai</span>
               </span>
             </div>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-[#a3a3a3] max-w-sm">
@@ -143,7 +143,7 @@ export default function Footer() {
 
             <form onSubmit={handleSubscribe} className="max-w-sm space-y-2.5">
               <label htmlFor="footer-email" className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-[#737373]">
-                <Mail className="h-3.5 w-3.5 text-blue-600 dark:text-cyan-400" /> Market brief
+                <Mail className="h-3.5 w-3.5 text-blue-600 dark:text-blue-600" /> Market brief
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -153,24 +153,24 @@ export default function Footer() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   disabled={status === 'loading' || status === 'success'}
-                  className="min-w-0 flex-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-500 dark:border-[#242424] dark:bg-[#111111] dark:text-[#f5f5f5] dark:placeholder:text-[#737373] dark:focus:border-cyan-400"
+                  className="min-w-0 flex-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-500 dark:border-[#242424] dark:bg-[#111111] dark:text-[#f5f5f5] dark:placeholder:text-[#737373] dark:focus:border-blue-600"
                 />
                 <button
                   type="submit"
                   disabled={status === 'loading' || status === 'success'}
-                  className="footer-newsletter-submit inline-flex min-h-9 min-w-[68px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-blue-600 px-3 py-2 text-xs font-bold text-white opacity-100 transition-colors hover:bg-blue-500 dark:bg-cyan-500 dark:text-[#07110a] dark:hover:bg-cyan-400 disabled:cursor-default disabled:opacity-100"
+                  className="footer-newsletter-submit inline-flex min-h-9 min-w-[68px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-blue-600 px-3 py-2 text-xs font-bold text-white opacity-100 transition-colors hover:bg-blue-500 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500 disabled:cursor-default disabled:opacity-100"
                 >
                   {status === 'success' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
                   {status === 'success' ? 'Joined' : status === 'loading' ? '...' : 'Join'}
                 </button>
               </div>
               {status === 'error' && <p className="text-[10px] text-rose-500">Subscription failed. Please try again.</p>}
-              {status === 'success' && <p className="text-[10px] text-blue-600 dark:text-cyan-400">You are on the market brief list.</p>}
+              {status === 'success' && <p className="text-[10px] text-blue-600 dark:text-blue-500">You are on the market brief list.</p>}
             </form>
 
             {/* Social Interactivity Cluster */}
             <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500">
-              <a href="https://github.com/Vans30m/FinPulse-AI.git" target="_blank" rel="noreferrer" className="rounded-md border border-slate-200 p-2 hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-600 dark:border-[#242424] dark:hover:border-cyan-400/40 dark:hover:bg-cyan-500/10 dark:hover:text-cyan-400 transition-all duration-200" aria-label="GitHub Repository">
+              <a href="https://github.com/Vans30m/FinPulse-AI.git" target="_blank" rel="noreferrer" className="rounded-md border border-slate-200 p-2 hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-600 dark:border-[#242424] dark:hover:border-blue-600/40 dark:hover:bg-blue-600/10 dark:hover:text-blue-500 transition-all duration-200" aria-label="GitHub Repository">
                 <Github className="h-4 w-4" />
               </a>
             </div>
@@ -193,7 +193,7 @@ export default function Footer() {
                             href={link.to}
                             target="_blank"
                             rel="noreferrer"
-                            className="group inline-flex items-center gap-1 py-1 sm:py-1.5 text-[13px] sm:text-sm text-slate-500 hover:text-blue-600 dark:text-[#a3a3a3] dark:hover:text-cyan-400 transition-colors duration-200"
+                            className="group inline-flex items-center gap-1 py-1 sm:py-1.5 text-[13px] sm:text-sm text-slate-500 hover:text-blue-600 dark:text-[#a3a3a3] dark:hover:text-blue-500 transition-colors duration-200"
                           >
                             <span>{link.label}</span>
                             <ArrowUpRight className="hidden sm:inline-block h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
@@ -201,7 +201,7 @@ export default function Footer() {
                         ) : (
                           <Link
                             to={link.to}
-                            className="group inline-flex items-center gap-1 py-1 sm:py-1.5 text-[13px] sm:text-sm text-slate-500 hover:text-blue-600 dark:text-[#a3a3a3] dark:hover:text-cyan-400 transition-colors duration-200"
+                            className="group inline-flex items-center gap-1 py-1 sm:py-1.5 text-[13px] sm:text-sm text-slate-500 hover:text-blue-600 dark:text-[#a3a3a3] dark:hover:text-blue-500 transition-colors duration-200"
                           >
                             <span>{link.label}</span>
                             <ArrowUpRight className="hidden sm:inline-block h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />

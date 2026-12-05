@@ -9,6 +9,21 @@ import PDFDocument from 'pdfkit';
 const profileRoutes = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'finpulse-secret-key-123456';
 
+function stripRemovedPreferences(prefs: unknown): Record<string, any> | null {
+  if (!prefs || typeof prefs !== 'object') return null;
+  const { sidebarCollapsed: _removed, ...rest } = prefs as Record<string, any>;
+  return rest;
+}
+
+function parsePreferences(raw: string | null | undefined): Record<string, any> | null {
+  if (!raw) return null;
+  try {
+    return stripRemovedPreferences(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
 async function getOrCreateUser(req: AuthenticatedRequest) {
   let userId = req.userId;
 
@@ -111,7 +126,7 @@ profileRoutes.get('/', protect, async (req, res) => {
       currency: user.currency,
       bio: user.bio,
       occupation: user.occupation,
-      preferences: user.preferences ? JSON.parse(user.preferences) : null,
+      preferences: parsePreferences(user.preferences),
       notificationSettings: user.notificationSettings ? JSON.parse(user.notificationSettings) : null,
       lastLogin: user.lastLogin,
       createdAt: user.createdAt,
@@ -176,7 +191,7 @@ profileRoutes.put('/', protect, async (req, res) => {
       message: 'Profile updated successfully',
       user: {
         ...updated,
-        preferences: updated.preferences ? JSON.parse(updated.preferences) : null,
+        preferences: parsePreferences(updated.preferences),
         notificationSettings: updated.notificationSettings ? JSON.parse(updated.notificationSettings) : null,
         connectedAccounts: updated.connectedAccounts ? JSON.parse(updated.connectedAccounts) : null
       }
@@ -215,15 +230,9 @@ profileRoutes.put('/preferences', protect, async (req, res) => {
 
     const dataToUpdate: any = {};
     if (preferences) {
-      let existingPrefs: Record<string, any> = {};
-      if (user.preferences) {
-        try {
-          existingPrefs = JSON.parse(user.preferences);
-        } catch {
-          existingPrefs = {};
-        }
-      }
-      dataToUpdate.preferences = JSON.stringify({ ...existingPrefs, ...preferences });
+      const existingPrefs = parsePreferences(user.preferences) ?? {};
+      const incomingPrefs = stripRemovedPreferences(preferences) ?? {};
+      dataToUpdate.preferences = JSON.stringify({ ...existingPrefs, ...incomingPrefs });
     }
     if (notificationSettings) {
       dataToUpdate.notificationSettings = JSON.stringify(notificationSettings);
@@ -236,7 +245,7 @@ profileRoutes.put('/preferences', protect, async (req, res) => {
 
     res.json({
       message: 'Preferences updated successfully',
-      preferences: updated.preferences ? JSON.parse(updated.preferences) : null,
+      preferences: parsePreferences(updated.preferences),
       notificationSettings: updated.notificationSettings ? JSON.parse(updated.notificationSettings) : null
     });
   } catch (error: any) {

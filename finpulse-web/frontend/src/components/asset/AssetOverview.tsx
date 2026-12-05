@@ -72,7 +72,7 @@
 //     { label: "52-Week Low", value: formatVal(fiftyTwoWeekLow), icon: <TrendingDown className="h-4 w-4 text-rose-600" /> },
 //     { label: "Trading Volume", value: volume ? volume.toLocaleString() : "N/A", icon: <BarChart className="h-4 w-4 text-blue-500" /> },
 //     { label: "Market Cap", value: formatVal(marketCap, true), icon: <Layers className="h-4 w-4 text-indigo-500" /> },
-//     { label: "Trading Currency", value: currency, icon: <RefreshCw className="h-4 w-4 text-cyan-500" /> },
+//     { label: "Trading Currency", value: currency, icon: <RefreshCw className="h-4 w-4 text-blue-600" /> },
 //     { label: "Exchange Location", value: exchange, icon: <Landmark className="h-4 w-4 text-violet-500" /> },
 //   ];
 
@@ -191,7 +191,7 @@ export default function AssetOverview({
       { label: "Trading Volume", value: volume ? volume.toLocaleString() : "N/A", icon: <BarChart className="h-4 w-4 text-blue-500" /> },
       { label: "Market Cap", value: formatVal(marketCap, true), icon: <Layers className="h-4 w-4 text-indigo-500" /> }
     ] : []),
-    { label: "Trading Currency", value: currency, icon: <RefreshCw className="h-4 w-4 text-cyan-500" /> },
+    { label: "Trading Currency", value: currency, icon: <RefreshCw className="h-4 w-4 text-blue-600" /> },
     { label: "Exchange Location", value: exchange, icon: <Landmark className="h-4 w-4 text-violet-500" /> },
   ];
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mail, Lock, Eye, EyeOff, ShieldCheck } from 'lucide-react';
-import BrandLogo from '../../components/ui/BrandLogo';
+import Logo from '../../assets/Logo.png';
 
 export default function AuthPage() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -37,7 +37,7 @@ export default function AuthPage() {
         {/* Brand Header */}
         <div className="flex flex-col items-center mb-7">
           <div className="flex items-center gap-2 mb-3">
-            <BrandLogo className="h-9 w-9 shrink-0" />
+            <img src={Logo} alt="FinPulse" className="h-9 w-9 shrink-0 object-contain" />
             <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white">
               FinPulse<span className="text-blue-600 dark:text-blue-500 font-extrabold">.ai</span>
             </span>

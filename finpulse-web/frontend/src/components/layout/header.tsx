@@ -11,8 +11,7 @@ import {
 } from 'lucide-react';
 import { useAppData } from "../../context/AppDataContext";
 import { useTheme } from '../../context/ThemeContext';
-import LightLogo from '../../assets/Dark_Logo.png';
-import DarkLogo from '../../assets/Light_Logo.png';
+import Logo from '../../assets/Logo.png';
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { useChart } from "../../context/ChartContext";
@@ -87,19 +86,10 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
         {/* Left Column: Logo + brand name */}
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 group shrink-0">
-            <img
-              src={DarkLogo}
-              alt="FinPulse Logo"
-              className="h-12 w-auto -ml-2 -mr-1 object-contain block dark:hidden mix-blend-multiply"
-            />
-            <img
-              src={LightLogo}
-              alt="FinPulse Logo"
-              className="h-12 w-auto -ml-2 -mr-1 object-contain hidden dark:block mix-blend-screen"
-            />
+            <img src={Logo} alt="FinPulse" className="h-9 w-9 shrink-0 object-contain" />
             {/* Brand name */}
-            <span className="hidden sm:inline font-bold text-base tracking-tight text-slate-900 dark:text-white ml-1">
-              FinPulse<span className="brand-logo-ai text-blue-600 dark:text-cyan-400 font-extrabold ml-0.5">.ai</span>
+            <span className="hidden sm:inline font-bold text-base tracking-tight text-slate-900 dark:text-white">
+              FinPulse<span className="brand-logo-ai text-blue-600 dark:text-blue-500 font-extrabold ml-0.5">.ai</span>
             </span>
           </Link>
         </div>

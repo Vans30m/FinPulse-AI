@@ -598,17 +598,17 @@ export default function Profile() {
               <p className="text-xs text-slate-400 dark:text-neutral-400 mt-1">Real-time asset breakdowns currently saved to your watchlists.</p>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
-              <div className="profile-inner-card p-2 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-neutral-400">Total Lists</span>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="profile-inner-card p-2.5 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-neutral-400">Total Lists</span>
                 <p className="profile-accent-text text-sm sm:text-lg font-black text-blue-600 dark:text-blue-500 mt-1">{watchlistSummary?.totalWatchlists || 0}</p>
               </div>
-              <div className="profile-inner-card p-2 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-neutral-400">Total Assets</span>
+              <div className="profile-inner-card p-2.5 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-neutral-400">Total Assets</span>
                 <p className="profile-accent-text text-sm sm:text-lg font-black text-blue-600 dark:text-blue-500 mt-1">{watchlistSummary?.totalAssets || 0}</p>
               </div>
-              <div className="profile-inner-card p-2 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-neutral-400">Stocks / ETFs</span>
+              <div className="profile-inner-card p-2.5 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-neutral-400">Stocks / ETFs</span>
                 <p className="profile-accent-text text-sm sm:text-lg font-black text-blue-600 dark:text-blue-500 mt-1">{(watchlistSummary?.stocks || 0) + (watchlistSummary?.etfs || 0)}</p>
               </div>
             </div>
@@ -629,7 +629,7 @@ export default function Profile() {
         <div className="space-y-8">
           
           {/* Appearance Customizer Section */}
-          <div className="profile-section-card profile-appearance-section rounded-lg border border-slate-200/60 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-lg space-y-6">
+          <div className="profile-section-card profile-appearance-section rounded-lg border border-slate-200/60 dark:border-[#242424] bg-white dark:bg-[#111111] p-4 sm:p-6 shadow-lg space-y-5 sm:space-y-6">
             <div>
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                 <Palette className="profile-accent-text h-5 w-5 text-blue-600 dark:text-blue-500" /> UI Appearance settings
