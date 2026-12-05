@@ -191,7 +191,10 @@ router.get('/portfolio/holdings', protect, async (req: AuthenticatedRequest, res
     const dbHoldings = onlyVirtual ? [] : await prisma.holding.findMany({
       where: {
         userId,
-        shares: { not: 0 }
+        OR: [
+          { shares: { not: 0 } },
+          { bookedPL: { not: 0 } }
+        ]
       }
     });
 
