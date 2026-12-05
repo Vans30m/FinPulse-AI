@@ -1,4 +1,4 @@
-import { TrendingUp, ShieldAlert, Compass } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 
 interface AISummaryProps {
   symbol: string;
@@ -52,16 +52,14 @@ export default function AISummaryCard({
       <div className="grid grid-cols-2 gap-3">
         <div className="p-2.5 bg-slate-50 dark:bg-[#141414] rounded border border-slate-200 dark:border-[#242424] space-y-1">
           <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-[#737373]">Trend Alignment</span>
-          <div className="text-xs font-bold text-slate-900 dark:text-[#F5F5F5] flex items-center gap-1.5 font-mono">
-            <TrendingUp className="h-3.5 w-3.5 text-[#22C55E]" />
+          <div className="text-xs font-bold text-slate-900 dark:text-[#F5F5F5] font-mono">
             {trend}
           </div>
         </div>
 
         <div className="p-2.5 bg-slate-50 dark:bg-[#141414] rounded border border-slate-200 dark:border-[#242424] space-y-1">
           <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-[#737373]">Momentum Velocity</span>
-          <div className="text-xs font-bold text-slate-900 dark:text-[#F5F5F5] flex items-center gap-1.5 font-mono">
-            <Compass className="h-3.5 w-3.5 text-[#A3A3A3]" />
+          <div className="text-xs font-bold text-slate-900 dark:text-[#F5F5F5] font-mono">
             {momentum}
           </div>
         </div>

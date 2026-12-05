@@ -111,8 +111,7 @@ export default function App() {
   ];
 
   return (
-    <div className={`min-h-screen flex flex-col bg-slate-50 dark:bg-night-900 text-slate-900 dark:text-slate-200 transition-colors duration-300 overflow-x-clip ${isSecondaryPage ? 'secondary-page' : ''}`}>
-
+    <>
       <LoginModal
         isOpen={isLoginModalOpen}
         onClose={() => setIsLoginModalOpen(false)}
@@ -133,6 +132,8 @@ export default function App() {
           setIsLoginModalOpen(false);
         }}
       />
+
+      <div className={`min-h-screen flex flex-col bg-slate-50 dark:bg-night-900 text-slate-900 dark:text-slate-200 transition-colors duration-300 overflow-x-clip ${isSecondaryPage ? 'secondary-page' : ''}`}>
 
       <div className="fixed inset-0 pointer-events-none z-0 bg-grid opacity-60 dark:opacity-40 transition-opacity" />
 
@@ -320,6 +321,7 @@ export default function App() {
       </main>
 
       <Footer />
-    </div>
+      </div>
+    </>
   );
 }
