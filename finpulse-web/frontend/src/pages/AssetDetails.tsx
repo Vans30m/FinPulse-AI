@@ -348,7 +348,7 @@ function IndexDetails({ symbol }: { symbol: string }) {
           <button
             type="button"
             onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(symbol)},^GSPC`)}
-            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-[11px] sm:text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl border border-blue-600/30 bg-white dark:bg-[#161922] text-[11px] sm:text-xs font-bold text-blue-600 dark:text-blue-500 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm whitespace-nowrap shrink-0"
           >
             <ArrowLeftRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
             <span>Compare Index</span>
@@ -420,7 +420,7 @@ function IndexDetails({ symbol }: { symbol: string }) {
                     }}
                     className={`w-full px-3 py-2 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
                       isActive
-                        ? "bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold border-l-2 border-l-sky-500"
+                        ? "bg-blue-600/10 text-blue-600 dark:text-blue-500 font-semibold border-l-2 border-l-blue-600"
                         : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/50 font-medium"
                     }`}
                   >
@@ -464,7 +464,7 @@ function IndexDetails({ symbol }: { symbol: string }) {
               </div>
               <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-sky-500 transition-all duration-300"
+                  className="h-full rounded-full bg-blue-600 transition-all duration-300"
                   style={{ width: `${w52Pct}%` }}
                 />
               </div>
@@ -486,13 +486,13 @@ function IndexDetails({ symbol }: { symbol: string }) {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { label: "Open Level", value: fmtIdxNum(quoteData.open), icon: Compass, iconColor: "text-sky-500 dark:text-sky-400", boxBg: "bg-sky-500/10 border-sky-500/20" },
+                { label: "Open Level", value: fmtIdxNum(quoteData.open), icon: Compass, iconColor: "text-blue-600 dark:text-blue-500", boxBg: "bg-blue-600/10 border-blue-600/20" },
                 { label: "Previous Close", value: fmtIdxNum(quoteData.previousClose), icon: Layers, iconColor: "text-amber-500 dark:text-amber-400", boxBg: "bg-amber-500/10 border-amber-500/20" },
                 { label: "Day High", value: fmtIdxNum(quoteData.dayHigh), icon: TrendingUp, iconColor: "text-emerald-500 dark:text-emerald-400", boxBg: "bg-emerald-500/10 border-emerald-500/20" },
                 { label: "Day Low", value: fmtIdxNum(quoteData.dayLow), icon: Activity, iconColor: "text-rose-500 dark:text-rose-400", boxBg: "bg-rose-500/10 border-rose-500/20" },
                 { label: "52-Week High", value: fmtIdxNum(quoteData.fiftyTwoWeekHigh), icon: TrendingUp, iconColor: "text-emerald-500 dark:text-emerald-400", boxBg: "bg-emerald-500/10 border-emerald-500/20" },
                 { label: "52-Week Low", value: fmtIdxNum(quoteData.fiftyTwoWeekLow), icon: Activity, iconColor: "text-rose-500 dark:text-rose-400", boxBg: "bg-rose-500/10 border-rose-500/20" },
-                { label: "Trading Volume", value: quoteData.volume ? quoteData.volume.toLocaleString() : "N/A", icon: Briefcase, iconColor: "text-sky-500 dark:text-sky-400", boxBg: "bg-sky-500/10 border-sky-500/20" },
+                { label: "Trading Volume", value: quoteData.volume ? quoteData.volume.toLocaleString() : "N/A", icon: Briefcase, iconColor: "text-blue-600 dark:text-blue-500", boxBg: "bg-blue-600/10 border-blue-600/20" },
                 { label: "Region / Currency", value: `${assetExchange} · ${quoteData.currency || "USD"}`, icon: Globe, iconColor: "text-emerald-500 dark:text-emerald-400", boxBg: "bg-emerald-500/10 border-emerald-500/20" },
               ].map((stat) => (
                 <div
@@ -616,7 +616,7 @@ function EtfDetails({ symbol, data, meta }: { symbol: string; data: any; meta: a
           <button
             type="button"
             onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(symbol)}`)}
-            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-[11px] sm:text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl border border-blue-600/30 bg-white dark:bg-[#161922] text-[11px] sm:text-xs font-bold text-blue-600 dark:text-blue-500 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm whitespace-nowrap shrink-0"
           >
             <ArrowLeftRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
             <span>Compare Assets</span>
@@ -1216,7 +1216,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
           <button
             type="button"
             onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(symbol)}`)}
-            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl border border-sky-500/30 bg-white dark:bg-[#161922] text-[11px] sm:text-xs font-bold text-sky-600 dark:text-sky-400 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl border border-blue-600/30 bg-white dark:bg-[#161922] text-[11px] sm:text-xs font-bold text-blue-600 dark:text-blue-500 hover:bg-slate-50 dark:hover:bg-[#1E222E] transition-all shadow-sm whitespace-nowrap shrink-0"
           >
             <ArrowLeftRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
             <span>Compare Assets</span>
@@ -1287,7 +1287,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                     }}
                     className={`w-full px-3 py-2 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
                       isActive
-                        ? "bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold border-l-2 border-l-sky-500"
+                        ? "bg-blue-600/10 text-blue-600 dark:text-blue-500 font-semibold border-l-2 border-l-blue-600"
                         : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/50 font-medium"
                     }`}
                   >
@@ -1409,7 +1409,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                         <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.priceToBook)}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-900/30 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Activity size={12} className="text-sky-500 dark:text-sky-400" /> Forward PE</span>
+                        <span className="text-slate-500 font-sans flex items-center gap-2"><Activity size={12} className="text-blue-600 dark:text-blue-500" /> Forward PE</span>
                         <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.forwardPe)}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-900/30 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
@@ -1617,9 +1617,9 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                             <>
                               {/* Low Marker Anchor & Label */}
                               <div className="absolute top-0 flex flex-col items-center -translate-x-1/2 z-10" style={{ left: `${lowPct}%` }}>
-                                <span className="text-[9px] font-black text-blue-600 dark:text-cyan-400 uppercase tracking-wider">Low</span>
+                                <span className="text-[9px] font-black text-blue-600 dark:text-blue-600 uppercase tracking-wider">Low</span>
                                 <span className="text-[10px] font-black text-slate-800 dark:text-white font-mono mt-0.5">{formatVal(low, true)}</span>
-                                <div className="w-0.5 h-3 bg-blue-500 dark:bg-cyan-400 my-0.5" />
+                                <div className="w-0.5 h-3 bg-blue-600 dark:bg-blue-600 my-0.5" />
                                 <div className="w-[3px] h-4 bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,0.9)]" />
                               </div>
 
@@ -1667,7 +1667,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
                     {sentimentLoading ? (
                       <div className="py-6 flex flex-col items-center gap-3">
-                        <Loader2 className="w-8 h-8 text-cyan-500 dark:text-cyan-400 animate-spin" />
+                        <Loader2 className="w-8 h-8 text-blue-600 dark:text-blue-600 animate-spin" />
                         <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">Analyzing with AI...</span>
                       </div>
                     ) : (
@@ -1691,7 +1691,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                         Sentiment Analysis Parameters
                       </h4>
                       {sentimentLoading && (
-                        <span className="text-[10px] text-cyan-600 dark:text-cyan-400 font-mono flex items-center gap-1">
+                        <span className="text-[10px] text-blue-600 dark:text-blue-600 font-mono flex items-center gap-1">
                           <Loader2 className="w-3 h-3 animate-spin" /> Live AI Analysis
                         </span>
                       )}
@@ -1699,7 +1699,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
                     {sentimentLoading ? (
                       <div className="py-8 flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400 text-xs">
-                        <Loader2 className="w-4 h-4 animate-spin text-cyan-500 dark:text-cyan-400" />
+                        <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-600" />
                         <span>Querying real-time AI sentiment drivers for {symbol}...</span>
                       </div>
                     ) : (
@@ -1707,7 +1707,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                         {sentiment.reasons && sentiment.reasons.length > 0 ? (
                           sentiment.reasons.map((reason: string, i: number) => (
                             <li key={i} className="flex items-start gap-2.5 leading-relaxed bg-slate-50 dark:bg-[#0c1022]/40 p-3 rounded-xl border border-slate-200/80 dark:border-slate-900/60">
-                              <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 dark:bg-cyan-400 mt-1.5 shrink-0 shadow-[0_0_6px_#06b6d4] dark:shadow-[0_0_6px_#22d3ee]" />
+                              <span className="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-600 mt-1.5 shrink-0 shadow-[0_0_6px_#2563eb] dark:shadow-[0_0_6px_#2563eb]" />
                               <span className="text-slate-800 dark:text-slate-200">{reason}</span>
                             </li>
                           ))
@@ -1745,7 +1745,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                         </div>
                         <div className="w-full bg-slate-100 dark:bg-slate-950 rounded-full h-3 flex overflow-hidden border border-slate-200 dark:border-slate-900">
                           {inst > 0 && (
-                            <div style={{ width: `${inst}%` }} className="bg-cyan-500 h-full transition-all duration-500" title={`Institutions: ${inst.toFixed(2)}%`} />
+                            <div style={{ width: `${inst}%` }} className="bg-blue-600 h-full transition-all duration-500" title={`Institutions: ${inst.toFixed(2)}%`} />
                           )}
                           {insider > 0 && (
                             <div style={{ width: `${insider}%` }} className="bg-purple-500 h-full transition-all duration-500" title={`Insiders: ${insider.toFixed(2)}%`} />
@@ -1758,7 +1758,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                         {/* Legend */}
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-[10px] font-bold text-slate-600 dark:text-slate-400">
                           <span className="flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 bg-cyan-500 inline-block rounded-full" />
+                            <span className="w-2.5 h-2.5 bg-blue-600 inline-block rounded-full" />
                             Institutions ({inst.toFixed(2)}%)
                           </span>
                           <span className="flex items-center gap-1.5">
@@ -1923,7 +1923,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                     verdictColor = "bg-emerald-50 dark:bg-[#090d1a] border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-400";
                   } else if (buyCount === 1 && sellCount === 0) {
                     summaryVerdict = "BUY";
-                    verdictColor = "bg-cyan-50 dark:bg-[#090d1a] border-cyan-200 dark:border-cyan-500/40 text-cyan-700 dark:text-cyan-400";
+                    verdictColor = "bg-blue-50 dark:bg-[#090d1a] border-blue-200 dark:border-blue-600/40 text-blue-700 dark:text-blue-500";
                   } else if (sellCount === 2) {
                     summaryVerdict = "STRONG SELL";
                     verdictColor = "bg-rose-50 dark:bg-[#090d1a] border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-400";

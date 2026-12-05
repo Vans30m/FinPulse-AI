@@ -333,7 +333,7 @@ export default function ComparisonPage() {
               <h1 className="text-lg sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
                 Asset Comparison
               </h1>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:bg-cyan-500/15 dark:text-cyan-300 border border-blue-500/20 dark:border-cyan-400/30 shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:bg-blue-600/15 dark:text-blue-500 border border-blue-500/20 dark:border-blue-600/30 shrink-0">
                 {isLoading && <Loader2 className="w-3 h-3 animate-spin" />}
                 <span>Side-by-Side Terminal</span>
               </span>
@@ -351,9 +351,9 @@ export default function ComparisonPage() {
                   e.preventDefault();
                   applySymbol("left", leftInput);
                 }}
-                className="flex items-center h-9 px-3 rounded-xl border border-blue-500/35 dark:border-cyan-500/35 bg-white dark:bg-white/[0.04] gap-2 focus-within:border-blue-600 dark:focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-blue-500/15 dark:focus-within:ring-cyan-500/15 transition-all shadow-2xs"
+                className="flex items-center h-9 px-3 rounded-xl border border-blue-500/35 dark:border-blue-600/35 bg-white dark:bg-white/[0.04] gap-2 focus-within:border-blue-600 dark:focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-500/15 dark:focus-within:ring-blue-600/15 transition-all shadow-2xs"
               >
-                <Search className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400 shrink-0" />
+                <Search className="w-3.5 h-3.5 text-blue-600 dark:text-blue-600 shrink-0" />
                 <input
                   value={leftInput}
                   onChange={(e) => handleSearchChange("left", e.target.value)}
@@ -380,7 +380,7 @@ export default function ComparisonPage() {
                       onClick={() => applySymbol("left", item.symbol)}
                       className="w-full px-3 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-between transition-colors"
                     >
-                      <span className="font-mono font-black text-blue-600 dark:text-cyan-400">{item.symbol}</span>
+                      <span className="font-mono font-black text-blue-600 dark:text-blue-600">{item.symbol}</span>
                       <span className="text-slate-500 dark:text-slate-400 truncate ml-2">{item.shortname || item.name}</span>
                     </button>
                   ))}
@@ -393,7 +393,7 @@ export default function ComparisonPage() {
               onClick={swapSymbols}
               disabled={!leftSymbol && !rightSymbol}
               title="Swap assets"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-white dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-cyan-400 hover:bg-slate-50 dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-white dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-500 hover:bg-slate-50 dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs shrink-0 cursor-pointer"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
             </button>
@@ -448,8 +448,8 @@ export default function ComparisonPage() {
       {/* Empty State when no stocks are selected */}
       {!leftSymbol && !rightSymbol ? (
         <div className="rounded-2xl sm:rounded-3xl border border-dashed border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-8 sm:p-14 text-center space-y-5 shadow-xs">
-          <div className="h-12 w-12 sm:h-14 sm:w-14 mx-auto rounded-2xl bg-blue-500/10 dark:bg-cyan-500/10 flex items-center justify-center border border-blue-500/20 dark:border-cyan-500/20">
-            <ArrowLeftRight className="h-6 w-6 text-blue-600 dark:text-cyan-400" />
+          <div className="h-12 w-12 sm:h-14 sm:w-14 mx-auto rounded-2xl bg-blue-500/10 dark:bg-blue-600/10 flex items-center justify-center border border-blue-500/20 dark:border-blue-600/25">
+            <ArrowLeftRight className="h-6 w-6 text-blue-600 dark:text-blue-600" />
           </div>
           <div className="space-y-1.5">
             <h3 className="text-base sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
@@ -470,7 +470,7 @@ export default function ComparisonPage() {
                 key={preset.symbols}
                 type="button"
                 onClick={() => setSearchParams({ symbols: preset.symbols })}
-                className="px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-xs font-mono font-bold text-blue-600 dark:text-cyan-400 hover:border-blue-500/40 dark:hover:border-cyan-500/40 shadow-2xs transition-all cursor-pointer"
+                className="px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-xs font-mono font-bold text-blue-600 dark:text-blue-600 hover:border-blue-500/40 dark:hover:border-blue-600/40 shadow-2xs transition-all cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -482,7 +482,7 @@ export default function ComparisonPage() {
       {/* Side-by-Side Live Asset Quote Strip */}
       <section aria-label="Asset quote summary" className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
         {[
-          { side: "left" as const, data: leftData, p: lp, s: lsStat, cur: lCur, dotColor: "#2563EB", titleClass: "text-blue-600 dark:text-cyan-400", placeholder: "Select Asset 1 above" },
+          { side: "left" as const, data: leftData, p: lp, s: lsStat, cur: lCur, dotColor: "#2563EB", titleClass: "text-blue-600 dark:text-blue-500", placeholder: "Select Asset 1 above" },
           { side: "right" as const, data: rightData, p: rp, s: rsStat, cur: rCur, dotColor: "#9333EA", titleClass: "text-violet-600 dark:text-purple-400", placeholder: "Select Asset 2 above to compare" },
         ].map(({ side, data, p, s, cur, dotColor, titleClass, placeholder }) => {
           if (!data.symbol) {
@@ -506,7 +506,7 @@ export default function ComparisonPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
               whileHover={{ y: -2 }}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3.5 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-cyan-500/20 hover:shadow-md transition-all duration-300 flex items-center justify-between gap-3"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3.5 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-blue-600/25 hover:shadow-md transition-all duration-300 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
@@ -551,11 +551,11 @@ export default function ComparisonPage() {
       <section className="rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-4 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-cyan-500/20 dark:bg-cyan-500/10 dark:text-cyan-400 shrink-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
             <h2 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white">Price Comparison Chart</h2>
-            {chartsLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-cyan-400" />}
+            {chartsLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-600" />}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -567,7 +567,7 @@ export default function ComparisonPage() {
                   onClick={() => setTimeframe(tf)}
                   className={`px-2.5 py-1 rounded-lg font-mono text-[10px] sm:text-[11px] font-black transition-all cursor-pointer ${
                     timeframe === tf
-                      ? "bg-blue-600 text-white shadow-xs dark:bg-cyan-500/20 dark:text-cyan-300"
+                      ? "bg-blue-600 text-white shadow-xs dark:bg-blue-600/20 dark:text-blue-500"
                       : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
@@ -582,7 +582,7 @@ export default function ComparisonPage() {
                 onClick={() => setChartMode("overlay")}
                 className={`px-3 py-1 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer ${
                   chartMode === "overlay"
-                    ? "bg-blue-600 text-white shadow-xs dark:bg-cyan-500/20 dark:text-cyan-300"
+                    ? "bg-blue-600 text-white shadow-xs dark:bg-blue-600/20 dark:text-blue-500"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
@@ -662,7 +662,7 @@ export default function ComparisonPage() {
                 onClick={() => setFilter(tab.id)}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer shrink-0 border ${
                   active
-                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-cyan-500/20 dark:text-cyan-300 dark:border-cyan-500/40 dark:shadow-[0_0_12px_rgba(6,182,212,0.25)]"
+                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-600/20 dark:text-blue-500 dark:border-blue-600/40 dark:shadow-[0_0_12px_rgba(37,99,235,0.25)]"
                     : "performance-tab-inactive bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:hover:text-white dark:border-[#242424]"
                 }`}
               >
@@ -677,7 +677,7 @@ export default function ComparisonPage() {
           onClick={() => setHideNA((prev) => !prev)}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border text-[10px] sm:text-xs font-black uppercase tracking-wider min-h-[32px] sm:min-h-[36px] transition-all shrink-0 cursor-pointer ${
             hideNA
-              ? "border-blue-600/40 bg-blue-500/10 text-blue-600 dark:border-cyan-500/40 dark:bg-cyan-500/15 dark:text-cyan-300"
+              ? "border-blue-600/40 bg-blue-500/10 text-blue-600 dark:border-blue-600/40 dark:bg-blue-600/15 dark:text-blue-500"
               : "border-slate-200/90 dark:border-[#242424] bg-white dark:bg-white/[0.04] text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white shadow-2xs"
           }`}
         >
@@ -690,7 +690,7 @@ export default function ComparisonPage() {
       <main className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
         {/* 1. Company Profile */}
         {showCategory("fundamentals") && (
-          <ModuleCard icon={<Building2 className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="Company Profile" tag="PROFILE">
+          <ModuleCard icon={<Building2 className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Company Profile" tag="PROFILE">
             <ComparisonTable
               colHeader="Attribute"
               leftSym={leftSymbol}
@@ -708,7 +708,7 @@ export default function ComparisonPage() {
 
         {/* 2. Key Ratios & Statistics */}
         {showCategory("fundamentals") && (
-          <ModuleCard icon={<BarChart3 className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="Key Ratios & Statistics" tag="VALUATION">
+          <ModuleCard icon={<BarChart3 className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Key Ratios & Statistics" tag="VALUATION">
             <ComparisonTable
               colHeader="Metric"
               leftSym={leftSymbol}
@@ -729,7 +729,7 @@ export default function ComparisonPage() {
 
         {/* 3. Financial Condition */}
         {showCategory("fundamentals") && (
-          <ModuleCard icon={<Landmark className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="Financial Condition" tag="HEALTH & CAPITAL">
+          <ModuleCard icon={<Landmark className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Financial Condition" tag="HEALTH & CAPITAL">
             <ComparisonTable
               colHeader="Condition"
               leftSym={leftSymbol}
@@ -750,7 +750,7 @@ export default function ComparisonPage() {
 
         {/* 4. Analysts Target */}
         {showCategory("technicals") && (
-          <ModuleCard icon={<Target className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="Analysts Target" tag="CONSENSUS">
+          <ModuleCard icon={<Target className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Analysts Target" tag="CONSENSUS">
             <ComparisonTable
               colHeader="Metric"
               leftSym={leftSymbol}
@@ -772,7 +772,7 @@ export default function ComparisonPage() {
 
         {/* 5. Sentiment */}
         {showCategory("sentiment") && (
-          <ModuleCard icon={<Brain className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="Sentiment" tag="MARKET & FLOW">
+          <ModuleCard icon={<Brain className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Sentiment" tag="MARKET & FLOW">
             <ComparisonTable
               colHeader="Signal"
               leftSym={leftSymbol}
@@ -791,7 +791,7 @@ export default function ComparisonPage() {
 
         {/* 6. Ownership */}
         {showCategory("sentiment") && (
-          <ModuleCard icon={<PieChart className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="Ownership" tag="SHAREHOLDING %">
+          <ModuleCard icon={<PieChart className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Ownership" tag="SHAREHOLDING %">
             <ComparisonTable
               colHeader="Holder"
               leftSym={leftSymbol}
@@ -810,7 +810,7 @@ export default function ComparisonPage() {
 
         {/* 7. Structural Levels */}
         {showCategory("technicals") && (
-          <ModuleCard icon={<Layers className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="Structural Levels" tag="PIVOTS & 52W">
+          <ModuleCard icon={<Layers className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Structural Levels" tag="PIVOTS & 52W">
             <ComparisonTable
               colHeader="Level"
               leftSym={leftSymbol}
@@ -825,7 +825,7 @@ export default function ComparisonPage() {
             />
             <FiftyTwoWeekRangeBars
               items={[
-                { sym: leftSymbol, price: lsStat.price, low: lsStat.fiftyTwoWeekLow, high: lsStat.fiftyTwoWeekHigh, barClass: "bg-blue-600 dark:bg-cyan-400", textClass: "text-blue-600 dark:text-cyan-400" },
+                { sym: leftSymbol, price: lsStat.price, low: lsStat.fiftyTwoWeekLow, high: lsStat.fiftyTwoWeekHigh, barClass: "bg-blue-600 dark:bg-blue-600", textClass: "text-blue-600 dark:text-blue-500" },
                 { sym: rightSymbol, price: rsStat.price, low: rsStat.fiftyTwoWeekLow, high: rsStat.fiftyTwoWeekHigh, barClass: "bg-violet-500 dark:bg-purple-400", textClass: "text-violet-600 dark:text-purple-400" },
               ]}
             />
@@ -834,7 +834,7 @@ export default function ComparisonPage() {
 
         {/* 8. Performance */}
         {showCategory("technicals") && (
-          <ModuleCard icon={<TrendingUp className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="Performance" tag="TRAILING RETURNS">
+          <ModuleCard icon={<TrendingUp className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Performance" tag="TRAILING RETURNS">
             <ComparisonTable
               colHeader="Horizon"
               leftSym={leftSymbol}
@@ -856,7 +856,7 @@ export default function ComparisonPage() {
 
         {/* 9. Calendar Events */}
         {showCategory("fundamentals") && (
-          <ModuleCard icon={<Calendar className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="Calendar Events" tag="UPCOMING CATALYSTS">
+          <ModuleCard icon={<Calendar className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Calendar Events" tag="UPCOMING CATALYSTS">
             <ComparisonTable
               colHeader="Event"
               leftSym={leftSymbol}
@@ -875,10 +875,10 @@ export default function ComparisonPage() {
 
         {/* 10. News Feed */}
         {showCategory("sentiment") && (
-          <ModuleCard icon={<Newspaper className="w-4 h-4 text-blue-600 dark:text-cyan-400" />} title="News Feed" tag="LATEST WIRE">
+          <ModuleCard icon={<Newspaper className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="News Feed" tag="LATEST WIRE">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
-                { sym: leftSymbol, items: leftData.news, color: "text-blue-600 dark:text-cyan-400" },
+                { sym: leftSymbol, items: leftData.news, color: "text-blue-600 dark:text-blue-500" },
                 { sym: rightSymbol, items: rightData.news, color: "text-violet-600 dark:text-purple-400" },
               ].filter((c) => Boolean(c.sym)).map((col) => (
                 <div key={col.sym} className="flex flex-col gap-2">
@@ -893,7 +893,7 @@ export default function ComparisonPage() {
                         href={item.link || item.url || "#"}
                         target="_blank"
                         rel="noreferrer"
-                        className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-3 flex flex-col gap-1 hover:border-blue-500/40 dark:hover:border-cyan-500/40 transition-colors"
+                        className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-3 flex flex-col gap-1 hover:border-blue-500/40 dark:hover:border-blue-600/40 transition-colors"
                       >
                         <span className={`text-[11px] font-bold ${col.color}`}>
                           {col.sym} · {item.publisher || item.source || "Wire"}
@@ -932,11 +932,11 @@ function ModuleCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: "easeOut" }}
-      className="h-full rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-4 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-cyan-500/20 flex flex-col gap-3 transition-all duration-300"
+      className="h-full rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-4 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-blue-600/25 flex flex-col gap-3 transition-all duration-300"
     >
       <header className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-cyan-500/20 dark:bg-cyan-500/10 dark:text-cyan-400 shrink-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
             {icon}
           </div>
           <h2 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white">{title}</h2>
@@ -1054,7 +1054,7 @@ function ComparisonTable({
             </th>
             <th className={`py-2 px-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] ${alignRight ? "text-right" : ""}`}>
               {leftSym ? (
-                <span className="text-blue-600 dark:text-cyan-400">{leftSym}</span>
+                <span className="text-blue-600 dark:text-blue-500">{leftSym}</span>
               ) : null}
             </th>
             <th className={`py-2 pl-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] ${alignRight ? "text-right" : ""}`}>
@@ -1300,7 +1300,7 @@ function CandleComparisonView({
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accentColor }} />
-            <span className={`font-bold ${accentColor.toUpperCase() === "#A855F7" ? "text-violet-600 dark:text-purple-400" : "text-blue-600 dark:text-cyan-400"}`}>{leftSym}</span>
+            <span className={`font-bold ${accentColor.toUpperCase() === "#A855F7" ? "text-violet-600 dark:text-purple-400" : "text-blue-600 dark:text-blue-500"}`}>{leftSym}</span>
             {lShow && (
               <span className="text-slate-600 dark:text-slate-300">
                 {lCur}{lShow.price.toFixed(2)}{" "}

@@ -713,7 +713,7 @@ export default function StockScreener() {
               line-height: 1.5;
             }
             .header {
-              border-bottom: 2px solid #0284c7;
+              border-bottom: 2px solid #2563eb;
               padding-bottom: 16px;
               margin-bottom: 20px;
               display: flex;
@@ -727,7 +727,7 @@ export default function StockScreener() {
               letter-spacing: -0.5px;
             }
             .brand span {
-              color: #0ea5e9;
+              color: #2563eb;
             }
             .badge {
               display: inline-block;
@@ -749,7 +749,7 @@ export default function StockScreener() {
             }
             .title-section .symbol {
               font-family: monospace;
-              color: #0284c7;
+              color: #2563eb;
               font-weight: 800;
               font-size: 13px;
             }
@@ -773,7 +773,7 @@ export default function StockScreener() {
               text-transform: uppercase;
               letter-spacing: 0.5px;
               color: #334155;
-              border-left: 3px solid #0284c7;
+              border-left: 3px solid #2563eb;
               padding-left: 8px;
               margin: 18px 0 10px 0;
             }
@@ -1805,7 +1805,7 @@ export default function StockScreener() {
       {/* Loading Overlay */}
       {isLoading && (
         <div className="absolute inset-0 bg-white/50 dark:bg-night-900/50 backdrop-blur-sm z-50 flex items-center justify-center rounded-3xl">
-          <div className="h-10 w-10 border-4 border-blue-600 dark:border-cyan-400 border-t-transparent rounded-full animate-spin" />
+          <div className="h-10 w-10 border-4 border-blue-600 dark:border-blue-600 border-t-transparent rounded-full animate-spin" />
         </div>
       )}
 
@@ -1918,7 +1918,7 @@ export default function StockScreener() {
                       ? 'opacity-70 cursor-not-allowed bg-slate-200 dark:bg-slate-800 text-slate-400 border-slate-300 dark:border-white/10'
                       : isFollowing
                         ? 'screener-follow-btn-following bg-emerald-500 hover:bg-emerald-400 text-white dark:text-slate-950 border-emerald-500 dark:border-emerald-400 shadow-emerald-500/20'
-                        : 'screener-follow-btn-unfollowed bg-blue-600 hover:bg-blue-500 text-white dark:bg-cyan-400 dark:hover:bg-cyan-300 dark:text-slate-950 border-blue-600 dark:border-cyan-300 shadow-blue-500/20 dark:shadow-cyan-400/30 font-black'
+                        : 'screener-follow-btn-unfollowed bg-blue-600 hover:bg-blue-500 text-white dark:bg-blue-600 dark:hover:bg-blue-500 border-blue-600 dark:border-blue-500 shadow-blue-600/25 font-black'
                     }`}
                   title={isFollowing ? 'Remove from Watchlist' : 'Add to Watchlist'}
                 >
@@ -1934,8 +1934,8 @@ export default function StockScreener() {
                     </>
                   ) : (
                     <>
-                      <Plus className="h-3.5 w-3.5 stroke-[3] text-white dark:text-slate-950" />
-                      <span className="text-white dark:text-slate-950 font-black tracking-wide">Follow</span>
+                      <Plus className="h-3.5 w-3.5 stroke-[3] text-white" />
+                      <span className="text-white font-black tracking-wide">Follow</span>
                     </>
                   )}
                 </button>
@@ -2050,7 +2050,7 @@ export default function StockScreener() {
                               href={assetDetails.profile.website.startsWith('http') ? assetDetails.profile.website : `https://${assetDetails.profile.website}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-xs sm:text-[13px] text-blue-600 dark:text-cyan-400 hover:underline font-bold inline-flex items-center gap-1"
+                              className="text-xs sm:text-[13px] text-blue-600 dark:text-blue-600 hover:underline font-bold inline-flex items-center gap-1"
                             >
                               <span>{assetDetails.profile.website.replace(/^https?:\/\/(www\.)?/, '')}</span>
                               <ExternalLink className="h-3 w-3" />
@@ -2104,7 +2104,7 @@ export default function StockScreener() {
                         <div className="divide-y divide-slate-200 dark:divide-[#242424] text-[11px] font-mono text-slate-700 dark:text-slate-300">
                           <div className="flex justify-between py-2 items-center">
                             <span className="font-sans font-bold text-slate-500 dark:text-slate-400">Recommendation</span>
-                            <span className="font-black text-blue-600 dark:text-cyan-400 capitalize">
+                            <span className="font-black text-blue-600 dark:text-blue-600 capitalize">
                               {assetDetails?.analysts?.recommendationKey || 'N/A'} ({assetDetails?.analysts?.recommendationMean?.toFixed(2) || 'N/A'})
                             </span>
                           </div>
@@ -2180,13 +2180,13 @@ export default function StockScreener() {
                                 href={item.link}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="block p-3 rounded-md border border-slate-200 dark:border-[#242424] hover:border-blue-400 dark:hover:border-cyan-500/50 bg-white dark:bg-[#111111] hover:bg-slate-50 dark:hover:bg-[#171717] transition-all group"
+                                className="block p-3 rounded-md border border-slate-200 dark:border-[#242424] hover:border-blue-400 dark:hover:border-blue-600/50 bg-white dark:bg-[#111111] hover:bg-slate-50 dark:hover:bg-[#171717] transition-all group"
                               >
                                 <div className="flex justify-between items-start gap-3">
-                                  <h5 className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors leading-snug">
+                                  <h5 className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors leading-snug">
                                     {item.title}
                                   </h5>
-                                  <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 text-blue-600 dark:text-cyan-400 mt-0.5" />
+                                  <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 text-blue-600 dark:text-blue-600 mt-0.5" />
                                 </div>
                               </a>
                             ))
@@ -2248,7 +2248,7 @@ export default function StockScreener() {
                           { label: 'Shares Outstanding', value: assetDetails?.statistics?.sharesOutstanding ? (isIndian ? `${(assetDetails.statistics.sharesOutstanding / 10000000).toFixed(2)} Cr.` : `${(assetDetails.statistics.sharesOutstanding / 1000000).toFixed(2)}M`) : '-', desc: 'Total shares issued' },
                           { label: 'Beta (Volatility)', value: assetDetails?.statistics?.beta != null ? assetDetails.statistics.beta.toFixed(2) : '-', desc: 'Volatility relative to market' },
                         ].map((item) => (
-                          <div key={item.label} className="bg-slate-50 dark:bg-[#141414] hover:bg-slate-100/50 dark:hover:bg-[#171717] border border-slate-200 dark:border-[#242424] hover:border-slate-300 dark:hover:border-cyan-500/30 p-3 sm:p-4 rounded-lg flex items-start gap-2 sm:gap-3 transition-all shadow-xs">
+                          <div key={item.label} className="bg-slate-50 dark:bg-[#141414] hover:bg-slate-100/50 dark:hover:bg-[#171717] border border-slate-200 dark:border-[#242424] hover:border-slate-300 dark:hover:border-blue-600/30 p-3 sm:p-4 rounded-lg flex items-start gap-2 sm:gap-3 transition-all shadow-xs">
                             <div className="flex flex-col min-w-0">
                               <span className="text-[9px] font-black text-slate-400 dark:text-slate-400 uppercase tracking-wider truncate">{item.label}</span>
                               <span className="font-mono text-xs sm:text-sm font-black text-slate-900 dark:text-white mt-1 break-all">{item.value}</span>
@@ -2362,7 +2362,7 @@ export default function StockScreener() {
                           key={tab.id}
                           onClick={() => setFundamentalsTab(tab.id as any)}
                           className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all duration-200 ${fundamentalsTab === tab.id
-                            ? 'bg-blue-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm scale-105'
+                            ? 'bg-blue-600 text-white dark:bg-blue-600 dark:text-white shadow-sm scale-105'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10'
                             }`}
                         >
@@ -2388,7 +2388,7 @@ export default function StockScreener() {
                               <tr>
                                 <td colSpan={5} className="py-12 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
                                   <div className="flex flex-col items-center gap-3">
-                                    <div className="h-6 w-6 border-2 border-blue-600 dark:border-cyan-400 border-t-transparent rounded-full animate-spin" />
+                                    <div className="h-6 w-6 border-2 border-blue-600 dark:border-blue-600 border-t-transparent rounded-full animate-spin" />
                                     <span>Loading real-time financial statements...</span>
                                   </div>
                                 </td>
@@ -2504,7 +2504,7 @@ export default function StockScreener() {
                       </div>
                       {!assetDetails ? (
                         <div className="py-12 flex flex-col items-center justify-center gap-3 text-xs font-semibold text-slate-500">
-                          <div className="h-6 w-6 border-2 border-indigo-600 dark:border-cyan-400 border-t-transparent rounded-full animate-spin" />
+                          <div className="h-6 w-6 border-2 border-indigo-600 dark:border-blue-600 border-t-transparent rounded-full animate-spin" />
                           <span>Loading shareholding breakdown...</span>
                         </div>
                       ) : (

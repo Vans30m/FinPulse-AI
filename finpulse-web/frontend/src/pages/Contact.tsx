@@ -19,7 +19,7 @@ export default function Contact() {
         {/* Email Channels Card */}
         <div className="glass-panel p-8 space-y-4 hover:shadow-lg transition-all duration-300 border border-slate-200/60 dark:border-white/5 bg-white dark:bg-night-900 rounded-3xl">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 dark:text-cyan-400">
+            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-600">
               <Mail className="h-6 w-6" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">Email Channels</h3>
@@ -27,7 +27,7 @@ export default function Contact() {
           <div className="space-y-2 pt-2">
             <p className="text-sm text-slate-500 dark:text-slate-400">
               General Support: <br />
-              <a href="mailto:afinpulse@gmail.com" className="font-bold text-blue-600 dark:text-cyan-400 hover:underline">afinpulse@gmail.com</a>
+              <a href="mailto:afinpulse@gmail.com" className="font-bold text-blue-600 dark:text-blue-600 hover:underline">afinpulse@gmail.com</a>
             </p>
           </div>
         </div>
@@ -35,7 +35,7 @@ export default function Contact() {
         {/* Office Locations Card */}
         <div className="glass-panel p-8 space-y-4 hover:shadow-lg transition-all duration-300 border border-slate-200/60 dark:border-white/5 bg-white dark:bg-night-900 rounded-3xl">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 dark:text-cyan-400">
+            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-600">
               <MapPin className="h-6 w-6" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">Office Locations</h3>

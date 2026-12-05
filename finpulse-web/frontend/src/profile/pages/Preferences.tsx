@@ -181,10 +181,10 @@ export default function Preferences() {
                 <button
                   onClick={() => handleNotificationToggle(key as any)}
                   className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors duration-300 ${
-                    value ? 'bg-blue-600 dark:bg-cyan-400' : 'bg-slate-200 dark:bg-white/10'
+                    value ? 'bg-blue-600 dark:bg-blue-600' : 'bg-slate-200 dark:bg-white/10'
                   }`}
                 >
-                  <div className={`bg-white dark:bg-night-900 w-4 h-4 rounded-full shadow-md transform transition-transform duration-300 ${
+                  <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-300 ${
                     value ? 'translate-x-5' : 'translate-x-0'
                   }`} />
                 </button>
@@ -198,7 +198,7 @@ export default function Preferences() {
         <button
           onClick={handleSave}
           disabled={updatePreferences.isPending}
-          className="flex items-center gap-2 rounded-xl bg-blue-600 dark:bg-cyan-400 px-6 py-3 text-xs font-black uppercase tracking-wider text-white dark:text-night-950 shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:hover:bg-cyan-300 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-xs font-black uppercase tracking-wider text-white shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:hover:bg-blue-500 disabled:opacity-50"
         >
           <Save className="h-4 w-4" /> Save System Preferences
         </button>

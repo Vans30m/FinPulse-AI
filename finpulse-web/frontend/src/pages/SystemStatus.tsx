@@ -5,9 +5,9 @@ export default function SystemStatus() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 py-6">
-      <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-8 dark:border-cyan-500/20 dark:bg-cyan-500/5">
+      <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-8 dark:border-blue-600/20 dark:bg-blue-600/5">
         <div className="flex items-center gap-3">
-          <Activity className="h-7 w-7 text-blue-600 dark:text-cyan-400" />
+          <Activity className="h-7 w-7 text-blue-600 dark:text-blue-600" />
           <div>
             <h1 className="text-3xl font-black text-slate-900 dark:text-white">System Status</h1>
             <p className="mt-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">FinPulse services</p>

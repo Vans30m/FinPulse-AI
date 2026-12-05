@@ -21,10 +21,6 @@ const config: Config = {
           400: '#242424',
           300: '#2A2A2A',
         },
-        cyan: {
-          400: '#38BDF8',
-          300: '#7DD3FC',
-        },
         emerald: {
           400: '#22C55E',
         },

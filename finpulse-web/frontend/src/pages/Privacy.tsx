@@ -4,10 +4,10 @@ export default function Privacy() {
   return (
     <div className="max-w-4xl mx-auto space-y-10 py-6">
       {/* Header Banner */}
-      <div className="relative rounded-3xl overflow-hidden border border-slate-200/60 dark:border-white/5 bg-gradient-to-r from-blue-600/10 via-cyan-500/5 to-transparent p-8 md:p-10 shadow-md">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 dark:bg-cyan-500/10 blur-3xl rounded-full" />
+      <div className="relative rounded-3xl overflow-hidden border border-slate-200/60 dark:border-white/5 bg-gradient-to-r from-blue-600/10 via-blue-600/5 to-transparent p-8 md:p-10 shadow-md">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 dark:bg-blue-600/10 blur-3xl rounded-full" />
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-          <div className="p-4 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-cyan-400 border border-blue-500/20 shadow-sm shrink-0">
+          <div className="p-4 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-600 border border-blue-500/20 shadow-sm shrink-0">
             <Shield className="h-8 w-8" />
           </div>
           <div>
@@ -23,7 +23,7 @@ export default function Privacy() {
         {/* Section 1 */}
         <div className="glass-panel p-6 md:p-8 hover:shadow-lg transition-all duration-300 border border-slate-200/60 dark:border-white/5 bg-white dark:bg-night-900 rounded-3xl space-y-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-cyan-400 flex-shrink-0">
+            <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-600 flex-shrink-0">
               <Eye className="h-5 w-5" />
             </div>
             <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">1. Information We Collect</h2>
@@ -49,7 +49,7 @@ export default function Privacy() {
         {/* Section 3 */}
         <div className="glass-panel p-6 md:p-8 hover:shadow-lg transition-all duration-300 border border-slate-200/60 dark:border-white/5 bg-white dark:bg-night-900 rounded-3xl space-y-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex-shrink-0">
+            <div className="p-2.5 rounded-xl bg-blue-600/10 text-blue-600 dark:text-blue-600 flex-shrink-0">
               <Globe className="h-5 w-5" />
             </div>
             <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">3. Third Party Integrations</h2>
@@ -71,9 +71,9 @@ export default function Privacy() {
             European and Californian users possess the absolute right to demand data erasure (deletion of watchlists, billing history, and profile keys).
           </p>
           <div className="flex items-center gap-3 p-4 bg-slate-50 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/5 rounded-2xl">
-            <Mail className="h-5 w-5 text-indigo-500 dark:text-cyan-400 shrink-0" />
+            <Mail className="h-5 w-5 text-indigo-500 dark:text-blue-600 shrink-0" />
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Reach out to our security desk at <a href="mailto:afinpulse@gmail.com" className="font-bold text-blue-600 dark:text-cyan-400 hover:underline">afinpulse@gmail.com</a> to execute deletion demands.
+              Reach out to our security desk at <a href="mailto:afinpulse@gmail.com" className="font-bold text-blue-600 dark:text-blue-600 hover:underline">afinpulse@gmail.com</a> to execute deletion demands.
             </p>
           </div>
         </div>

@@ -21,7 +21,7 @@ export default function About() {
       {/* Grid of Values */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="glass-panel p-6 space-y-4 text-center">
-          <div className="mx-auto p-3 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-cyan-400 w-12 h-12 flex items-center justify-center">
+          <div className="mx-auto p-3 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-600 w-12 h-12 flex items-center justify-center">
             <Target className="h-6 w-6" />
           </div>
           <h3 className="font-bold text-slate-900 dark:text-white">Precision Intelligence</h3>
@@ -31,7 +31,7 @@ export default function About() {
         </div>
 
         <div className="glass-panel p-6 space-y-4 text-center">
-          <div className="mx-auto p-3 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-cyan-400 w-12 h-12 flex items-center justify-center">
+          <div className="mx-auto p-3 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-600 w-12 h-12 flex items-center justify-center">
             <Globe className="h-6 w-6" />
           </div>
           <h3 className="font-bold text-slate-900 dark:text-white">Global Horizons</h3>
@@ -41,7 +41,7 @@ export default function About() {
         </div>
 
         <div className="glass-panel p-6 space-y-4 text-center">
-          <div className="mx-auto p-3 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-cyan-400 w-12 h-12 flex items-center justify-center">
+          <div className="mx-auto p-3 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-600 w-12 h-12 flex items-center justify-center">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h3 className="font-bold text-slate-900 dark:text-white">Absolute Security</h3>
@@ -54,7 +54,7 @@ export default function About() {
       {/* Creators Section */}
       <div className="space-y-6 mt-16">
         <h2 className="text-2xl font-bold text-center text-slate-900 dark:text-white flex items-center justify-center gap-2">
-          <Users className="h-6 w-6 text-blue-600 dark:text-cyan-400" />
+          <Users className="h-6 w-6 text-blue-600 dark:text-blue-600" />
           Creators
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-2xl mx-auto">
@@ -66,7 +66,7 @@ export default function About() {
               rel="noopener noreferrer"
               className="glass-panel p-6 text-center hover:shadow-lg transition-all duration-300 border border-slate-200/60 dark:border-white/5 bg-white dark:bg-night-900 rounded-3xl block cursor-pointer"
             >
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white hover:text-blue-500 dark:hover:text-cyan-400 transition-colors">{t.name}</h3>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white hover:text-blue-500 dark:hover:text-blue-500 transition-colors">{t.name}</h3>
             </a>
           ))}
         </div>

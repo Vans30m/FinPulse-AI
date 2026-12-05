@@ -7,6 +7,9 @@ import {
   Bell, 
   Cpu,
   DollarSign,
+  IndianRupee,
+  Euro,
+  PoundSterling,
   Activity,
   Bookmark,
   Shield,
@@ -35,7 +38,6 @@ import { useTheme, type ThemeMode } from "../context/ThemeContext";
 import { profileService, type UserProfileData, type SessionData, type WatchlistSummaryData } from "../profile/services/profileService";
 import ProfileHeaderCard from "../components/profile/ProfileHeaderCard";
 import StatisticCard from "../components/profile/StatisticCard";
-import ToggleRow from "../components/profile/ToggleRow";
 import SecurityCard from "../components/profile/SecurityCard";
 import toast from "react-hot-toast";
 import API_BASE_URL from "../config/api";
@@ -83,7 +85,6 @@ export default function Profile() {
   // Appearance & Privacy settings (derived from profileData.preferences)
   const [compactMode, setCompactMode] = useState(false);
   const [animationsEnabled, setAnimationsEnabled] = useState(true);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [tableDensity, setTableDensity] = useState("comfortable");
 
   const [publicProfile, setPublicProfile] = useState(false);
@@ -212,10 +213,6 @@ export default function Profile() {
         const prefs = data.preferences as any;
         if (prefs.compactMode !== undefined) setCompactMode(prefs.compactMode);
         if (prefs.animationsEnabled !== undefined) setAnimationsEnabled(prefs.animationsEnabled);
-        if (prefs.sidebarCollapsed !== undefined) {
-          setSidebarCollapsed(prefs.sidebarCollapsed);
-          localStorage.setItem('sidebar_collapsed', String(prefs.sidebarCollapsed));
-        }
         if (prefs.tableDensity) setTableDensity(prefs.tableDensity);
         
         if (prefs.publicProfile !== undefined) setPublicProfile(prefs.publicProfile);
@@ -483,40 +480,63 @@ export default function Profile() {
 
   const getCurrencySymbol = (currencyString?: string) => {
     if (!currencyString) return '₹';
-    if (currencyString.includes('₹') || currencyString.toUpperCase().includes('INR')) return '₹';
-    if (currencyString.includes('$') || currencyString.toUpperCase().includes('USD')) return '$';
-    if (currencyString.includes('€') || currencyString.toUpperCase().includes('EUR')) return '€';
-    if (currencyString.includes('£') || currencyString.toUpperCase().includes('GBP')) return '£';
-    if (currencyString.includes('¥') || currencyString.toUpperCase().includes('JPY')) return '¥';
-    if (currencyString.includes('₩') || currencyString.toUpperCase().includes('KRW')) return '₩';
+    const upper = currencyString.toUpperCase();
+    if (currencyString.includes('NT$') || upper.includes('TWD')) return 'NT$';
+    if (currencyString.includes('₹') || upper.includes('INR')) return '₹';
+    if (currencyString.includes('€') || upper.includes('EUR')) return '€';
+    if (currencyString.includes('£') || upper.includes('GBP')) return '£';
+    if (currencyString.includes('¥') || upper.includes('JPY')) return '¥';
+    if (currencyString.includes('₩') || upper.includes('KRW')) return '₩';
+    if (currencyString.includes('$') || upper.includes('USD') || upper.includes('HKD')) return '$';
     return '₹';
   };
-  const cSymbol = getCurrencySymbol(user.currency || profileData?.currency);
+  const cSymbol = getCurrencySymbol(profileData?.currency || user.currency);
 
-  // Stats Grid Definition (Updated: removed static Favorite Market & Favorite Sector cards)
+  const formatSummaryCurrency = (raw: number | undefined, showSign = false) => {
+    const val = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+    const locale = cSymbol === '₹' ? 'en-IN' : 'en-US';
+    const absFormatted = Math.abs(val).toLocaleString(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    if (!showSign) {
+      return val < 0 ? `-${cSymbol}${absFormatted}` : `${cSymbol}${absFormatted}`;
+    }
+    return `${val >= 0 ? '+' : '-'}${cSymbol}${absFormatted}`;
+  };
+
+  const renderCurrencyIcon = () => {
+    if (cSymbol === '₹') return <IndianRupee className="h-5 w-5" />;
+    if (cSymbol === '€') return <Euro className="h-5 w-5" />;
+    if (cSymbol === '£') return <PoundSterling className="h-5 w-5" />;
+    if (cSymbol === '$') return <DollarSign className="h-5 w-5" />;
+    return <Coins className="h-5 w-5" />;
+  };
+
+  // Stats Grid Definition
   const stats = [
     { 
       title: "Portfolio Value", 
-      value: profileStats && typeof profileStats.portfolioValue === 'number' ? `${cSymbol}${profileStats.portfolioValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${cSymbol}0.00`, 
+      value: formatSummaryCurrency(profileStats?.portfolioValue, false), 
       change: undefined, 
       isPositive: true, 
-      icon: <DollarSign className="h-5 w-5" /> 
+      icon: renderCurrencyIcon() 
     },
     { 
       title: "Today's Profit/Loss", 
-      value: profileStats && typeof profileStats.todayProfitLoss === 'number' ? `${profileStats.todayProfitLoss >= 0 ? '+' : ''}${cSymbol}${profileStats.todayProfitLoss.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${cSymbol}0.00`, 
+      value: formatSummaryCurrency(profileStats?.todayProfitLoss, true), 
       change: profileStats && profileStats.holdingsCount > 0 && typeof profileStats.todayProfitLossPercent === 'number' ? `${profileStats.todayProfitLossPercent >= 0 ? '+' : ''}${profileStats.todayProfitLossPercent.toFixed(2)}%` : undefined, 
       isPositive: profileStats ? profileStats.todayProfitLoss >= 0 : true, 
       icon: <TrendingUp className="h-5 w-5" /> 
     },
     { 
       title: "Total Return", 
-      value: profileStats && typeof profileStats.totalReturn === 'number' ? `${profileStats.totalReturn >= 0 ? '+' : ''}${cSymbol}${profileStats.totalReturn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${cSymbol}0.00`, 
+      value: formatSummaryCurrency(profileStats?.totalReturn, true), 
       change: profileStats && profileStats.holdingsCount > 0 && typeof profileStats.totalReturnPercent === 'number' ? `${profileStats.totalReturnPercent >= 0 ? '+' : ''}${profileStats.totalReturnPercent.toFixed(2)}%` : undefined, 
       isPositive: profileStats ? profileStats.totalReturn >= 0 : true, 
       icon: <Activity className="h-5 w-5" /> 
     },
-    { title: "Total Holdings", value: profileStats && typeof profileStats.holdingsCount === 'number' ? `${profileStats.holdingsCount} Positions` : "0 Positions", icon: <Layers className="h-5 w-5" /> }
+    { title: "Total Holdings", value: profileStats && typeof profileStats.holdingsCount === 'number' ? `${profileStats.holdingsCount} ${profileStats.holdingsCount === 1 ? 'Position' : 'Positions'}` : "0 Positions", icon: <Layers className="h-5 w-5" /> }
   ];
 
   if (isLoading) {
@@ -547,8 +567,8 @@ export default function Profile() {
 
       {/* SECTION 2 - Investment Statistics Grid */}
       <div className="profile-summary-section space-y-4">
-        <h3 className="flex items-center gap-2 text-sm font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider"><span className="h-1.5 w-6 rounded-full bg-blue-600 dark:bg-cyan-400" />Investment Summary Dashboard</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <h3 className="text-xs font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-wider">Investment Summary Dashboard</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {stats.map((stat, idx) => (
             <StatisticCard
               key={idx}
@@ -573,23 +593,23 @@ export default function Profile() {
           <div className="profile-section-card profile-watchlist-section rounded-lg border border-slate-200/60 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-lg space-y-5">
             <div>
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <Bookmark className="h-5 w-5 text-blue-600 dark:text-cyan-400" /> Watchlist Summary
+                <Bookmark className="profile-accent-text h-5 w-5 text-blue-600 dark:text-blue-500" /> Watchlist Summary
               </h3>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Real-time asset breakdowns currently saved to your watchlists.</p>
+              <p className="text-xs text-slate-400 dark:text-neutral-400 mt-1">Real-time asset breakdowns currently saved to your watchlists.</p>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
-              <div className="p-2 sm:p-3 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/50 dark:border-white/5 rounded-2xl text-center">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">Total Lists</span>
-                <p className="text-sm sm:text-lg font-black text-blue-600 dark:text-cyan-400 mt-1">{watchlistSummary?.totalWatchlists || 0}</p>
+              <div className="profile-inner-card p-2 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
+                <span className="text-[10px] font-bold text-slate-400 dark:text-neutral-400">Total Lists</span>
+                <p className="profile-accent-text text-sm sm:text-lg font-black text-blue-600 dark:text-blue-500 mt-1">{watchlistSummary?.totalWatchlists || 0}</p>
               </div>
-              <div className="p-2 sm:p-3 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/50 dark:border-white/5 rounded-2xl text-center">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">Total Assets</span>
-                <p className="text-sm sm:text-lg font-black text-blue-600 dark:text-cyan-400 mt-1">{watchlistSummary?.totalAssets || 0}</p>
+              <div className="profile-inner-card p-2 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
+                <span className="text-[10px] font-bold text-slate-400 dark:text-neutral-400">Total Assets</span>
+                <p className="profile-accent-text text-sm sm:text-lg font-black text-blue-600 dark:text-blue-500 mt-1">{watchlistSummary?.totalAssets || 0}</p>
               </div>
-              <div className="p-2 sm:p-3 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/50 dark:border-white/5 rounded-2xl text-center">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">Stocks / ETFs</span>
-                <p className="text-sm sm:text-lg font-black text-blue-600 dark:text-cyan-400 mt-1">{(watchlistSummary?.stocks || 0) + (watchlistSummary?.etfs || 0)}</p>
+              <div className="profile-inner-card p-2 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
+                <span className="text-[10px] font-bold text-slate-400 dark:text-neutral-400">Stocks / ETFs</span>
+                <p className="profile-accent-text text-sm sm:text-lg font-black text-blue-600 dark:text-blue-500 mt-1">{(watchlistSummary?.stocks || 0) + (watchlistSummary?.etfs || 0)}</p>
               </div>
             </div>
           </div>
@@ -612,14 +632,14 @@ export default function Profile() {
           <div className="profile-section-card profile-appearance-section rounded-lg border border-slate-200/60 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-lg space-y-6">
             <div>
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <Palette className="h-5 w-5 text-blue-600 dark:text-cyan-400" /> UI Appearance settings
+                <Palette className="profile-accent-text h-5 w-5 text-blue-600 dark:text-blue-500" /> UI Appearance settings
               </h3>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Configure layout densities, color options and rendering styles.</p>
+              <p className="text-xs text-slate-400 dark:text-neutral-400 mt-1">Configure layout densities, color options and rendering styles.</p>
             </div>
 
             <div className="space-y-5">
               <div className="space-y-2">
-                <span className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Theme mode</span>
+                <span className="text-[10px] font-black uppercase text-slate-400 dark:text-neutral-400">Theme mode</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(["light", "dark", "system"] as const).map((t) => (
                     <button
@@ -635,27 +655,14 @@ export default function Profile() {
                       }}
                       className={`py-2 rounded-xl text-xs font-black uppercase border capitalize transition-all ${
                         theme === t
-                          ? "profile-theme-active bg-blue-600 dark:bg-cyan-500 border-blue-600 dark:border-cyan-500 text-white dark:text-[#07110a] shadow-md shadow-blue-500/25"
-                          : "border-slate-200 dark:border-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5"
+                          ? "profile-theme-active bg-blue-600 dark:bg-blue-600 border-blue-600 dark:border-blue-600 text-white shadow-md shadow-blue-600/25"
+                          : "profile-inner-card border-slate-200 dark:border-[#242424] text-slate-600 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-[#1a1a1a]"
                       }`}
                     >
                       {t}
                     </button>
                   ))}
                 </div>
-              </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                <ToggleRow 
-                  title="Collapse Sidebar by Default" 
-                  description="Collapses navigation controls to clean up workspace." 
-                  value={sidebarCollapsed} 
-                  onChange={() => {
-                    const nextVal = !sidebarCollapsed;
-                    setSidebarCollapsed(nextVal);
-                    localStorage.setItem('sidebar_collapsed', String(nextVal));
-                    handleUpdatePreferences({ sidebarCollapsed: nextVal });
-                  }} 
-                />
               </div>
             </div>
           </div>
@@ -665,36 +672,36 @@ export default function Profile() {
           <div className="profile-section-card profile-export-section rounded-lg border border-slate-200/60 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-lg space-y-5">
             <div>
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <FileDown className="h-5 w-5 text-indigo-500" /> Personal Data Export Hub
+                <FileDown className="profile-accent-text h-5 w-5 text-blue-600 dark:text-blue-500" /> Personal Data Export Hub
               </h3>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Download a full breakdown archive of alerts, portfolios, and transaction records.</p>
+              <p className="text-xs text-slate-400 dark:text-neutral-400 mt-1">Download a full breakdown archive of alerts, portfolios, and transaction records.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* PDF Card */}
               <button
                 onClick={() => handleExportData('pdf')}
-                className="group flex flex-col justify-between p-5 rounded-2xl border border-slate-200 dark:border-white/5 hover:border-indigo-500/30 dark:hover:border-indigo-500/20 bg-slate-50/50 dark:bg-white/[0.01] hover:bg-gradient-to-br hover:from-indigo-500/[0.03] hover:to-transparent text-left transition-all duration-300 hover:shadow-md hover:shadow-indigo-500/[0.02] cursor-pointer"
+                className="profile-inner-card group flex flex-col justify-between p-5 rounded-xl border border-slate-200 dark:border-[#242424] hover:border-blue-500/40 dark:hover:border-blue-500/40 bg-slate-50/50 dark:bg-[#161616] text-left transition-all duration-200 cursor-pointer"
               >
                 <div className="space-y-3.5 w-full">
                   <div className="flex justify-between items-start">
-                    <div className="p-2.5 rounded-md bg-blue-500/10 text-blue-600 dark:bg-cyan-500/10 dark:text-cyan-400">
+                    <div className="profile-accent-chip p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-transparent">
                       <FileText className="h-5 w-5" />
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-cyan-400 bg-blue-500/10 dark:bg-cyan-500/10 px-2.5 py-0.5 rounded-full">
+                    <span className="profile-accent-chip text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-transparent px-2.5 py-0.5 rounded-full">
                       PDF
                     </span>
                   </div>
                   <div>
-                    <h4 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wide">
+                    <h4 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wide">
                       PDF Format
                     </h4>
-                    <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 leading-relaxed">
+                    <p className="text-[10px] text-slate-400 dark:text-neutral-400 mt-1 leading-relaxed">
                       A clean, readable export of your portfolio, alerts, and watchlist activity for sharing and archiving.
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-black text-indigo-500 dark:text-indigo-400 mt-4 pt-3 border-t border-slate-250/20 dark:border-white/5 w-full group-hover:text-indigo-600 dark:group-hover:text-cyan-400 transition-colors">
+                <div className="profile-accent-text flex items-center gap-1.5 text-[10px] font-black text-blue-600 dark:text-blue-400 mt-4 pt-3 border-t border-slate-200/70 dark:border-[#242424] w-full transition-colors">
                   <span>Download PDF</span>
                   <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -703,27 +710,27 @@ export default function Profile() {
               {/* DOCX Card */}
               <button
                 onClick={() => handleExportData('docx')}
-                className="group flex flex-col justify-between p-5 rounded-2xl border border-slate-200 dark:border-white/5 hover:border-emerald-500/30 dark:hover:border-emerald-500/20 bg-slate-50/50 dark:bg-white/[0.01] hover:bg-gradient-to-br hover:from-emerald-500/[0.03] hover:to-transparent text-left transition-all duration-300 hover:shadow-md hover:shadow-emerald-500/[0.02] cursor-pointer"
+                className="profile-inner-card group flex flex-col justify-between p-5 rounded-xl border border-slate-200 dark:border-[#242424] hover:border-emerald-500/40 dark:hover:border-emerald-500/40 bg-slate-50/50 dark:bg-[#161616] text-left transition-all duration-200 cursor-pointer"
               >
                 <div className="space-y-3.5 w-full">
                   <div className="flex justify-between items-start">
                     <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 dark:text-emerald-400">
                       <FileSpreadsheet className="h-5 w-5" />
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-500 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">
                       DOCX
                     </span>
                   </div>
                   <div>
-                    <h4 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wide">
+                    <h4 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wide">
                       DOCX File
                     </h4>
-                    <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 leading-relaxed">
+                    <p className="text-[10px] text-slate-400 dark:text-neutral-400 mt-1 leading-relaxed">
                       A Word-compatible document containing only your portfolio and watchlist data for review and sharing.
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-black text-emerald-500 dark:text-emerald-400 mt-4 pt-3 border-t border-slate-250/20 dark:border-white/5 w-full group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                <div className="flex items-center gap-1.5 text-[10px] font-black text-emerald-600 dark:text-emerald-400 mt-4 pt-3 border-t border-slate-200/70 dark:border-[#242424] w-full transition-colors">
                   <span>Download DOCX</span>
                   <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -769,7 +776,7 @@ export default function Profile() {
               <div className="space-y-1.5">
                 <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Profile Picture / Avatar</label>
                 <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white font-black text-sm overflow-hidden shrink-0">
+                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-blue-700 to-blue-600 flex items-center justify-center text-white font-black text-sm overflow-hidden shrink-0">
                     {editForm.avatar ? (
                       <img src={editForm.avatar} alt="Preview" className="h-full w-full object-cover" />
                     ) : (
@@ -868,7 +875,7 @@ export default function Profile() {
             {/* Header */}
             <div className="flex justify-between items-center px-6 py-5 border-b border-slate-150 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02]">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-indigo-500/10 dark:bg-cyan-400/10 text-indigo-600 dark:text-cyan-400">
+                <div className="p-2.5 rounded-xl bg-indigo-500/10 dark:bg-blue-600/10 text-indigo-600 dark:text-blue-600">
                   <KeyRound className="h-5 w-5" />
                 </div>
                 <div>
@@ -907,7 +914,7 @@ export default function Profile() {
                     placeholder="Enter current password"
                     value={passwordForm.currentPassword}
                     onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-[#1a1a1a] rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:focus:ring-cyan-400/30 focus:border-indigo-500 dark:focus:border-cyan-400 transition-all disabled:opacity-60"
+                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-[#1a1a1a] rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:focus:ring-blue-600/30 focus:border-indigo-500 dark:focus:border-blue-600 transition-all disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -934,7 +941,7 @@ export default function Profile() {
                     placeholder="At least 6 characters"
                     value={passwordForm.newPassword}
                     onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-[#1a1a1a] rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:focus:ring-cyan-400/30 focus:border-indigo-500 dark:focus:border-cyan-400 transition-all disabled:opacity-60"
+                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-[#1a1a1a] rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:focus:ring-blue-600/30 focus:border-indigo-500 dark:focus:border-blue-600 transition-all disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -961,7 +968,7 @@ export default function Profile() {
                     placeholder="Re-enter new password"
                     value={passwordForm.confirmPassword}
                     onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-[#1a1a1a] rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:focus:ring-cyan-400/30 focus:border-indigo-500 dark:focus:border-cyan-400 transition-all disabled:opacity-60"
+                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-[#1a1a1a] rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:focus:ring-blue-600/30 focus:border-indigo-500 dark:focus:border-blue-600 transition-all disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -1045,16 +1052,16 @@ export default function Profile() {
                   onClick={() => setLogoutScope('current')}
                   className={`w-full p-3.5 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
                     logoutScope === 'current'
-                      ? 'border-blue-600 bg-blue-50/70 dark:border-cyan-400 dark:bg-cyan-950/20 text-blue-900 dark:text-cyan-300 font-extrabold shadow-sm'
+                      ? 'border-blue-600 bg-blue-50/70 dark:border-blue-600 dark:bg-blue-950/30 text-blue-900 dark:text-blue-500 font-extrabold shadow-sm'
                       : 'border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-white/[0.01] hover:bg-slate-100/70 dark:hover:bg-white/[0.03] text-slate-700 dark:text-slate-300'
                   }`}
                 >
                   <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
                     logoutScope === 'current' 
-                      ? 'border-blue-600 dark:border-cyan-400' 
+                      ? 'border-blue-600 dark:border-blue-600' 
                       : 'border-slate-400 dark:border-slate-600'
                   }`}>
-                    {logoutScope === 'current' && <div className="w-2 h-2 rounded-full bg-blue-600 dark:bg-cyan-400" />}
+                    {logoutScope === 'current' && <div className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-600" />}
                   </div>
                   <div className="min-w-0">
                     <span className="text-xs font-black block uppercase tracking-wide">This Device Only</span>
