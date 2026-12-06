@@ -629,7 +629,7 @@ router.get('/portfolio-advisor', protect, async (req: AuthenticatedRequest, res:
   });
   const accountCurrency = account?.currency || account?.baseCurrency || 'USD';
   const holdingsVersion = holdings[0]?.updatedAt?.getTime() || 0;
-  const cacheKey = `ai:portfolio-advisor:${userId}:${accountCurrency}:${holdings.length}:${holdingsVersion}`;
+  const cacheKey = `ai:portfolio-advisor:v2:${userId}:${accountCurrency}:${holdings.length}:${holdingsVersion}`;
 
   const cached = getAiCache(cacheKey);
   if (cached) return res.json(cached);
@@ -741,15 +741,9 @@ router.get('/portfolio-advisor', protect, async (req: AuthenticatedRequest, res:
           : ['Limited position count increases idiosyncratic variance.'],
         risks: ['Single-equity concentration and broad benchmark beta sensitivity.'],
         recommendations: topHolding
-          ? [`Review target sizing for ${topHolding.ticker} and rebalance overweight lots.`]
+          ? [`Review target sizing for ${topHolding.ticker} and monitor overweight concentration.`]
           : ['Initiate diversified core positions aligned with your currency base.'],
       },
-      rebalanceSuggestions: sortedByWeight.slice(0, 3).map((h) => {
-        const w = totalVal > 0 ? (h.positionValue / totalVal) * 100 : 0;
-        if (w > 35) return { action: 'SELL' as const, asset: h.ticker, reason: `Trim ${w.toFixed(1)}% overweight concentration` };
-        if (h.unrealizedPct < -5 && w < 20) return { action: 'BUY' as const, asset: h.ticker, reason: `Dollar-cost average underweight position (${h.unrealizedPct}%)` };
-        return { action: 'HOLD' as const, asset: h.ticker, reason: `Weight ${w.toFixed(1)}% within target bounds` };
-      }),
       generatedAt: new Date().toISOString(),
     };
 
@@ -766,10 +760,9 @@ Return raw JSON ONLY matching:
   "diversification": { "score": number, "status": string, "sectorExposure": string, "suggestedAllocation": string, "confidence": number, "reason": string },
   "riskAnalysis": { "score": number, "risk": "Low"|"Medium"|"High", "confidence": number, "suggestedAction": string, "reason": string },
   "bestOpportunity": { "symbol": string, "company": string, "recommendation": string, "currentPrice": number, "targetPrice": number, "expectedUpside": number, "confidence": number, "reason": string },
-  "portfolioHealth": { "outlook": "Bullish"|"Bearish"|"Neutral", "strengths": string[], "weaknesses": string[], "risks": string[], "recommendations": string[] },
-  "rebalanceSuggestions": [{ "action": "BUY"|"SELL"|"HOLD", "asset": string, "reason": string }]
+  "portfolioHealth": { "outlook": "Bullish"|"Bearish"|"Neutral", "strengths": string[], "weaknesses": string[], "risks": string[], "recommendations": string[] }
 }
-Rules: Choose bestOpportunity & rebalanceSuggestions ONLY from supplied tickers. Use supplied currentPrice and quoteCurrency. Never invent positions or prices.`;
+Rules: Choose bestOpportunity ONLY from supplied tickers. Use supplied currentPrice and quoteCurrency. Never invent positions or prices.`;
 
     // Routes through unified Groq-primary -> Gemini -> Ollama gateway
     const llmRes = await callUnifiedLLM(prompt, { maxTokens: 900, temperature: 0.2 });
@@ -777,6 +770,7 @@ Rules: Choose bestOpportunity & rebalanceSuggestions ONLY from supplied tickers.
       ? { ...quantAdvisor, ...llmRes.data, aiSource: llmRes.provider }
       : { ...quantAdvisor, aiSource: 'quantitative' };
 
+    delete result.rebalanceSuggestions;
     result.generatedAt = new Date().toISOString();
     result.personalized = holdingCount > 0;
 
