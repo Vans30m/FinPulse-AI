@@ -37,7 +37,14 @@ export function useCreateWatchlist() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: dashboardService.createWatchlist,
-    onSuccess: () => {
+    onSuccess: (newWatchlist) => {
+      if (newWatchlist?.id) {
+        queryClient.setQueryData(['watchlists'], (old: any[] | undefined) => {
+          const prev = Array.isArray(old) ? old : [];
+          if (prev.some((w) => w.id === newWatchlist.id)) return prev;
+          return [...prev, { items: [], ...newWatchlist }];
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['watchlists'] });
       toast.success('Watchlist created successfully');
     }
@@ -48,7 +55,11 @@ export function useDeleteWatchlist() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: dashboardService.deleteWatchlist,
-    onSuccess: () => {
+    onSuccess: (_, deletedId) => {
+      queryClient.setQueryData(['watchlists'], (old: any[] | undefined) => {
+        if (!Array.isArray(old)) return old;
+        return old.filter((w) => w.id !== deletedId);
+      });
       queryClient.invalidateQueries({ queryKey: ['watchlists'] });
       toast.success('Watchlist deleted');
     }
@@ -60,7 +71,25 @@ export function useAddWatchlistItem() {
   return useMutation({
     mutationFn: ({ listId, item }: { listId: string; item: any }) =>
       dashboardService.addWatchlistItem(listId, item),
-    onSuccess: (_, variables) => {
+    onSuccess: (createdItem, variables) => {
+      if (createdItem) {
+        queryClient.setQueryData(['watchlists'], (old: any[] | undefined) => {
+          if (!Array.isArray(old)) return old;
+          const targetSymbol = (createdItem.symbol || variables.item?.symbol || '').trim().toUpperCase();
+          return old.map((list) => {
+            if (list.id !== variables.listId) return list;
+            const items = Array.isArray(list.items) ? list.items : [];
+            const existingIdx = items.findIndex(
+              (item: any) => item.id === createdItem.id || item.symbol?.trim().toUpperCase() === targetSymbol
+            );
+            const nextItems =
+              existingIdx >= 0
+                ? items.map((item: any, idx: number) => (idx === existingIdx ? createdItem : item))
+                : [...items, createdItem];
+            return { ...list, items: nextItems };
+          });
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['watchlists'] });
       queryClient.invalidateQueries({ queryKey: ['watchlist-ai-rankings', variables.listId] });
       queryClient.invalidateQueries({ queryKey: ['watchlist-ai-rankings'] });
@@ -73,7 +102,16 @@ export function useRemoveWatchlistItem() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: dashboardService.removeWatchlistItem,
-    onSuccess: () => {
+    onSuccess: (_, itemId) => {
+      queryClient.setQueryData(['watchlists'], (old: any[] | undefined) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((list) => ({
+          ...list,
+          items: Array.isArray(list.items)
+            ? list.items.filter((item: any) => item.id !== itemId)
+            : []
+        }));
+      });
       queryClient.invalidateQueries({ queryKey: ['watchlists'] });
       queryClient.invalidateQueries({ queryKey: ['watchlist-ai-rankings'] });
       toast.success('Asset removed from watchlist');

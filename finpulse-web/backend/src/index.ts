@@ -36,9 +36,12 @@ app.use(helmet({
       connectSrc: ["'self'", 'https://generativelanguage.googleapis.com', 'https://api.groq.com'],
       frameAncestors: ["'none'"],
       objectSrc: ["'none'"],
+      ...(isProduction ? {} : { upgradeInsecureRequests: null }),
     },
   },
   crossOriginEmbedderPolicy: false, // Disable for iframe-embedded charts compatibility
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 const allowedOrigins = isProduction ? [] : ['http://localhost:5173', 'http://localhost:3000'];
 if (process.env.FRONTEND_URL) {
@@ -53,7 +56,8 @@ app.use(cors({
     }
     cb(new Error(`Blocked by CORS: ${origin}`));
   },
-  credentials: true
+  credentials: true,
+  maxAge: 86400,
 }));
 app.use(express.json());
 
@@ -160,6 +164,9 @@ async function startServer() {
     server = app.listen(Number(PORT), '0.0.0.0', () => {
       console.error(`[Server] running on port ${PORT}`);
     });
+    // Prevent 5s Node default keep-alive timeout from dropping sockets mid-transfer behind Cloudflare/Render proxies
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
   } catch (err) {
     console.error('[Database] Connection failed on startup:', err);
     process.exit(1);

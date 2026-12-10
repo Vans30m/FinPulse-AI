@@ -77,8 +77,8 @@
 //   ];
 
 //   return (
-//     <div className="rounded-2xl border border-slate-200/60 dark:border-slate-800/80 p-6 bg-white dark:bg-night-900 shadow-lg">
-//       <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-5 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+//     <div className="rounded-2xl border border-slate-200/60 dark:border-[#242424] p-6 bg-white dark:bg-night-900 shadow-lg">
+//       <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-5 flex items-center gap-2 border-b border-slate-100 dark:border-[#242424] pb-3">
 //         📊 Overview Statistics
 //       </h3>
 //       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

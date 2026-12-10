@@ -2,12 +2,11 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../prisma.js';
-import { protect, type AuthenticatedRequest } from '../utils/auth.js';
+import { protect, JWT_SECRET, type AuthenticatedRequest } from '../utils/auth.js';
 import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType } from 'docx';
 import PDFDocument from 'pdfkit';
 
 const profileRoutes = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'finpulse-secret-key-123456';
 
 function stripRemovedPreferences(prefs: unknown): Record<string, any> | null {
   if (!prefs || typeof prefs !== 'object') return null;

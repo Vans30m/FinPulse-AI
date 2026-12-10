@@ -7,7 +7,7 @@ const API_BASE_URL =
   import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") ||
   (import.meta.env.DEV ? "" : "http://localhost:3000");
 
-const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
+const DEFAULT_FETCH_TIMEOUT_MS = 65_000;
 
 export class ApiRequestError extends Error {
   constructor(message: string) {

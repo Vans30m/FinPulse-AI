@@ -39,7 +39,7 @@ function TradingViewCalendar() {
 
   return (
     <div className="rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-4 sm:p-5 h-[580px] sm:h-[620px] overflow-hidden flex flex-col shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)]">
-      <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+      <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-slate-100 dark:border-[#242424]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
             <Calendar className="h-4 w-4" />
@@ -72,7 +72,7 @@ export default function News() {
     <div className="space-y-5 sm:space-y-8 w-full max-w-7xl mx-auto px-2 sm:px-3 md:px-1 relative animate-fadeIn">
 
       {/* Header Section - Harmonized with Performance Analytics */}
-      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-[#242424] pb-4">
         <div className="min-w-0 max-w-full">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <h1 className="text-lg sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">

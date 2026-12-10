@@ -5,12 +5,13 @@ import Header from './components/layout/header';
 import Footer from './components/layout/footer';
 import LoginModal from './features/auth/LoginModal';
 import { Toaster } from 'react-hot-toast';
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import AssetChartModal from "./components/charts/AssetChartModal";
 import { useChart } from "./context/ChartContext";
+import { useQueryClient } from '@tanstack/react-query';
 import { useTheme } from './context/ThemeContext';
-import { profileService } from './profile/services/profileService';
+import { profileService, clearProfileSessionCache } from './profile/services/profileService';
 
 const Watchlist = lazy(() => import('./features/dashboard/components/Watchlist'));
 const PortfolioDashboard = lazy(() => import('./features/portfolio/components/PortfolioDashboard'));
@@ -52,9 +53,8 @@ function ProtectedRoute({ isLoggedIn, children }: { isLoggedIn: boolean; childre
 }
 
 export default function App() {
-  const location = useLocation();
+  const queryClient = useQueryClient();
   const { syncThemeFromProfile } = useTheme();
-  const isSecondaryPage = location.pathname !== '/pulse' && !location.pathname.startsWith('/screener');
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem('finpulse_token'));
 
   // Scroll to top on navigation/page change
@@ -86,6 +86,10 @@ export default function App() {
   // Listen for force-login events dispatched by any page when their API call returns 401
   useEffect(() => {
     const handleForceLogin = () => {
+      localStorage.removeItem('finpulse_token');
+      localStorage.removeItem('finpulse-token');
+      sessionStorage.removeItem('finpulse_pin_verified');
+      clearProfileSessionCache();
       setIsLoggedIn(false);
       setIsLoginModalOpen(true);
     };
@@ -119,6 +123,9 @@ export default function App() {
           setIsLoggedIn(true);
           sessionStorage.setItem('finpulse_pin_verified', 'true');
           setIsLoginModalOpen(false);
+          clearProfileSessionCache();
+          queryClient.invalidateQueries({ queryKey: ['watchlists'] });
+          queryClient.invalidateQueries({ queryKey: ['portfolio-holdings'] });
           profileService.getProfile()
             .then(data => {
               syncThemeFromProfile(data?.preferences?.theme, true);
@@ -130,10 +137,13 @@ export default function App() {
         onLogout={() => {
           setIsLoggedIn(false);
           setIsLoginModalOpen(false);
+          clearProfileSessionCache();
+          queryClient.setQueryData(['watchlists'], []);
+          queryClient.removeQueries({ queryKey: ['watchlist-ai-rankings'] });
         }}
       />
 
-      <div className={`min-h-screen flex flex-col bg-slate-50 dark:bg-night-900 text-slate-900 dark:text-slate-200 transition-colors duration-300 overflow-x-clip ${isSecondaryPage ? 'secondary-page' : ''}`}>
+      <div className="min-h-screen flex flex-col bg-[#f4f7fb] dark:bg-[#080808] text-slate-900 dark:text-[#f5f5f5] transition-colors duration-300 overflow-x-clip">
 
       <div className="fixed inset-0 pointer-events-none z-0 bg-grid opacity-60 dark:opacity-40 transition-opacity" />
 
@@ -148,7 +158,7 @@ export default function App() {
         position="bottom-right"
         toastOptions={{
           duration: 4000,
-          className: 'bg-white dark:bg-night-900 dark:text-white border border-slate-200 dark:border-white/10 shadow-xl rounded-2xl text-sm font-bold',
+          className: 'bg-white dark:bg-[#111111] dark:text-white border border-slate-200 dark:border-[#242424] shadow-xl rounded-xl text-sm font-bold',
           success: {
             iconTheme: {
               primary: '#10b981', // Emerald green

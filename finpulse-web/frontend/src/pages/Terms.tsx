@@ -4,7 +4,7 @@ export default function Terms() {
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Header */}
-      <div className="flex items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
+      <div className="flex items-center gap-4 border-b border-slate-200 dark:border-[#242424] pb-6">
         <div className="p-3 rounded-2xl bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-600">
           <FileText className="h-8 w-8" />
         </div>

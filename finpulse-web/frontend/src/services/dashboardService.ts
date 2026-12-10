@@ -20,6 +20,9 @@ export const dashboardService = {
     const res = await fetch(`${API_BASE}/portfolio/transactions`, {
       headers: getHeaders()
     });
+    if (res.status === 401) {
+      window.dispatchEvent(new CustomEvent('finpulse:force-login'));
+    }
     if (!res.ok) throw new Error('Failed to fetch transactions');
     return res.json();
   },
@@ -45,9 +48,14 @@ export const dashboardService = {
 
   // WATCHLISTS
   async getWatchlists(): Promise<any[]> {
+    const token = localStorage.getItem('finpulse_token') || localStorage.getItem('finpulse-token');
+    if (!token) return [];
     const res = await fetch(`${API_BASE}/watchlists`, {
       headers: getHeaders()
     });
+    if (res.status === 401) {
+      window.dispatchEvent(new CustomEvent('finpulse:force-login'));
+    }
     if (!res.ok) throw new Error('Failed to fetch watchlists');
     return res.json();
   },

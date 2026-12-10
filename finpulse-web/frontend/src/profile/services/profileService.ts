@@ -1,12 +1,37 @@
 import API_BASE_URL from "../../config/api";
 const API_URL = `${API_BASE_URL}/api/profile`;
 
+function getAuthToken(): string {
+  return localStorage.getItem('finpulse_token') || localStorage.getItem('finpulse-token') || '';
+}
+
 function getHeaders() {
-  const token = localStorage.getItem('finpulse_token') || localStorage.getItem('finpulse-token') || 'simulated-jwt-token-123456';
-  return {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'Authorization': `Bearer ${token}`
   };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+let profileInFlight: { token: string; promise: Promise<UserProfileData> } | null = null;
+let profileCached: { token: string; data: UserProfileData; expiresAt: number } | null = null;
+
+export function clearProfileSessionCache() {
+  profileInFlight = null;
+  profileCached = null;
+}
+
+function handleUnauthorizedResponse(res: Response) {
+  if (res.status === 401) {
+    localStorage.removeItem('finpulse_token');
+    localStorage.removeItem('finpulse-token');
+    sessionStorage.removeItem('finpulse_pin_verified');
+    clearProfileSessionCache();
+    window.dispatchEvent(new CustomEvent('finpulse:force-login'));
+  }
 }
 
 export interface UserPreferences {
@@ -76,15 +101,42 @@ export interface WatchlistSummaryData {
 
 export const profileService = {
   async getProfile(): Promise<UserProfileData> {
-    const res = await fetch(API_URL, {
-      method: 'GET',
-      headers: getHeaders()
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Failed to fetch profile');
+    const token = getAuthToken();
+    if (!token) {
+      throw new Error('Unauthorized: Please sign in to view your profile');
     }
-    return res.json();
+
+    if (profileCached && profileCached.token === token && Date.now() < profileCached.expiresAt) {
+      return profileCached.data;
+    }
+
+    if (profileInFlight && profileInFlight.token === token) {
+      return profileInFlight.promise;
+    }
+
+    const promise = (async () => {
+      const res = await fetch(API_URL, {
+        method: 'GET',
+        headers: getHeaders()
+      });
+      if (!res.ok) {
+        handleUnauthorizedResponse(res);
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to fetch profile');
+      }
+      const data = await res.json();
+      profileCached = { token, data, expiresAt: Date.now() + 10_000 };
+      return data;
+    })();
+
+    profileInFlight = { token, promise };
+    try {
+      return await promise;
+    } finally {
+      if (profileInFlight?.promise === promise) {
+        profileInFlight = null;
+      }
+    }
   },
 
   async updateProfile(data: Partial<UserProfileData>): Promise<{ message: string; user: UserProfileData }> {
@@ -94,9 +146,11 @@ export const profileService = {
       body: JSON.stringify(data)
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Failed to update profile');
     }
+    clearProfileSessionCache();
     return res.json();
   },
 
@@ -107,9 +161,11 @@ export const profileService = {
       body: JSON.stringify({ avatar })
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Failed to upload avatar');
     }
+    clearProfileSessionCache();
     return res.json();
   },
 
@@ -120,9 +176,11 @@ export const profileService = {
       body: JSON.stringify(data)
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Failed to update preferences');
     }
+    clearProfileSessionCache();
     return res.json();
   },
 
@@ -133,6 +191,7 @@ export const profileService = {
       body: JSON.stringify(data)
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Failed to change password');
     }
@@ -140,11 +199,13 @@ export const profileService = {
   },
 
   async getSessions(): Promise<SessionData[]> {
+    if (!getAuthToken()) return [];
     const res = await fetch(`${API_URL}/sessions`, {
       method: 'GET',
       headers: getHeaders()
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Failed to fetch sessions');
     }
@@ -157,6 +218,7 @@ export const profileService = {
       headers: getHeaders()
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Failed to revoke session');
     }
@@ -169,6 +231,7 @@ export const profileService = {
       headers: getHeaders()
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Failed to revoke other sessions');
     }
@@ -181,18 +244,24 @@ export const profileService = {
       headers: getHeaders()
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Failed to delete account');
     }
+    clearProfileSessionCache();
     return res.json();
   },
 
   async getWatchlistSummary(): Promise<WatchlistSummaryData> {
+    if (!getAuthToken()) {
+      throw new Error('Unauthorized: Please sign in');
+    }
     const res = await fetch(`${API_URL}/watchlist-summary`, {
       method: 'GET',
       headers: getHeaders()
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Failed to fetch watchlist summary');
     }
@@ -205,6 +274,7 @@ export const profileService = {
       headers: getHeaders()
     });
     if (!res.ok) {
+      handleUnauthorizedResponse(res);
       throw new Error('Failed to export data');
     }
     return res.blob();

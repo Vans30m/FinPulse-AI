@@ -12,7 +12,19 @@ const router = Router();
 
 // Basic ticker format guard — also closes the prompt-injection surface
 // since anything that isn't a clean ticker never reaches the LLM prompt.
-const SYMBOL_REGEX = /^[A-Z0-9.\-=]{1,20}$/i;
+const SYMBOL_REGEX = /^[A-Z0-9.\-=^&]{1,20}$/i;
+
+function fetchQuoteWithTimeout(symbol: string, timeoutMs = 2500): Promise<any> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    (yahooFinance as any).quote(symbol).finally(() => {
+      if (timer) clearTimeout(timer);
+    }),
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve(null), timeoutMs);
+    }),
+  ]);
+}
 
 // GET /api/watchlists
 router.get('/watchlists', protect, async (req: AuthenticatedRequest, res: Response) => {
@@ -24,7 +36,7 @@ router.get('/watchlists', protect, async (req: AuthenticatedRequest, res: Respon
 
     let watchlists = await prisma.watchlist.findMany({
       where: { userId },
-      include: { items: true },
+      include: { items: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] } },
       orderBy: { createdAt: 'asc' }
     });
 
@@ -115,28 +127,31 @@ router.post('/watchlists', protect, async (req: AuthenticatedRequest, res: Respo
       include: { items: true }
     });
 
-    // Delete any other empty watchlists belonging to this user
-    try {
-      const otherWatchlists = await prisma.watchlist.findMany({
-        where: {
-          userId,
-          id: { not: newWatchlist.id }
-        },
-        include: { items: true }
-      });
-      const emptyWatchlistIds = otherWatchlists
-        .filter(w => !w.items || w.items.length === 0)
-        .map(w => w.id);
-
-      if (emptyWatchlistIds.length > 0) {
-        await prisma.watchlist.deleteMany({
+    // Clean up only the auto-created empty "Watchlist 1" placeholder if the user creates a custom list
+    if (name !== 'Watchlist 1') {
+      try {
+        const placeholderLists = await prisma.watchlist.findMany({
           where: {
-            id: { in: emptyWatchlistIds }
-          }
+            userId,
+            id: { not: newWatchlist.id },
+            name: 'Watchlist 1',
+          },
+          include: { items: true }
         });
+        const emptyPlaceholderIds = placeholderLists
+          .filter(w => !w.items || w.items.length === 0)
+          .map(w => w.id);
+
+        if (emptyPlaceholderIds.length > 0) {
+          await prisma.watchlist.deleteMany({
+            where: {
+              id: { in: emptyPlaceholderIds }
+            }
+          });
+        }
+      } catch (err: any) {
+        console.error('Failed to clean up empty default watchlist:', err.message);
       }
-    } catch (err: any) {
-      console.error('Failed to clean up empty watchlists:', err.message);
     }
 
     res.status(201).json(newWatchlist);
@@ -186,10 +201,12 @@ router.post('/watchlists/:listId/items', protect, async (req: AuthenticatedReque
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
+    const cleanSymbol = typeof symbol === 'string' ? symbol.trim().toUpperCase() : '';
+
     // FIX: reject non-string / malformed symbols instead of only falsy ones.
     // This also prevents junk strings from ever reaching the LLM prompt.
-    if (!symbol || typeof symbol !== 'string' || !SYMBOL_REGEX.test(symbol)) {
-      return res.status(400).json({ error: 'Symbol must be a valid ticker (letters/numbers/dots/dashes, up to 20 chars)' });
+    if (!cleanSymbol || !SYMBOL_REGEX.test(cleanSymbol)) {
+      return res.status(400).json({ error: 'Symbol must be a valid ticker (up to 20 chars)' });
     }
 
     if (notes !== undefined && notes !== null && (typeof notes !== 'string' || notes.length > 500)) {
@@ -210,7 +227,7 @@ router.post('/watchlists/:listId/items', protect, async (req: AuthenticatedReque
       where: {
         watchlistId_symbol: {
           watchlistId: listId,
-          symbol: symbol.toUpperCase()
+          symbol: cleanSymbol
         }
       },
       update: {
@@ -218,7 +235,7 @@ router.post('/watchlists/:listId/items', protect, async (req: AuthenticatedReque
       },
       create: {
         watchlistId: listId,
-        symbol: symbol.toUpperCase(),
+        symbol: cleanSymbol,
         notes: notes || null,
         userId: userId,
       }
@@ -226,7 +243,7 @@ router.post('/watchlists/:listId/items', protect, async (req: AuthenticatedReque
 
     let quote: any = null;
     try {
-      quote = await (yahooFinance as any).quote(item.symbol);
+      quote = await fetchQuoteWithTimeout(item.symbol);
     } catch (err: any) {
       console.error('Failed to fetch quote for new watchlist item:', err.message);
     }
