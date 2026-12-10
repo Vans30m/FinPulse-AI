@@ -32,7 +32,7 @@ export default function PaperTradingLedger({
     <div className="glass-panel overflow-hidden shadow-lg transition-all duration-300 relative group">
       <div className="absolute inset-0 bg-gradient-to-br from-blue-600/[0.01] via-transparent to-purple-500/[0.02] pointer-events-none" />
       
-      <div className="p-6 bg-slate-50/50 dark:bg-white/[0.01] border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-6 bg-slate-50/50 dark:bg-white/[0.01] border-b border-slate-100 dark:border-[#242424] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <span>Paper Trading Ledger</span>
@@ -52,7 +52,7 @@ export default function PaperTradingLedger({
         ) : (
           <table className="w-full text-left border-collapse table-auto">
             <thead>
-              <tr className="sticky top-0 z-10 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider bg-slate-50 dark:bg-night-900">
+              <tr className="sticky top-0 z-10 border-b border-slate-100 dark:border-[#242424] text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider bg-slate-50 dark:bg-[#141414]">
                 <th className="py-4 px-6 hidden md:table-cell">Timestamp</th>
                 <th className="py-4 px-4">Asset</th>
                 <th className="py-4 px-4 text-center">Type</th>
@@ -98,7 +98,7 @@ export default function PaperTradingLedger({
                     </td>
                     <td className="py-4 px-4">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 text-[9px] font-black rounded border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-white/5 text-slate-800 dark:text-slate-200">
+                        <span className="px-2 py-0.5 text-[9px] font-black rounded border border-slate-200 dark:border-[#242424] bg-slate-100 dark:bg-white/5 text-slate-800 dark:text-slate-200">
                           {tx.symbol}
                         </span>
                         <span className="text-xs font-bold text-slate-700 dark:text-slate-300 font-sans truncate max-w-[150px]">

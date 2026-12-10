@@ -72,19 +72,19 @@ export default function PortfolioAllocationChart({
         </ResponsiveContainer>
 
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="rounded-full border border-slate-200/60 dark:border-white/5 bg-white/85 dark:bg-[#0c1120]/85 px-4 py-2 text-center shadow-md backdrop-blur-sm">
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">Total Capital</p>
+          <div className="rounded-full border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] px-4 py-2 text-center shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Total Capital</p>
             <p className="mt-0.5 text-base font-black text-slate-900 dark:text-white">{currencySymbol}{total.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
           </div>
         </div>
       </div>
 
       {/* Custom Clean Legend Grid */}
-      <div className="mt-4 sm:mt-6 grid grid-cols-2 sm:grid-cols-2 gap-2 sm:gap-4 border-t border-slate-100 dark:border-slate-800/60 pt-3 sm:pt-5">
+      <div className={`mt-4 sm:mt-6 grid gap-2 sm:gap-4 border-t border-slate-100 dark:border-[#242424] pt-3 sm:pt-5 ${data.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
         {data.map((item, index) => {
           const pct = total > 0 ? ((item.value / total) * 100).toFixed(0) : "0";
           return (
-            <div key={item.name} className="rounded-2xl border border-slate-200/60 dark:border-white/5 bg-slate-50/60 dark:bg-white/[0.02] p-2.5 sm:p-4 min-w-0">
+            <div key={item.name} className="rounded-xl border border-slate-200 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414] p-3 sm:p-4 min-w-0">
               <div className="flex items-start gap-1.5 sm:gap-3 min-w-0">
                 <div 
                   className="h-3.5 w-3.5 rounded-full shrink-0 mt-1" 

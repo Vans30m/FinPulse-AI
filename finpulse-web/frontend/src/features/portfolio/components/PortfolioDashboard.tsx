@@ -1185,6 +1185,18 @@ export default function PortfolioDashboard() {
       isPositive: overallReturnPercent >= 0,
       iconKey: "return",
     },
+    {
+      id: "booked-pnl",
+      title: "Booked P&L",
+      value: Math.abs(totalBookedPL),
+      format: "currency",
+      helperText: "Realized gain or loss from closed positions.",
+      trendLabel: totalBookedPL >= 0 ? "Booked gain" : "Booked loss",
+      isPositive: totalBookedPL >= 0,
+      iconKey: "cash",
+      actionLabel: "History",
+      onClick: () => setIsBookedHistoryOpen(true),
+    },
   ];
   const convertedPerformanceData = useMemo(() => {
     if (isSandboxMode) {
@@ -1518,12 +1530,12 @@ export default function PortfolioDashboard() {
 
   return (
     <div className="space-y-8 w-full max-w-7xl mx-auto px-1 relative">
-      <div className="flex flex-col gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+      <div className="flex flex-col gap-4 border-b border-slate-100 dark:border-[#242424] pb-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex items-center gap-2 sm:gap-3 flex-nowrap">
               <h1 className="text-xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display whitespace-nowrap">
-                {isSandboxMode ? 'Paper Sandbox' : 'Asset Portfolio'}
+                {isSandboxMode ? 'Paper Trading' : 'Portfolio'}
               </h1>
               <button
                 onClick={() => setIsSandboxMode(!isSandboxMode)}
@@ -1532,16 +1544,16 @@ export default function PortfolioDashboard() {
                   : 'bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-400 text-white border-transparent'
                   }`}
               >
-                <span className="hidden sm:inline">{isSandboxMode ? 'Switch to Portfolio Tracker' : 'Switch to Paper Trading'}</span>
+                <span className="hidden sm:inline">{isSandboxMode ? 'Switch to Portfolio' : 'Switch to Paper Trading'}</span>
                 <span className="inline sm:hidden">{isSandboxMode ? 'Portfolio' : 'Paper Trade'}</span>
               </button>
             </div>
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
-              {isSandboxMode ? 'Test strategies in real-time with $100k virtual cash balance.' : 'Global allocation breakdown with modular tracking.'}
+              {isSandboxMode ? 'Practice trades using a $100k virtual balance.' : 'Track your holdings, allocation, and realized P&L.'}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-3">
             {isSandboxMode ? (
               <button
                 onClick={() => setIsSandboxOpen(true)}
@@ -1607,7 +1619,7 @@ export default function PortfolioDashboard() {
               </button>
 
               {showExportDropdown && (
-                <div className="absolute right-0 mt-2 w-48 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#121a2a] shadow-xl overflow-hidden z-50 p-1.5">
+                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] shadow-xl overflow-hidden z-50 p-1.5">
                   <button
                     onClick={() => {
                       exportPortfolioToCSV(false);
@@ -1663,57 +1675,6 @@ export default function PortfolioDashboard() {
         )}
       </div>
 
-      {/* Portfolio Stats Summary Header row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-        <div className="glass-panel p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-slate-350 dark:hover:border-slate-850 hover:shadow-lg transition-all duration-300 min-w-0">
-          <div className="flex p-2 rounded-xl bg-blue-50 dark:bg-blue-600/10 text-blue-600 dark:text-blue-600 shrink-0">
-            <TrendingUp className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 w-full text-left">
-            <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
-              <span className="hidden sm:inline">Portfolio Net Value</span>
-              <span className="inline sm:hidden">Net Value</span>
-            </p>
-            <h3 className="text-sm sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 truncate">
-              {displayCurrency}{totalHoldingsValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-            </h3>
-          </div>
-        </div>
-
-        <div className="glass-panel p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-slate-350 dark:hover:border-slate-850 hover:shadow-lg transition-all duration-300 min-w-0">
-          <div className="flex p-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-            <TrendingUp className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 w-full text-left">
-            <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
-              <span className="hidden sm:inline">Total Returns</span>
-              <span className="inline sm:hidden">Returns</span>
-            </p>
-            <h3 className={`text-sm sm:text-2xl font-black mt-0.5 truncate ${totalGain >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-              {totalGain >= 0 ? '+' : ''}{displayCurrency}{totalGain.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-            </h3>
-          </div>
-        </div>
-
-        <div
-          onClick={() => setIsBookedHistoryOpen(true)}
-          className="glass-panel p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-slate-350 dark:hover:border-slate-850 hover:shadow-lg transition-all duration-300 cursor-pointer group min-w-0"
-        >
-          <div className="flex p-2 rounded-xl bg-amber-50 dark:bg-amber-550/10 text-amber-600 dark:text-amber-400 shrink-0 group-hover:scale-110 transition-transform">
-            <TrendingUp className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 w-full text-left">
-            <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
-              <span className="hidden sm:inline">Booked P&L</span>
-              <span className="inline sm:hidden">Booked</span>
-            </p>
-            <h3 className={`text-sm sm:text-2xl font-black mt-0.5 truncate ${totalBookedPL >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-              {totalBookedPL >= 0 ? '+' : ''}{displayCurrency}{totalBookedPL.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-            </h3>
-          </div>
-        </div>
-      </div>
-
       <PortfolioSummarySection
         metrics={summaryMetrics}
         currencySymbol={displayCurrency}
@@ -1747,27 +1708,26 @@ export default function PortfolioDashboard() {
 
       {/* Currency Split Info Banner */}
       {activeMarket === 'all' && (
-        <div className="bg-slate-50 dark:bg-[#121a2a]/35 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs font-medium text-slate-600 dark:text-slate-400 mb-6">
+        <div className="bg-slate-50 dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs font-medium text-slate-600 dark:text-slate-400 mb-6">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
             <span>Unified Global View: domestic INR holdings are converted to USD (1 USD = {usdToInrRate.toFixed(4)} INR) to calculate consolidated totals.</span>
           </div>
           <div className="flex items-center gap-3.5 flex-wrap">
             <span className="font-bold text-slate-700 dark:text-slate-350">Asset Segment Splits:</span>
-            <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">Domestic: <strong className="text-slate-950 dark:text-white">₹{portfolioSplits.inrVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>
-            {portfolioSplits.usdVal > 0 && <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">US Market: <strong className="text-slate-950 dark:text-white">${portfolioSplits.usdVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
-            {portfolioSplits.cryptoVal > 0 && <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">Crypto: <strong className="text-slate-950 dark:text-white">${portfolioSplits.cryptoVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
-            {portfolioSplits.otherVal > 0 && <span className="bg-slate-100 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/50">Other Markets: <strong className="text-slate-950 dark:text-white">${portfolioSplits.otherVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
+            <span className="bg-slate-100 dark:bg-[#141414] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424]/50">Domestic: <strong className="text-slate-950 dark:text-white">₹{portfolioSplits.inrVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>
+            {portfolioSplits.usdVal > 0 && <span className="bg-slate-100 dark:bg-[#141414] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424]/50">US Market: <strong className="text-slate-950 dark:text-white">${portfolioSplits.usdVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
+            {portfolioSplits.cryptoVal > 0 && <span className="bg-slate-100 dark:bg-[#141414] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424]/50">Crypto: <strong className="text-slate-950 dark:text-white">${portfolioSplits.cryptoVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
+            {portfolioSplits.otherVal > 0 && <span className="bg-slate-100 dark:bg-[#141414] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424]/50">Other Markets: <strong className="text-slate-950 dark:text-white">${portfolioSplits.otherVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>}
           </div>
         </div>
       )}
 
       {/* 2. Unified Holdings Card (Full-width Section below main chart) */}
       <div className="glass-panel overflow-hidden shadow-lg transition-all duration-300">
-        <div className="p-6 bg-slate-50/50 dark:bg-white/[0.01] border-b border-slate-100 dark:border-slate-800/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="p-6 bg-slate-50/50 dark:bg-white/[0.01] border-b border-slate-100 dark:border-[#242424] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Portfolio Positions</h2>
-            <p className="text-xs text-slate-400 dark:text-slate-500">Live holdings index list across active categories.</p>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Holdings</h2>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -1796,7 +1756,7 @@ export default function PortfolioDashboard() {
         </div>
 
         {/* Holdings Filter Bar */}
-        <div className="p-3.5 sm:p-4 bg-slate-50/50 dark:bg-white/[0.02] border-b border-slate-100 dark:border-slate-800/60 flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch sm:items-center justify-between">
+        <div className="p-3.5 sm:p-4 bg-slate-50/50 dark:bg-white/[0.02] border-b border-slate-100 dark:border-[#242424] flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch sm:items-center justify-between">
           {/* Search Input */}
           <div className="relative flex-1 min-w-[200px] max-w-full sm:max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 dark:text-slate-500 pointer-events-none" />
@@ -1805,7 +1765,7 @@ export default function PortfolioDashboard() {
               placeholder="Search by symbol or name..."
               value={holdingSearch}
               onChange={(e) => setHoldingSearch(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 text-xs bg-white dark:bg-slate-900/90 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500 dark:focus:border-blue-600 transition-colors shadow-sm"
+              className="w-full pl-9 pr-8 py-2 text-xs bg-white dark:bg-[#141414] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-[#242424] rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500 dark:focus:border-blue-600 transition-colors shadow-sm"
             />
             {holdingSearch && (
               <button
@@ -1826,7 +1786,7 @@ export default function PortfolioDashboard() {
                 value={holdingFilterGain}
                 onChange={(e) => setHoldingFilterGain(e.target.value as any)}
                 aria-label="Filter positions by gain or loss"
-                className="w-full sm:w-auto appearance-none pl-3 pr-7 py-2 text-xs font-semibold bg-white dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-blue-600 cursor-pointer shadow-sm transition-colors"
+                className="w-full sm:w-auto appearance-none pl-3 pr-7 py-2 text-xs font-semibold bg-white dark:bg-[#141414] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#242424] rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-blue-600 cursor-pointer shadow-sm transition-colors"
               >
                 <option value="all">All Positions</option>
                 <option value="gainers">Gainers Only</option>
@@ -1841,7 +1801,7 @@ export default function PortfolioDashboard() {
                 value={holdingSortBy}
                 onChange={(e) => setHoldingSortBy(e.target.value as any)}
                 aria-label="Sort positions by field"
-                className="w-full sm:w-auto appearance-none pl-3 pr-7 py-2 text-xs font-semibold bg-white dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-blue-600 cursor-pointer shadow-sm transition-colors"
+                className="w-full sm:w-auto appearance-none pl-3 pr-7 py-2 text-xs font-semibold bg-white dark:bg-[#141414] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#242424] rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-blue-600 cursor-pointer shadow-sm transition-colors"
               >
                 <option value="marketValue">Sort: Market Value</option>
                 <option value="totalGain">Sort: Total Gain</option>
@@ -1856,7 +1816,7 @@ export default function PortfolioDashboard() {
             <button
               type="button"
               onClick={() => setHoldingSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
-              className="inline-flex items-center justify-center gap-1 px-3 py-2 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 transition-colors shadow-sm shrink-0 font-bold text-xs"
+              className="inline-flex items-center justify-center gap-1 px-3 py-2 bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 transition-colors shadow-sm shrink-0 font-bold text-xs"
               title={`Sort ${holdingSortOrder === 'asc' ? 'Descending' : 'Ascending'}`}
               aria-label={`Toggle sort order: currently ${holdingSortOrder === 'asc' ? 'ascending' : 'descending'}`}
             >
@@ -1869,7 +1829,7 @@ export default function PortfolioDashboard() {
         <div className="w-full overflow-x-auto scrollbar-thin scrollbar-thumb-slate-350 dark:scrollbar-thumb-slate-800">
           <table className="hidden md:table w-full text-left border-collapse table-auto">
             <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-800/60 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider bg-slate-50/50 dark:bg-white/[0.01]">
+              <tr className="border-b border-slate-100 dark:border-[#242424] text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider bg-slate-50/50 dark:bg-white/[0.01]">
                 <th className="py-4 px-4">Asset</th>
                 <th className="py-4 px-4 text-right hidden sm:table-cell">Qty</th>
                 <th className="py-4 px-4 text-right hidden md:table-cell">Avg Cost</th>
@@ -1966,7 +1926,7 @@ export default function PortfolioDashboard() {
                             handleDeleteHolding(asset.id, asset.name);
                           }
                         }}
-                        className="inline-flex items-center justify-center p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
+                        className="inline-flex items-center justify-center p-1.5 rounded-lg border border-slate-200 dark:border-[#242424] text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
                         title={Math.abs(asset.shares) > 0.0001 ? (asset.shares < 0 ? "Cover short position / Close trade" : "Close trade / Realize profit") : "Remove asset permanently"}
                       >
                         <X className="h-3.5 w-3.5" />
@@ -2048,7 +2008,7 @@ export default function PortfolioDashboard() {
                           handleDeleteHolding(asset.id, asset.name);
                         }
                       }}
-                      className="flex items-center justify-center p-1 rounded-lg border border-slate-200 dark:border-slate-800 text-rose-550 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all min-w-[28px] min-h-[28px]"
+                      className="flex items-center justify-center p-1 rounded-lg border border-slate-200 dark:border-[#242424] text-rose-550 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all min-w-[28px] min-h-[28px]"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -2082,13 +2042,12 @@ export default function PortfolioDashboard() {
         <div className="glass-panel p-6 overflow-hidden shadow-lg transition-all duration-300 relative group">
           <div className="absolute inset-0 bg-gradient-to-br from-blue-600/[0.03] via-transparent to-blue-500/[0.04] pointer-events-none" />
 
-          <div className="relative flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 border-b border-slate-100 dark:border-slate-800/60 pb-5">
+          <div className="relative flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 border-b border-slate-100 dark:border-[#242424] pb-5">
             <div>
-              <div className="flex items-center gap-2.5 mb-2">
+              <div className="flex items-center gap-2.5">
                 <PieChart className="h-5 w-5 text-blue-600 dark:text-blue-600" />
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Portfolio Allocation</h2>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Allocation</h2>
               </div>
-              <p className="text-xs text-slate-400 dark:text-slate-500 max-w-xl">A concentrated view of how your capital is distributed across markets, with the largest allocation highlighted for faster reading.</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -2128,8 +2087,8 @@ export default function PortfolioDashboard() {
       {/* MODAL WITH NEW DEBOUNCED SEARCH */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 dark:bg-night-950/80 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setIsModalOpen(false)} />
-          <div className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-night-900 shadow-2xl animate-in fade-in zoom-in-95 duration-200 p-6">
+          <div className="absolute inset-0 bg-slate-900/40 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setIsModalOpen(false)} />
+          <div className="relative z-10 w-full max-w-md overflow-hidden rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] shadow-2xl animate-in fade-in zoom-in-95 duration-200 p-6">
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display">Add Asset Position</h3>
               <button onClick={() => setIsModalOpen(false)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
@@ -2175,7 +2134,7 @@ export default function PortfolioDashboard() {
                       setShowSuggestions(true);
                     }}
                     onFocus={() => setShowSuggestions(true)}
-                    className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white pr-10 focus:border-blue-500 dark:focus:border-blue-600 transition-colors"
+                    className="w-full bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white pr-10 focus:border-blue-500 dark:focus:border-blue-600 transition-colors"
                     placeholder="Search by symbol or name (e.g. RELIANCE, AAPL)"
                     required
                   />
@@ -2183,7 +2142,7 @@ export default function PortfolioDashboard() {
                 </div>
 
                 {showSuggestions && assetSuggestions.length > 0 && (
-                  <div className="absolute z-50 w-full mt-1.5 bg-white dark:bg-night-900 border border-slate-200 dark:border-white/10 rounded-xl shadow-xl max-h-48 overflow-y-auto custom-scrollbar">
+                  <div className="absolute z-50 w-full mt-1.5 bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl max-h-48 overflow-y-auto custom-scrollbar">
                     {assetSuggestions.map((asset, idx) => (
                       <div
                         key={asset.symbol || idx}
@@ -2278,7 +2237,7 @@ export default function PortfolioDashboard() {
       {/* Close Position Modal */}
       {isCloseModalOpen && closeTradeAsset && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 dark:bg-night-950/80 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setIsCloseModalOpen(false)} />
+          <div className="absolute inset-0 bg-slate-900/40 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setIsCloseModalOpen(false)} />
           <div className="close-position-modal relative z-10 w-full max-w-md overflow-hidden rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-white dark:bg-[#111111] shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-start justify-between border-b border-slate-200 dark:border-[#242424] px-5 py-4">
               <div className="min-w-0">
@@ -2395,10 +2354,10 @@ export default function PortfolioDashboard() {
       {/* Booked P&L History Modal */}
       {isBookedHistoryOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 dark:bg-night-950/80 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setIsBookedHistoryOpen(false)} />
-          <div className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-night-900 shadow-2xl animate-in fade-in zoom-in-95 duration-200 p-6">
+          <div className="absolute inset-0 bg-slate-900/40 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setIsBookedHistoryOpen(false)} />
+          <div className="relative z-10 w-full max-w-md overflow-hidden rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] shadow-2xl animate-in fade-in zoom-in-95 duration-200 p-6">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display">Booked P&L History</h3>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display">Booked P&amp;L History</h3>
               <button onClick={() => setIsBookedHistoryOpen(false)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
                 <X className="h-4 w-4" />
               </button>
@@ -2406,7 +2365,7 @@ export default function PortfolioDashboard() {
 
             <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
               {bookedAssets.map(asset => (
-                <div key={asset.id} className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01] hover:bg-slate-100/50 dark:hover:bg-white/[0.02] transition-colors">
+                <div key={asset.id} className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200/80 dark:border-[#242424] bg-slate-50/50 dark:bg-[#161616] transition-colors">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className={`px-2 py-0.5 text-[9px] font-black rounded border leading-tight ${getHoldingColorClass(asset.sectionId, asset.ticker).bg} ${getHoldingColorClass(asset.sectionId, asset.ticker).text} ${getHoldingColorClass(asset.sectionId, asset.ticker).border}`}>
@@ -2430,7 +2389,7 @@ export default function PortfolioDashboard() {
                           loadPortfolioData();
                         }, 500);
                       }}
-                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
+                      className="p-1.5 rounded-lg border border-slate-200 dark:border-[#242424] text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
                       title={asset.shares > 0 ? "Clear booked P&L history" : "Delete history entry"}
                     >
                       <X className="h-3.5 w-3.5" />

@@ -163,8 +163,8 @@ export default function PaperTradingOrderModal({
           -moz-appearance: textfield;
         }
       `}</style>
-      <div className="absolute inset-0 bg-slate-900/40 dark:bg-night-950/80 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090d1a] shadow-2xl p-6 text-slate-105 font-sans">
+      <div className="absolute inset-0 bg-slate-900/40 dark:bg-black/75 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] shadow-2xl p-6 font-sans">
         <div className="flex justify-between items-center mb-6">
           <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <span>Paper Trading Sandbox</span>
@@ -175,7 +175,7 @@ export default function PaperTradingOrderModal({
         </div>
 
         {/* Buy/Sell Action Picker */}
-        <div className="flex p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800 mb-6">
+        <div className="flex p-1 bg-slate-100 dark:bg-[#141414] rounded-xl border border-slate-200 dark:border-[#242424] mb-6">
           <button
             type="button"
             onClick={() => setTradeType('BUY')}
@@ -214,7 +214,7 @@ export default function PaperTradingOrderModal({
                   setShowSuggestions(true);
                 }}
                 onFocus={() => setShowSuggestions(true)}
-                className="w-full bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white pr-10 focus:border-blue-500 transition-colors"
+                className="w-full bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white pr-10 focus:border-blue-500 transition-colors"
                 placeholder="Search symbol (e.g. RELIANCE, AAPL, BTC-USD)"
                 required
               />
@@ -222,18 +222,18 @@ export default function PaperTradingOrderModal({
             </div>
 
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute z-50 w-full mt-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl max-h-48 overflow-y-auto">
+              <div className="absolute z-50 w-full mt-1.5 bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl max-h-48 overflow-y-auto">
                 {suggestions.map((asset) => (
                   <div
                     key={asset.symbol}
                     onClick={() => handleSelectAsset(asset)}
-                    className="px-4 py-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 flex justify-between items-center border-b border-slate-100 dark:border-slate-800/50 last:border-0"
+                    className="px-4 py-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 flex justify-between items-center border-b border-slate-100 dark:border-[#242424]/50 last:border-0"
                   >
                     <div>
                       <span className="text-xs font-black text-slate-950 dark:text-white">{asset.symbol}</span>
                       <span className="text-[10px] text-slate-450 block">{asset.name}</span>
                     </div>
-                    <span className="text-[10px] text-slate-400 font-mono uppercase bg-slate-100 dark:bg-white/5 px-2 py-0.5 rounded border border-slate-200/50 dark:border-slate-800">{asset.type}</span>
+                    <span className="text-[10px] text-slate-400 font-mono uppercase bg-slate-100 dark:bg-white/5 px-2 py-0.5 rounded border border-slate-200/50 dark:border-[#242424]">{asset.type}</span>
                   </div>
                 ))}
               </div>
@@ -242,7 +242,7 @@ export default function PaperTradingOrderModal({
 
           {/* Details / Estimates */}
           {selectedAsset && (
-            <div className="bg-slate-50 dark:bg-slate-950/40 border border-slate-250 dark:border-slate-900 rounded-2xl p-3.5 space-y-2">
+            <div className="bg-slate-50 dark:bg-[#0d0d0d] border border-slate-200 dark:border-[#242424] rounded-xl p-3.5 space-y-2">
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-400 font-medium">Asset Name</span>
                 <span className="font-bold text-slate-950 dark:text-white truncate max-w-[200px]">{selectedAsset.name}</span>
@@ -254,7 +254,7 @@ export default function PaperTradingOrderModal({
                 </span>
               </div>
               {tradeType === 'SELL' && (
-                <div className="flex justify-between items-center text-xs border-t border-slate-200 dark:border-slate-900 pt-2">
+                <div className="flex justify-between items-center text-xs border-t border-slate-200 dark:border-[#242424] pt-2">
                   <span className="text-slate-400 font-medium">Own Holdings</span>
                   <span className="font-mono font-bold text-slate-950 dark:text-white">
                     {currentAvailableShares < 0 
@@ -275,7 +275,7 @@ export default function PaperTradingOrderModal({
               min="0.0001"
               step="any"
               onChange={(e) => setSharesInput(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white focus:border-blue-500 transition-colors"
+              className="w-full bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white focus:border-blue-500 transition-colors"
               placeholder="0.0"
               required
             />
@@ -283,7 +283,7 @@ export default function PaperTradingOrderModal({
 
           {/* Total Cost / Proceeds Estimate */}
           {sharesCount > 0 && selectedAsset && !livePriceLoading && (
-            <div className="border-t border-slate-200 dark:border-slate-900 pt-4 space-y-2">
+            <div className="border-t border-slate-200 dark:border-[#242424] pt-4 space-y-2">
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-400 font-medium">Estimated Value ({activeCurrency})</span>
                 <span className="font-mono font-black text-slate-950 dark:text-white">
@@ -311,7 +311,7 @@ export default function PaperTradingOrderModal({
                 ? tradeType === 'BUY'
                   ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/10'
                   : 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/10'
-                : 'bg-slate-100 dark:bg-slate-900 text-slate-400 border border-slate-250 dark:border-slate-800 cursor-not-allowed'
+                : 'bg-slate-100 dark:bg-[#141414] text-slate-400 border border-slate-250 dark:border-[#242424] cursor-not-allowed'
             }`}
           >
             {tradeType === 'BUY' ? 'Execute Buy Order' : 'Execute Sell Order'}

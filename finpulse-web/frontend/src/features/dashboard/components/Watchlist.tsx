@@ -54,9 +54,11 @@ export default function Watchlist() {
 
   useEffect(() => {
     if (watchlists.length > 0) {
-      if (!activeListId) {
+      if (!activeListId || !watchlists.some((w) => w.id === activeListId)) {
         setActiveListId(watchlists[0].id);
       }
+    } else if (activeListId) {
+      setActiveListId("");
     }
   }, [watchlists, activeListId]);
 
@@ -306,24 +308,21 @@ export default function Watchlist() {
   return (
     <div className="space-y-5 sm:space-y-8 w-full max-w-7xl mx-auto px-2 sm:px-3 md:px-1 relative animate-fadeIn">
       {/* HEADER SECTION - Harmonized with Performance Analytics */}
-      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-[#242424] pb-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4">
           <div className="min-w-0 max-w-full">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <h1 className="text-lg sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
-                Your Watchlists
+                Watchlists
               </h1>
-              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:bg-blue-600/15 dark:text-blue-500 border border-blue-500/20 dark:border-blue-600/30 shrink-0">
-                Signal Radar
-              </span>
               {(addItemMutation.isPending || removeItemMutation.isPending || updateItemMutation.isPending) && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-blue-600 bg-blue-500/10 dark:bg-blue-600/10 px-2.5 py-0.5 rounded-full">
                   <Loader2 className="h-3 w-3 animate-spin" /> Saving…
                 </span>
               )}
             </div>
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-200 mt-1">
-              Curate custom asset radars, track live price breadth & inspect automated AI rankings.
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+              Track saved symbols, daily moves, and notes.
             </p>
           </div>
         </div>
@@ -389,15 +388,6 @@ export default function Watchlist() {
                 <div className={`flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl border shadow-xs shrink-0 ${card.accentClass}`}>
                   <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 sm:px-2 py-0.5 text-[8px] sm:text-[9px] font-bold uppercase tracking-wider shrink-0 ${
-                  card.isPositive
-                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
-                    : "bg-rose-50 text-rose-700 border border-rose-200/70 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
-                }`}>
-                  {card.isPositive ? "+" : "-"}
-                  <span className="hidden sm:inline">{card.desc}</span>
-                  <span className="inline sm:hidden">{card.shortDesc}</span>
-                </span>
               </div>
 
               <div className="relative space-y-1">
@@ -516,7 +506,7 @@ export default function Watchlist() {
                   setNewAssetSymbol(e.target.value);
                   setShowSuggestions(true);
                 }}
-                className="w-full bg-white dark:bg-[#070b14]/50 border border-slate-200 dark:border-white/5 px-4 py-2.5 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 pl-10 pr-20 text-slate-800 dark:text-white disabled:opacity-60 transition-all shadow-inner font-semibold placeholder:text-slate-400/80 dark:placeholder:text-slate-500"
+                className="w-full bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-4 py-2.5 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 pl-10 pr-20 text-slate-800 dark:text-white disabled:opacity-60 transition-all font-semibold placeholder:text-slate-400/80 dark:placeholder:text-slate-500"
                 placeholder="Search symbol or asset name"
               />
               {addItemMutation.isPending ? (
@@ -532,7 +522,7 @@ export default function Watchlist() {
 
           {/* Auto Suggestions Dropdown */}
           {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute left-0 top-full mt-2 w-full max-w-xl bg-white dark:bg-[#0c1220] border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl z-[100] max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
+            <div className="absolute left-0 top-full mt-2 w-full max-w-xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-2xl z-[100] max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-[#242424]">
               {suggestions.map((s) => (
                 <div
                   key={s.symbol}
@@ -689,7 +679,7 @@ export default function Watchlist() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setDeleteConfirmation(null)}
-              className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
+              className="fixed inset-0 bg-slate-950/60 dark:bg-black/75 backdrop-blur-sm"
             />
 
             {/* Modal Box */}
@@ -697,7 +687,7 @@ export default function Watchlist() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-md bg-white dark:bg-night-900 border border-slate-200 dark:border-white/10 p-6 rounded-3xl shadow-2xl z-10 flex flex-col gap-4 overflow-hidden"
+              className="relative w-full max-w-md bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] p-6 rounded-xl shadow-2xl z-10 flex flex-col gap-4 overflow-hidden"
             >
               <div className="flex flex-col gap-1">
                 <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
@@ -711,7 +701,7 @@ export default function Watchlist() {
               <div className="flex items-center justify-end gap-2 mt-2">
                 <button
                   onClick={() => setDeleteConfirmation(null)}
-                  className="px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl border border-slate-200 dark:border-white/5 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 transition-all"
+                  className="px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl border border-slate-200 dark:border-[#242424] hover:bg-slate-100 dark:hover:bg-[#1a1a1a] text-slate-600 dark:text-slate-300 transition-all"
                 >
                   Cancel
                 </button>

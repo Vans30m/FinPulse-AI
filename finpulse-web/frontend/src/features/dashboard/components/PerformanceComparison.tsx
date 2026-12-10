@@ -396,7 +396,7 @@ export default function PerformanceComparison() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-center text-center p-6 sm:p-16 bg-white dark:bg-[#121a2a]/45 border border-slate-200 dark:border-slate-900 rounded-2xl sm:rounded-3xl space-y-5 sm:space-y-6">
+        <div className="flex flex-col items-center justify-center text-center p-6 sm:p-16 bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl space-y-5 sm:space-y-6">
           <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
             <Activity className="h-7 w-7 sm:h-8 sm:w-8 text-blue-600 dark:text-blue-400" />
           </div>
@@ -471,19 +471,16 @@ export default function PerformanceComparison() {
   return (
     <div className="space-y-5 sm:space-y-8 w-full max-w-7xl mx-auto px-2 sm:px-3 md:px-1 relative animate-fadeIn">
       {/* HEADER SECTION WITH REFRESH TRIGGER */}
-      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-[#242424] pb-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4">
           <div className="min-w-0 max-w-full">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <h1 className="text-lg sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
                 Performance Analytics
               </h1>
-              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:bg-blue-600/15 dark:text-blue-500 border border-blue-500/20 dark:border-blue-600/30 shrink-0">
-                Benchmark Radar
-              </span>
             </div>
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-200 mt-1">
-              Institutional-grade return analytics, risk attribution & alpha benchmarking.
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+              Returns, benchmark comparison, and risk metrics.
             </p>
           </div>
 
@@ -524,8 +521,8 @@ export default function PerformanceComparison() {
         <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-1 px-1 -mx-1">
           {[
             { id: "overview", label: "Overview & Returns", icon: LineChartIcon },
-            { id: "metrics", label: "Advanced Metrics", icon: Layers },
-            { id: "ai", label: "AI Advisor Coach", icon: TrendingUp }
+            { id: "metrics", label: "Risk & Rolling Metrics", icon: Layers },
+            { id: "ai", label: "Portfolio Review", icon: TrendingUp }
           ].map(tab => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -535,7 +532,7 @@ export default function PerformanceComparison() {
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`performance-analytics-tab flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer shrink-0 border ${
                   isActive
-                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-600/20 dark:text-blue-500 dark:border-blue-600/40 dark:shadow-[0_0_12px_rgba(37,99,235,0.25)]"
+                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-600/20 dark:text-blue-500 dark:border-blue-600/40"
                     : "performance-tab-inactive bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:hover:text-white dark:border-[#242424]"
                 }`}
               >
@@ -578,9 +575,9 @@ export default function PerformanceComparison() {
                 : "text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20"
             },
             {
-              label: "Capital Valuation Ledger",
+              label: "Portfolio Value",
               val: formatCurrency(displayValuation),
-              desc: "Portfolio Value",
+              desc: "Market Value",
               shortDesc: "Value",
               isPositive: true,
               icon: Layers,
@@ -614,15 +611,6 @@ export default function PerformanceComparison() {
                   <div className={`flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl border shadow-xs shrink-0 ${card.accentClass}`}>
                     <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                   </div>
-                  <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 sm:px-2 py-0.5 text-[8px] sm:text-[9px] font-bold uppercase tracking-wider shrink-0 ${
-                    card.isPositive
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
-                      : "bg-rose-50 text-rose-700 border border-rose-200/70 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
-                  }`}>
-                    {card.isPositive ? "+" : "-"}
-                    <span className="hidden sm:inline">{card.desc}</span>
-                    <span className="inline sm:hidden">{card.shortDesc}</span>
-                  </span>
                 </div>
 
                 <div className="relative space-y-1">
@@ -651,12 +639,12 @@ export default function PerformanceComparison() {
       {activeTab === "overview" && (
         <div className="space-y-6 animate-fadeIn">
           {comparisonLoading ? (
-            <div className="bg-white dark:bg-[#121a2a]/45 border border-slate-200 dark:border-slate-900 rounded-3xl p-8 shadow-md text-center flex flex-col items-center justify-center space-y-4 min-h-[300px]">
+            <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-8 shadow-sm text-center flex flex-col items-center justify-center space-y-4 min-h-[300px]">
               <Activity className="h-8 w-8 text-blue-500 animate-spin" />
               <p className="text-xs text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-widest">Loading Benchmark Performance...</p>
             </div>
           ) : comparisonError ? (
-            <div className="bg-white dark:bg-[#121a2a]/45 border border-slate-200 dark:border-slate-900 rounded-3xl p-8 shadow-md text-center flex flex-col items-center justify-center space-y-4 min-h-[300px]">
+            <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-8 shadow-sm text-center flex flex-col items-center justify-center space-y-4 min-h-[300px]">
               <AlertCircle className="h-8 w-8 text-rose-500" />
               <p className="text-xs text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-widest">Unable to load benchmark.</p>
               <button
@@ -804,15 +792,15 @@ export default function PerformanceComparison() {
 
                   {hasComparisonStats && comparisonData?.stats && (
                     <div className="mt-2.5 rounded-lg border border-blue-200 dark:border-blue-600/25 bg-blue-50/70 dark:bg-blue-600/5 p-2 sm:p-2.5">
-                      <div className="mb-1 flex items-center gap-1.5 text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-500">
+                      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-500">
                         <Activity className="h-3 w-3" />
-                        AI Performance Insights
+                        Benchmark Comparison Summary
                       </div>
-                      <p className="text-[10px] leading-snug text-slate-700 dark:text-slate-300 font-medium">
+                      <p className="text-[11px] leading-snug text-slate-700 dark:text-slate-300 font-medium">
                         {comparisonData.stats.portfolioReturn >= comparisonData.stats.benchmarkReturn ? (
-                          `Your portfolio has outperformed ${BENCHMARK_OPTIONS.find(b => b.symbol === benchmarkTicker)?.name || 'index'} by ${(comparisonData.stats.portfolioReturn - comparisonData.stats.benchmarkReturn).toFixed(2)}%. Active alpha remains positive with disciplined risk-adjusted returns.`
+                          `Portfolio outperformed ${BENCHMARK_OPTIONS.find(b => b.symbol === benchmarkTicker)?.name || 'index'} by ${(comparisonData.stats.portfolioReturn - comparisonData.stats.benchmarkReturn).toFixed(2)}% over this period.`
                         ) : (
-                          `Portfolio trailing ${BENCHMARK_OPTIONS.find(b => b.symbol === benchmarkTicker)?.name || 'index'} by ${Math.abs(comparisonData.stats.portfolioReturn - comparisonData.stats.benchmarkReturn).toFixed(2)}%. Risk-adjusted efficiency and drawdown profile warrant closer monitoring.`
+                          `Portfolio is trailing ${BENCHMARK_OPTIONS.find(b => b.symbol === benchmarkTicker)?.name || 'index'} by ${Math.abs(comparisonData.stats.portfolioReturn - comparisonData.stats.benchmarkReturn).toFixed(2)}% over this period.`
                         )}
                       </p>
                     </div>
@@ -825,7 +813,7 @@ export default function PerformanceComparison() {
                 <div className="glass-panel bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-2xl p-3.5 sm:p-5 shadow-xs dark:shadow-lg backdrop-blur-xl">
                   <div className="flex items-center gap-2 border-b border-slate-100 dark:border-white/10 pb-2.5 mb-3">
                     <TrendingUp size={15} className="text-emerald-600 dark:text-emerald-400" />
-                    <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Top Alpha Contributors</span>
+                    <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Top Performers</span>
                   </div>
 
                   <div className="space-y-1.5 sm:space-y-2">
@@ -854,7 +842,7 @@ export default function PerformanceComparison() {
                 <div className="glass-panel bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-2xl p-3.5 sm:p-5 shadow-xs dark:shadow-lg backdrop-blur-xl">
                   <div className="flex items-center gap-2 border-b border-slate-100 dark:border-white/10 pb-2.5 mb-3">
                     <TrendingDown size={15} className="text-rose-600 dark:text-rose-400" />
-                    <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Biggest Beta Underperformers</span>
+                    <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Biggest Drags</span>
                   </div>
 
                   <div className="space-y-1.5 sm:space-y-2">
@@ -887,30 +875,26 @@ export default function PerformanceComparison() {
       {activeTab === "metrics" && (
         <div className="space-y-6 animate-fadeIn">
           {/* Card 1: Benchmark Radar */}
-          <div className="glass-panel bg-white/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl backdrop-blur-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-2xl pointer-events-none" />
+          <div className="glass-panel bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-6 relative overflow-hidden">
             <div className="flex items-center gap-2.5 border-b border-slate-200/60 dark:border-white/10 pb-3 mb-4">
               <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                 <Layers className="h-5 w-5 shrink-0" />
               </div>
               <div>
-                <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Portfolio Allocation Benchmark Radar</h3>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Visual comparison of sector distributions and risks against selected benchmarks.</p>
+                <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Benchmark Comparison</h3>
               </div>
             </div>
             <BenchmarkRadarSection />
           </div>
 
           {/* Card 2: Rolling CAGR */}
-          <div className="glass-panel bg-white/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl backdrop-blur-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 rounded-full blur-2xl pointer-events-none" />
+          <div className="glass-panel bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-6 relative overflow-hidden">
             <div className="flex items-center gap-2.5 border-b border-slate-200/60 dark:border-white/10 pb-3 mb-4">
               <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
                 <TrendingUp className="h-5 w-5 shrink-0" />
               </div>
               <div>
-                <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Rolling CAGR Charts</h3>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Compounded Annual Growth Rates measured over dynamic holding timeframes.</p>
+                <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Rolling CAGR</h3>
               </div>
             </div>
             <RollingCagrSection />
@@ -929,8 +913,8 @@ export default function PerformanceComparison() {
           ) : advisorData ? (
             <AIPortfolioAdvisorSection advisor={advisorData} />
           ) : (
-            <div className="glass-panel p-8 text-center text-slate-400 bg-white/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-2xl text-xs font-black uppercase tracking-widest">
-              AI Advisor Coach has no insights for the current holdings.
+            <div className="glass-panel p-8 text-center text-slate-400 bg-white/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-2xl text-xs font-bold uppercase tracking-wider">
+              No portfolio review available for the current holdings.
             </div>
           )}
         </div>
