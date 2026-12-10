@@ -391,18 +391,18 @@ export default function BenchmarkRadarSection() {
       {loading ? (
         // Loading Skeleton
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 animate-pulse">
-          <div className="h-[400px] bg-slate-50/50 dark:bg-[#050711]/60 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-center">
+          <div className="h-[400px] bg-slate-50/50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-2xl flex items-center justify-center">
             <span className="text-xs text-slate-500 font-extrabold uppercase">Loading radar datasets...</span>
           </div>
           <div className="space-y-4">
-            <div className="h-28 bg-slate-50/50 dark:bg-[#050711]/60 border border-slate-200 dark:border-slate-800 rounded-2xl" />
-            <div className="h-44 bg-slate-50/50 dark:bg-[#050711]/60 border border-slate-200 dark:border-slate-800 rounded-2xl" />
-            <div className="h-44 bg-slate-50/50 dark:bg-[#050711]/60 border border-slate-200 dark:border-slate-800 rounded-2xl" />
+            <div className="h-28 bg-slate-50/50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-2xl" />
+            <div className="h-44 bg-slate-50/50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-2xl" />
+            <div className="h-44 bg-slate-50/50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-2xl" />
           </div>
         </div>
       ) : !benchmarkData ? (
         // Empty State
-        <div className="bg-slate-50/50 dark:bg-[#050711]/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center">
+        <div className="bg-slate-50/50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-2xl p-12 text-center">
           <AlertTriangle className="text-amber-500 mx-auto mb-3" size={32} />
           <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase">Benchmark Metrics Unavailable</h4>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
@@ -427,7 +427,7 @@ export default function BenchmarkRadarSection() {
                   className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[9px] font-black uppercase transition-all whitespace-nowrap ${
                     showPortfolio
                       ? "bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400"
-                      : "bg-slate-100 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-500"
+                      : "bg-slate-100 dark:bg-[#141414] border-slate-200 dark:border-[#242424] text-slate-500"
                   }`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${showPortfolio ? "bg-blue-500" : "bg-slate-500"}`} />
@@ -438,7 +438,7 @@ export default function BenchmarkRadarSection() {
                   className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[9px] font-black uppercase transition-all whitespace-nowrap ${
                     showBenchmark
                       ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400"
-                      : "bg-slate-100 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-500"
+                      : "bg-slate-100 dark:bg-[#141414] border-slate-200 dark:border-[#242424] text-slate-500"
                   }`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${showBenchmark ? "bg-indigo-500" : "bg-slate-500"}`} />

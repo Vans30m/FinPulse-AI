@@ -18,8 +18,8 @@ export default function AiCoachInsightCards({ insights }: Props) {
       {insights.map((bucket) => {
         const Icon = iconMap[bucket.title];
         return (
-          <div key={bucket.title} className="rounded-2xl border border-slate-900 bg-[#050711]/70 p-4 hover:translate-y-[-2px] transition-all duration-300">
-            <div className="flex items-center gap-2 mb-3 border-b border-slate-900 pb-2.5">
+          <div key={bucket.title} className="rounded-2xl border border-[#242424] bg-[#141414] p-4 hover:translate-y-[-2px] transition-all duration-300">
+            <div className="flex items-center gap-2 mb-3 border-b border-[#242424] pb-2.5">
               <Icon className="h-4 w-4 text-blue-400" />
               <span className="text-xs font-black uppercase tracking-wider text-slate-400">{bucket.title}</span>
             </div>

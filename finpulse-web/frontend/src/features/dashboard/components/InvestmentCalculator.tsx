@@ -324,13 +324,10 @@ export default function InvestmentCalculator() {
         </div>
 
         {/* Right Side: Results Card with SVG Doughnut Visualizer */}
-        <div className="lg:col-span-5 h-full bg-slate-50/50 dark:bg-[#0c1220]/40 rounded-3xl p-5 border border-slate-200/50 dark:border-white/5 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/[0.01] via-transparent to-transparent pointer-events-none" />
-
+        <div className="lg:col-span-5 h-full bg-slate-50/70 dark:bg-[#141414] rounded-xl p-5 border border-slate-200 dark:border-[#242424] flex flex-col items-center justify-between relative overflow-hidden">
           {/* Doughnut SVG */}
           <div className="relative w-40 h-40 flex-shrink-0 flex items-center justify-center my-3">
-            <div className="absolute inset-0 bg-emerald-500/5 dark:bg-blue-600/5 blur-2xl rounded-full pointer-events-none" />
-            <svg viewBox="0 0 150 150" className="w-36 h-36 transform -rotate-90 filter drop-shadow-[0_4px_12px_rgba(16,185,129,0.2)] z-10">
+            <svg viewBox="0 0 150 150" className="w-36 h-36 transform -rotate-90 z-10">
               {/* Invested amount (gray background base) */}
               <circle
                 cx="75"

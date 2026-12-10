@@ -41,7 +41,7 @@ function RollingCagrKpiCards({ metrics }: Props) {
         const positive = diff >= 0;
 
         return (
-          <div key={metric.id} className="bg-[#050711]/70 border border-slate-900 rounded-2xl p-4 hover:translate-y-[-2px] transition-all duration-300">
+          <div key={metric.id} className="bg-[#141414] border border-[#242424] rounded-2xl p-4 hover:translate-y-[-2px] transition-all duration-300">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">{metric.label}</span>
               <Icon className="h-4 w-4 text-blue-400" />

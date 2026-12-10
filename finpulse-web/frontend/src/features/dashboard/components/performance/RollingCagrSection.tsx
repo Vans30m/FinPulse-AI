@@ -124,14 +124,14 @@ export default function RollingCagrSection() {
   ];
 
   return (
-    <section className="bg-white dark:bg-[#121a2a]/45 border border-slate-200 dark:border-slate-900 rounded-2xl p-3.5 sm:p-5 shadow-xs">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-3 border-b border-slate-100 dark:border-slate-900 pb-3">
+    <section className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-3.5 sm:p-5 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-3 border-b border-slate-100 dark:border-[#242424] pb-3">
         <div>
           <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight uppercase">Rolling CAGR</h3>
           <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">Compounded annual growth trajectory across rolling windows and benchmark overlays.</p>
         </div>
 
-        <div className="flex bg-slate-50 dark:bg-[#050711] p-1 rounded-xl border border-slate-200 dark:border-slate-900 w-fit">
+        <div className="flex bg-slate-50 dark:bg-[#141414] p-1 rounded-xl border border-slate-200 dark:border-[#242424] w-fit">
           {timeframeOptions.map((option) => (
             <button
               key={option}
@@ -156,13 +156,13 @@ export default function RollingCagrSection() {
         <div className="space-y-4 animate-pulse">
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 rounded-2xl border border-slate-205 dark:border-slate-900 bg-slate-50 dark:bg-[#050711]/70" />
+              <div key={i} className="h-28 rounded-2xl border border-slate-205 dark:border-[#242424] bg-slate-50 dark:bg-[#141414]" />
             ))}
           </div>
-          <div className="h-[360px] rounded-2xl border border-slate-205 dark:border-slate-900 bg-slate-50 dark:bg-[#050711]/70" />
+          <div className="h-[360px] rounded-2xl border border-slate-205 dark:border-[#242424] bg-slate-50 dark:bg-[#141414]" />
         </div>
       ) : empty ? (
-        <div className="rounded-2xl border border-slate-205 dark:border-slate-900 bg-slate-50 dark:bg-[#050711]/70 p-10 text-center">
+        <div className="rounded-2xl border border-slate-205 dark:border-[#242424] bg-slate-50 dark:bg-[#141414] p-10 text-center">
           <p className="text-sm font-bold text-slate-700 dark:text-slate-300">No CAGR series available for selected range.</p>
           <button
             type="button"
@@ -178,15 +178,15 @@ export default function RollingCagrSection() {
       ) : (
         <>
           <div className="mt-3.5 grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-            <div className="bg-slate-50/70 dark:bg-[#050711]/70 border border-slate-200/80 dark:border-slate-900 rounded-xl p-3 sm:p-3.5">
-              <div className="flex items-center gap-1.5 mb-2.5 border-b border-slate-200/70 dark:border-slate-900 pb-2">
+            <div className="bg-slate-50/70 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-3.5">
+              <div className="flex items-center gap-1.5 mb-2.5 border-b border-slate-200/70 dark:border-[#242424] pb-2">
                 <Trophy className="h-3.5 w-3.5 text-blue-500" />
                 <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">Benchmark Comparison</span>
               </div>
 
               <div className="space-y-1.5 sm:space-y-2">
                 {benchmarkComparison.map((item) => (
-                  <div key={item.label} className="flex items-center justify-between rounded-lg border border-slate-200/80 dark:border-slate-900 bg-white dark:bg-[#050711]/80 px-2.5 py-1.5 sm:px-3 sm:py-2">
+                  <div key={item.label} className="flex items-center justify-between rounded-lg border border-slate-200/80 dark:border-[#242424] bg-white dark:bg-[#141414] px-2.5 py-1.5 sm:px-3 sm:py-2">
                     <div>
                       <p className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white">{item.label}</p>
                       <p className="text-[9px] sm:text-[10px] text-slate-400 font-medium">Benchmark CAGR {item.value.toFixed(2)}%</p>
@@ -204,14 +204,14 @@ export default function RollingCagrSection() {
               </div>
             </div>
 
-            <div className="bg-slate-50/70 dark:bg-[#050711]/70 border border-slate-200/80 dark:border-slate-900 rounded-xl p-3 sm:p-3.5">
-              <div className="flex items-center gap-1.5 mb-2.5 border-b border-slate-200/70 dark:border-slate-900 pb-2">
+            <div className="bg-slate-50/70 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-3.5">
+              <div className="flex items-center gap-1.5 mb-2.5 border-b border-slate-200/70 dark:border-[#242424] pb-2">
                 <BarChart3 className="h-3.5 w-3.5 text-blue-600" />
                 <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">CAGR Statistics</span>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                 {stats.map((stat) => (
-                  <div key={stat.label} className="rounded-lg border border-slate-200/80 dark:border-slate-900 bg-white dark:bg-[#050711]/85 p-2 sm:p-2.5">
+                  <div key={stat.label} className="rounded-lg border border-slate-200/80 dark:border-[#242424] bg-white dark:bg-[#141414] p-2 sm:p-2.5">
                     <p className="text-[8px] sm:text-[9px] text-slate-400 uppercase font-bold tracking-wider">{stat.label}</p>
                     <p className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white font-mono mt-0.5">{stat.value}</p>
                   </div>
@@ -220,8 +220,8 @@ export default function RollingCagrSection() {
             </div>
           </div>
 
-          <div className="mt-3.5 bg-slate-50/70 dark:bg-[#050711]/70 border border-slate-200/80 dark:border-slate-900 rounded-xl p-3 sm:p-3.5">
-            <div className="flex items-center gap-1.5 border-b border-slate-200/70 dark:border-slate-900 pb-2 mb-2.5">
+          <div className="mt-3.5 bg-slate-50/70 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-3.5">
+            <div className="flex items-center gap-1.5 border-b border-slate-200/70 dark:border-[#242424] pb-2 mb-2.5">
               <Trophy className="h-3.5 w-3.5 text-purple-500" />
               <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">AI CAGR Insights</span>
             </div>
@@ -234,7 +234,7 @@ export default function RollingCagrSection() {
             </div>
           </div>
 
-          <div className="mt-4 rounded-2xl border border-slate-205 dark:border-slate-900 bg-slate-50 dark:bg-[#050711]/70 overflow-hidden">
+          <div className="mt-4 rounded-2xl border border-slate-205 dark:border-[#242424] bg-slate-50 dark:bg-[#141414] overflow-hidden">
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
@@ -254,7 +254,7 @@ export default function RollingCagrSection() {
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <div className="px-4 pb-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed border-t border-slate-205 dark:border-slate-900">
+                  <div className="px-4 pb-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed border-t border-slate-205 dark:border-[#242424]">
                     CAGR (Compound Annual Growth Rate) reflects the smoothed annual growth of an investment over a period, assuming profits are reinvested.
                     It helps compare strategies across different horizons by normalizing volatile returns into a consistent annualized metric.
                   </div>
@@ -266,25 +266,25 @@ export default function RollingCagrSection() {
           <div className="mt-4 grid grid-cols-2 sm:flex sm:flex-row sm:justify-end gap-2">
             <button
               onClick={() => exportChartSeries(data, timeframe)}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#050711] hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-205 dark:border-slate-900 text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+              className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#141414] hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-205 dark:border-[#242424] text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
             >
               <FileText className="h-3.5 w-3.5 text-blue-400" /> Export CSV
             </button>
             <button
               onClick={() => exportChartSeries(data, timeframe)}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#050711] hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-205 dark:border-slate-900 text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+              className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#141414] hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-205 dark:border-[#242424] text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" /> Export Excel
             </button>
             <button
               onClick={() => window.print()}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#050711] hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-205 dark:border-slate-900 text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+              className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#141414] hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-205 dark:border-[#242424] text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
             >
               <Download className="h-3.5 w-3.5 text-purple-400" /> Export PDF
             </button>
             <button
               onClick={() => exportChartSeries(data, timeframe)}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#050711] hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-205 dark:border-slate-900 text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+              className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#141414] hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-205 dark:border-[#242424] text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
             >
               <BarChart3 className="h-3.5 w-3.5 text-blue-600" /> Download Chart
             </button>

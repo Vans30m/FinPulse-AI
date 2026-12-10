@@ -228,13 +228,13 @@ export default function CumulativeReturnChart({
           {activePoint && (
             <>
               <div className="flex items-center gap-1.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-600/25 px-2 py-0.5 rounded-md shadow-xs">
-                <span className="h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-600 shadow-[0_0_8px_rgba(37,99,235,0.6)]" />
+                <span className="h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-500" />
                 <span className="text-slate-600 dark:text-zinc-400 text-[10px] uppercase font-bold">Portfolio:</span>
                 <span className="font-mono font-black text-blue-600 dark:text-blue-500">{activePoint.portfolioReturn.toFixed(2)}%</span>
               </div>
 
               <div className="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/20 px-2 py-0.5 rounded-md shadow-xs">
-                <span className="h-2 w-2 rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
+                <span className="h-2 w-2 rounded-full bg-amber-500 dark:bg-amber-400" />
                 <span className="text-slate-600 dark:text-zinc-400 text-[10px] uppercase font-bold">{benchmarkName}:</span>
                 <span className="font-mono font-black text-amber-600 dark:text-amber-400">{activePoint.benchmarkReturn.toFixed(2)}%</span>
               </div>

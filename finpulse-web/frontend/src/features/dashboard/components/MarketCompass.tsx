@@ -48,11 +48,8 @@ export default function MarketCompass() {
         <div className="flex items-center gap-3">
           <div>
             <h3 className="text-xs sm:text-sm cool-heading uppercase">
-              Sentiment Spectrum & Market Compass
+              Market Sentiment Scale
             </h3>
-            <p className="text-[10px] text-slate-550 dark:text-slate-455 mt-0.5">
-              Reference guide for market cycles, psychological zone guides, and investment strategy.
-            </p>
           </div>
         </div>
       </div>
@@ -85,30 +82,27 @@ export default function MarketCompass() {
           </div>
         </div>
 
-        {/* Detailed Psychology Grid to Fill Vertical Space */}
-        <div className="mb-3">
-          <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider mb-2.5">
+        {/* Detailed Psychology Guide */}
+        <div className="mb-2">
+          <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider mb-2">
             Psychology Zone Guide
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-5 rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50/60 dark:bg-[#141414] divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-[#242424]">
             {sentimentZones.map((zone, idx) => (
-              <div
-                key={idx}
-                className="p-3 rounded-xl bg-slate-550/20 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/[0.04] flex flex-col justify-between hover:border-slate-300 dark:hover:border-white/10 transition-colors"
-              >
+              <div key={idx} className="p-3 flex flex-col justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-1.5 mb-1.5">
+                  <div className="flex items-center gap-1.5 mb-1">
                     <span className={`h-1.5 w-1.5 rounded-full ${zone.color}`} />
-                    <span className={`text-[9px] font-bold uppercase tracking-wider ${zone.textColor}`}>
+                    <span className={`text-[10px] font-bold uppercase tracking-wider ${zone.textColor}`}>
                       {zone.label}
                     </span>
                   </div>
-                  <p className="text-[9px] leading-relaxed text-slate-550 dark:text-slate-400 font-medium">
+                  <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-400">
                     {zone.description}
                   </p>
                 </div>
-                <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 mt-2 block border-t border-slate-200/60 dark:border-white/5 pt-1.5">
-                  Score: {zone.range}
+                <span className="text-[10px] font-mono font-semibold text-slate-400 dark:text-slate-500">
+                  Score {zone.range}
                 </span>
               </div>
             ))}
@@ -117,30 +111,24 @@ export default function MarketCompass() {
       </div>
 
       {/* Strategic pillars at the bottom */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-slate-200/60 dark:border-white/10 pt-4">
-        <div className="p-3 rounded-xl bg-slate-550/20 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/[0.04] hover:border-slate-300 dark:hover:border-white/10 transition-colors">
-          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-600 mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Capital Guard</span>
-          </div>
-          <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400 font-medium">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-200 dark:border-[#242424] pt-4">
+        <div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 block mb-1">Capital Guard</span>
+          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
             Preserve core assets in high-risk volatility cycles; allocate cash to dips.
           </p>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-550/20 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/[0.04] hover:border-slate-300 dark:hover:border-white/10 transition-colors">
-          <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Asset Allocation</span>
-          </div>
-          <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400 font-medium">
+        <div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block mb-1">Asset Allocation</span>
+          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
             Rebalance regularly; diversify across uncorrelated sectors and commodities.
           </p>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-550/20 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/[0.04] hover:border-slate-300 dark:hover:border-white/10 transition-colors">
-          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Cycle Trading</span>
-          </div>
-          <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400 font-medium">
+        <div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block mb-1">Cycle Trading</span>
+          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
             Accumulate slowly in Extreme Fear zones; take profits during Greed peaks.
           </p>
         </div>

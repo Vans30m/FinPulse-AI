@@ -23,7 +23,7 @@ export default function AiCoachScoreRing({ score, rating }: Props) {
           : "text-rose-400";
 
   return (
-    <div className="rounded-3xl border border-slate-900 bg-[#050711]/70 p-5 flex flex-col items-center justify-center text-center">
+    <div className="rounded-3xl border border-[#242424] bg-[#141414] p-5 flex flex-col items-center justify-center text-center">
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="-rotate-90">
           <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(51,65,85,0.5)" strokeWidth={stroke} fill="none" />
