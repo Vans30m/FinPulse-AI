@@ -14,12 +14,12 @@ export default function Contact() {
       </div>
 
       {/* Main Grid / Centered layout */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
         
         {/* Email Channels Card */}
-        <div className="glass-panel p-8 space-y-4 hover:shadow-lg transition-all duration-300 border border-slate-200/60 dark:border-white/5 bg-white dark:bg-night-900 rounded-3xl">
+        <div className="p-6 sm:p-8 space-y-4 transition-colors border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] rounded-xl shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-600">
+            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
               <Mail className="h-6 w-6" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">Email Channels</h3>
@@ -27,21 +27,21 @@ export default function Contact() {
           <div className="space-y-2 pt-2">
             <p className="text-sm text-slate-500 dark:text-slate-400">
               General Support: <br />
-              <a href="mailto:afinpulse@gmail.com" className="font-bold text-blue-600 dark:text-blue-600 hover:underline">afinpulse@gmail.com</a>
+              <a href="mailto:afinpulse@gmail.com" className="font-bold text-blue-600 dark:text-blue-400 hover:underline">afinpulse@gmail.com</a>
             </p>
           </div>
         </div>
 
         {/* Office Locations Card */}
-        <div className="glass-panel p-8 space-y-4 hover:shadow-lg transition-all duration-300 border border-slate-200/60 dark:border-white/5 bg-white dark:bg-night-900 rounded-3xl">
+        <div className="p-6 sm:p-8 space-y-4 transition-colors border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] rounded-xl shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-600">
+            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
               <MapPin className="h-6 w-6" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">Office Locations</h3>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed pt-2">
-            <strong>FinPulse AI Technologies Inc.</strong><br />
+            <strong>FinPulse AI</strong><br />
             Sector 16, Panchkula, Haryana
           </p>
         </div>

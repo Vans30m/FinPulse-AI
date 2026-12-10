@@ -81,7 +81,7 @@ export default function Preferences() {
       <div className="flex items-center gap-3">
         <Link 
           to="/profile" 
-          className="p-2 rounded-xl border border-slate-200/80 dark:border-white/5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+          className="p-2 rounded-lg border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
@@ -92,19 +92,19 @@ export default function Preferences() {
       </div>
 
       {/* Preferences Section */}
-      <div className="rounded-3xl border border-slate-200/60 dark:border-white/5 bg-white dark:bg-night-900 p-6 shadow-lg space-y-5">
+      <div className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-sm space-y-5">
         <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-          <Settings className="h-5 w-5 text-blue-500" /> Regional & Layout Preferences
+          <Settings className="h-5 w-5 text-blue-500" /> Regional &amp; Layout Preferences
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-350">Display Theme Mode</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Display Theme Mode</label>
             <select
               name="theme"
               value={preferences.theme}
               onChange={handlePreferenceChange}
-              className="w-full bg-slate-100 dark:bg-night-800/80 px-4 py-2.5 text-xs rounded-xl border border-transparent focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 dark:text-white transition-all"
+              className="w-full bg-slate-50 dark:bg-[#161616] px-3.5 py-2.5 text-xs rounded-lg border border-slate-200 dark:border-[#242424] focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 dark:text-white transition-all"
             >
               <option value="light">Light Mode</option>
               <option value="dark">Dark Mode</option>
@@ -113,12 +113,12 @@ export default function Preferences() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-350">Preferred Currency</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Preferred Currency</label>
             <select
               name="currency"
               value={preferences.currency}
               onChange={handlePreferenceChange}
-              className="w-full bg-slate-100 dark:bg-night-800/80 px-4 py-2.5 text-xs rounded-xl border border-transparent focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 dark:text-white transition-all"
+              className="w-full bg-slate-50 dark:bg-[#161616] px-3.5 py-2.5 text-xs rounded-lg border border-slate-200 dark:border-[#242424] focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 dark:text-white transition-all"
             >
               <option value="INR (₹)">INR (₹)</option>
               <option value="USD ($)">USD ($)</option>
@@ -130,12 +130,12 @@ export default function Preferences() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-350">Primary Market Region</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Primary Market Region</label>
             <select
               name="region"
               value={preferences.region}
               onChange={handlePreferenceChange}
-              className="w-full bg-slate-100 dark:bg-night-800/80 px-4 py-2.5 text-xs rounded-xl border border-transparent focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 dark:text-white transition-all"
+              className="w-full bg-slate-50 dark:bg-[#161616] px-3.5 py-2.5 text-xs rounded-lg border border-slate-200 dark:border-[#242424] focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 dark:text-white transition-all"
             >
               <option value="India">India (NSE / BSE)</option>
               <option value="USA">United States (NYSE / NASDAQ)</option>
@@ -144,12 +144,12 @@ export default function Preferences() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-350">Default Landing View</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Default Landing View</label>
             <select
               name="defaultDashboard"
               value={preferences.defaultDashboard}
               onChange={handlePreferenceChange}
-              className="w-full bg-slate-100 dark:bg-night-800/80 px-4 py-2.5 text-xs rounded-xl border border-transparent focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 dark:text-white transition-all"
+              className="w-full bg-slate-50 dark:bg-[#161616] px-3.5 py-2.5 text-xs rounded-lg border border-slate-200 dark:border-[#242424] focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 dark:text-white transition-all"
             >
               <option value="Portfolio">Portfolio Dashboard</option>
               <option value="Watchlist">Watchlist Stream</option>
@@ -161,15 +161,15 @@ export default function Preferences() {
       </div>
 
       {/* Notifications Section */}
-      <div className="rounded-3xl border border-slate-200/60 dark:border-white/5 bg-white dark:bg-night-900 p-6 shadow-lg space-y-4">
+      <div className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-sm space-y-4">
         <div>
           <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-            <Bell className="h-5 w-5 text-indigo-500" /> Notification Toggle settings
+            <Bell className="h-5 w-5 text-blue-500" /> Notification Settings
           </h3>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Configure when and how we notify you of portfolio fluctuations.</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Configure when and how we notify you of portfolio updates.</p>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-slate-100 dark:divide-[#242424]">
           {Object.entries(notifications).map(([key, value]) => {
             const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
             return (

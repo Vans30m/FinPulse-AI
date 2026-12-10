@@ -13,7 +13,7 @@ export default function PageLoader({
     <div className="w-full flex flex-col items-center justify-center py-28 px-4 text-center">
       <div className="flex flex-col items-center p-8 rounded-md bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] shadow-none max-w-sm w-full">
         <div className="relative flex items-center justify-center w-16 h-16 mb-4">
-          <div className="absolute inset-0 rounded-full border-4 border-slate-200 dark:border-slate-800" />
+          <div className="absolute inset-0 rounded-full border-4 border-slate-200 dark:border-[#242424]" />
           <Loader2 className="h-9 w-9 text-slate-600 dark:text-slate-400 animate-spin" />
         </div>
 

@@ -16,7 +16,7 @@ export default function ToggleRow({
   onChange
 }: ToggleRowProps) {
   return (
-    <div className="flex justify-between items-center py-4 border-b border-slate-100 dark:border-slate-800 last:border-none gap-4">
+    <div className="flex justify-between items-center py-4 border-b border-slate-100 dark:border-[#242424] last:border-none gap-4">
       <div className="flex items-start gap-3">
         {icon && (
           <div className="p-2 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/50 dark:border-white/5 rounded-xl text-slate-500 dark:text-slate-400 shrink-0">

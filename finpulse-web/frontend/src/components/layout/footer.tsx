@@ -138,7 +138,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-[#a3a3a3] max-w-sm">
-              Empowering algorithmic traders and institutional investors with secure, real-time computational market sentiment intelligence.
+              Real-time market data, portfolio tracking, and equity analytics.
             </p>
 
             <form onSubmit={handleSubscribe} className="max-w-sm space-y-2.5">
@@ -226,11 +226,11 @@ export default function Footer() {
             </div>
             <div className="min-w-0">
               <p>
-                <span className="font-bold text-slate-800 dark:text-[#f5f5f5]">SEBI Regulatory Compliance Statement:</span>{' '}
-                AI-driven computational insights, natural language sentiment processing metrics, and structural summaries displayed via FinPulse AI are computed for foundational educational informational indexes only. They do not comprise or signify SEBI-registered portfolio management or certified investment consultancy suggestions.
+                <span className="font-bold text-slate-800 dark:text-[#f5f5f5]">Disclaimer:</span>{' '}
+                Market data, metrics, and commentary displayed on FinPulse are for informational and educational purposes only and do not constitute investment or SEBI-registered advisory services.
               </p>
               <p className="mt-1.5 font-medium text-slate-600 dark:text-[#737373]">
-                Trading securities involves significant financial exposure. Past computational tracking behaviors are not continuous guarantees of positive forward iterations. Please check with an active certified investment advisor before trading assets.
+                Trading securities involves market risk, and past performance does not guarantee future results. Consult a qualified financial advisor before investing.
               </p>
             </div>
           </div>

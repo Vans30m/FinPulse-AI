@@ -127,57 +127,6 @@ const getResultDate = (symbol: string) => {
   return `${day} ${month} 2026`;
 };
 
-const getDynamicQuarters = () => {
-  const quarters = [];
-  const currentDate = new Date();
-  const currentYear = currentDate.getFullYear();
-  const currentMonth = currentDate.getMonth();
-
-  let yr = currentYear;
-  let qIndex = 0;
-  if (currentMonth >= 9) qIndex = 3;
-  else if (currentMonth >= 6) qIndex = 2;
-  else if (currentMonth >= 3) qIndex = 1;
-  else qIndex = 0;
-
-  const qNames = ['Mar', 'Jun', 'Sep', 'Dec'];
-  for (let i = 0; i < 13; i++) {
-    quarters.unshift(`${qNames[qIndex]} ${yr}`);
-    qIndex--;
-    if (qIndex < 0) {
-      qIndex = 3;
-      yr--;
-    }
-  }
-  return quarters;
-};
-
-const getDynamicYears = () => {
-  const currentDate = new Date();
-  const currentYear = currentDate.getFullYear();
-  const currentMonth = currentDate.getMonth();
-  const latestFiscalYear = currentMonth >= 3 ? currentYear : currentYear - 1;
-
-  const years = ['Mar 2006', 'Mar 2007'];
-  for (let i = 5; i >= 0; i--) {
-    years.push(`Mar ${latestFiscalYear - i}`);
-  }
-  return years;
-};
-
-const getInsightsYears = () => {
-  const currentDate = new Date();
-  const currentYear = currentDate.getFullYear();
-  const currentMonth = currentDate.getMonth();
-  const latestFiscalYear = currentMonth >= 3 ? currentYear : currentYear - 1;
-
-  const years = [];
-  for (let i = 10; i >= 0; i--) {
-    years.push(`Mar ${latestFiscalYear - i}`);
-  }
-  return years;
-};
-
 const ExpandableDescription = ({
   description,
   maxLines = 5,
@@ -960,121 +909,6 @@ export default function StockScreener() {
     printWindow.document.close();
   };
 
-  const downloadQuarterlyReport = (quarter: string, index: number) => {
-    if (!selectedStock) return;
-
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) return;
-
-    const unit = isIndian ? 'Rs. Crores' : 'USD Millions';
-    const currency = isIndian ? '₹' : '$';
-
-    const rowsHTML = quarterlyResults.map(row => {
-      const val = row.values[index];
-      const displayVal = row.isPercent
-        ? `${val.toFixed(1)}%`
-        : row.label.startsWith('EPS')
-          ? `${currency}${val.toFixed(2)}`
-          : `${currency}${val.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
-      return `
-        <tr style="${row.bold ? 'font-weight: bold; background-color: #f8fafc;' : ''}">
-          <td style="padding: 10px 12px; border: 1px solid #e2e8f0;">${row.label}</td>
-          <td style="padding: 10px 12px; border: 1px solid #e2e8f0;" align="right">${displayVal}</td>
-        </tr>
-      `;
-    }).join("");
-
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>${selectedStock.symbol} Financial Report - ${quarter}</title>
-          <style>
-            body {
-              font-family: 'Inter', system-ui, -apple-system, sans-serif;
-              color: #0f172a;
-              background-color: #ffffff;
-              margin: 40px;
-              line-height: 1.5;
-            }
-            .header {
-              border-bottom: 2px solid #e2e8f0;
-              padding-bottom: 20px;
-              margin-bottom: 30px;
-            }
-            .title {
-              font-size: 20px;
-              font-weight: 800;
-              text-transform: uppercase;
-              letter-spacing: -0.5px;
-              margin: 0;
-            }
-            .subtitle {
-              font-size: 12px;
-              color: #64748b;
-              margin-top: 5px;
-            }
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-top: 20px;
-            }
-            th {
-              background-color: #f1f5f9;
-              font-size: 10px;
-              font-weight: 700;
-              text-transform: uppercase;
-              color: #475569;
-              padding: 10px 12px;
-              border: 1px solid #cbd5e1;
-            }
-            td {
-              padding: 10px 12px;
-              font-size: 11px;
-              border: 1px solid #e2e8f0;
-            }
-            .footer {
-              margin-top: 40px;
-              border-top: 1px solid #e2e8f0;
-              padding-top: 15px;
-              font-size: 10px;
-              color: #94a3b8;
-              text-align: center;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h1 class="title">${selectedStock.name} (${selectedStock.symbol})</h1>
-            <div class="subtitle">Financial Report — ${quarter} (${unit})</div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th align="left">Metric / Feature</th>
-                <th align="right">Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHTML}
-            </tbody>
-          </table>
-
-          <div class="footer">
-            Generated by FinPulse-AI on ${new Date().toLocaleString()} | Confidential & Proprietary
-          </div>
-
-          <script>
-            window.onload = function() {
-              window.print();
-            };
-          </script>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
-  };
-
   const fundamentalsData = useMemo(() => {
     if (!selectedStock) return null;
     const isIndian = selectedStock.symbol.endsWith('.NS') || selectedStock.symbol.endsWith('.BO');
@@ -1182,29 +1016,12 @@ export default function StockScreener() {
         ? (rawStockholdersEquity + rawTotalDebt)
         : null;
 
-      // Cash Flow
-      let rawOperatingCashFlow = getYahooValue('quarterlyOperatingCashFlow');
-      let rawInvestingCashFlow = getYahooValue('quarterlyInvestingCashFlow');
-      let rawFinancingCashFlow = getYahooValue('quarterlyFinancingCashFlow');
-      let rawCapitalExpenditure = getYahooValue('quarterlyCapitalExpenditure');
-      let rawFreeCashFlow = getYahooValue('quarterlyFreeCashFlow');
-
-      if (rawOperatingCashFlow === null || rawOperatingCashFlow === 0) {
-        const trailingOpCashFlow = assetDetails?.financialHealth?.operatingCashflow;
-        const trailingFreeCashFlow = assetDetails?.financialHealth?.freeCashflow;
-        if (trailingOpCashFlow !== undefined && trailingOpCashFlow !== null) {
-          const baseQOp = trailingOpCashFlow / 4;
-          const baseQFree = (trailingFreeCashFlow !== undefined && trailingFreeCashFlow !== null)
-            ? (trailingFreeCashFlow / 4)
-            : (baseQOp * 0.8);
-          const variance = 0.90 + (idx * 0.07);
-          rawOperatingCashFlow = baseQOp * variance;
-          rawFreeCashFlow = baseQFree * variance;
-          rawCapitalExpenditure = rawOperatingCashFlow - rawFreeCashFlow;
-          rawInvestingCashFlow = -rawCapitalExpenditure * 1.1;
-          rawFinancingCashFlow = -rawOperatingCashFlow * 0.15;
-        }
-      }
+      // Cash Flow (render only API-backed quarterly values)
+      const rawOperatingCashFlow = getYahooValue('quarterlyOperatingCashFlow');
+      const rawInvestingCashFlow = getYahooValue('quarterlyInvestingCashFlow');
+      const rawFinancingCashFlow = getYahooValue('quarterlyFinancingCashFlow');
+      const rawCapitalExpenditure = getYahooValue('quarterlyCapitalExpenditure');
+      const rawFreeCashFlow = getYahooValue('quarterlyFreeCashFlow');
 
       const fmt = (v: number | null, isEps = false) => {
         if (v === null || isNaN(v)) return '-';
@@ -1262,495 +1079,37 @@ export default function StockScreener() {
     const currency = isIndian ? '₹' : '$';
     const divisor = isIndian ? 10000000 : 1000000;
 
-    const curMarketCap = (assetDetails?.statistics?.marketCap || selectedStock.marketCap || 0) / divisor;
-    const curEV = assetDetails?.statistics?.enterpriseValue ? assetDetails.statistics.enterpriseValue / divisor : curMarketCap * 1.05;
-    const curPE = assetDetails?.statistics?.pe ?? selectedStock.peRatio ?? 22.5;
-    const curForwardPE = assetDetails?.statistics?.forwardPe ?? (curPE * 0.9);
-    const curPEG = assetDetails?.statistics?.peg ?? 1.8;
-    const curPS = assetDetails?.statistics?.priceToSales ?? 4.25;
-    const curPB = assetDetails?.statistics?.priceToBook || (selectedStock.bookValue && selectedStock.bookValue > 0 ? selectedStock.price / selectedStock.bookValue : 2.5);
-    const curEVRevenue = assetDetails?.statistics?.enterpriseToRevenue ?? 3.5;
-    const curEVEbitda = assetDetails?.statistics?.enterpriseToEbitda ?? 12.4;
+    const rawMarketCap = assetDetails?.statistics?.marketCap ?? selectedStock.marketCap ?? null;
+    const rawEV = assetDetails?.statistics?.enterpriseValue ?? null;
+    const curPE = assetDetails?.statistics?.pe ?? (selectedStock.peRatio > 0 ? selectedStock.peRatio : null);
+    const curForwardPE = assetDetails?.statistics?.forwardPe ?? null;
+    const curPS = assetDetails?.statistics?.priceToSales ?? null;
+    const curPB = assetDetails?.statistics?.priceToBook ?? (selectedStock.bookValue && selectedStock.bookValue > 0 && selectedStock.price > 0 ? selectedStock.price / selectedStock.bookValue : null);
+    const curEVRevenue = assetDetails?.statistics?.enterpriseToRevenue ?? null;
+    const curEVEbitda = assetDetails?.statistics?.enterpriseToEbitda ?? null;
 
-    const quarters = fundamentalsData?.quarters || ['Jun 26', 'Mar 26', 'Dec 25', 'Sep 25'];
-
-    const generateHistorical = (baseValue: number) => {
-      return quarters.map((_, idx) => {
-        const seed = selectedStock.symbol.charCodeAt(0) + idx;
-        const variance = 0.92 + ((seed % 15) / 100);
-        return baseValue * variance;
-      });
+    const fmtCurrency = (v: number | null | undefined) => {
+      if (v === null || v === undefined || Number.isNaN(Number(v)) || Number(v) === 0) return '—';
+      const scaled = Number(v) / divisor;
+      return `${currency}${scaled.toLocaleString(undefined, { maximumFractionDigits: 1 })} ${unitStr}`;
     };
 
-    const fmtCurrency = (v: number) => {
-      return `${currency}${v.toLocaleString(undefined, { maximumFractionDigits: 1 })} ${unitStr}`;
-    };
-
-    const fmtRatio = (v: number, suffix = 'x') => {
-      return `${v.toFixed(2)}${suffix}`;
+    const fmtRatio = (v: number | null | undefined, suffix = 'x') => {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+      return `${Number(v).toFixed(2)}${suffix}`;
     };
 
     return [
-      { label: 'Market Cap', current: fmtCurrency(curMarketCap), values: generateHistorical(curMarketCap).map(v => fmtCurrency(v)) },
-      { label: 'Enterprise Value', current: fmtCurrency(curEV), values: generateHistorical(curEV).map(v => fmtCurrency(v)) },
-      { label: 'Trailing P/E', current: fmtRatio(curPE), values: generateHistorical(curPE).map(v => fmtRatio(v)) },
-      { label: 'Price/Sales', current: fmtRatio(curPS), values: generateHistorical(curPS).map(v => fmtRatio(v)) },
-      { label: 'Price/Book', current: fmtRatio(curPB), values: generateHistorical(curPB).map(v => fmtRatio(v)) },
-      { label: 'Enterprise Value/Revenue', current: fmtRatio(curEVRevenue), values: generateHistorical(curEVRevenue).map(v => fmtRatio(v)) },
-      { label: 'Enterprise Value/EBITDA', current: fmtRatio(curEVEbitda), values: generateHistorical(curEVEbitda).map(v => fmtRatio(v)) }
+      { label: 'Market Cap', current: fmtCurrency(rawMarketCap) },
+      { label: 'Enterprise Value', current: fmtCurrency(rawEV) },
+      { label: 'Trailing P/E', current: fmtRatio(curPE) },
+      { label: 'Forward P/E', current: fmtRatio(curForwardPE) },
+      { label: 'Price / Sales', current: fmtRatio(curPS) },
+      { label: 'Price / Book', current: fmtRatio(curPB) },
+      { label: 'EV / Revenue', current: fmtRatio(curEVRevenue) },
+      { label: 'EV / EBITDA', current: fmtRatio(curEVEbitda) }
     ];
-  }, [selectedStock, assetDetails, fundamentalsData]);
-
-  const quarterlyResults = useMemo(() => {
-    if (!selectedStock) return [];
-
-    // Scale base quarterly sales by market cap
-    const baseSales = selectedStock.marketCap / 12;
-    const quarters = getDynamicQuarters();
-
-    // Deterministic hash seed based on company symbol
-    const getHashSeed = (str: string) => {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
-      return Math.abs(hash);
-    };
-    const seed = getHashSeed(selectedStock.symbol);
-
-    const sales: number[] = [];
-    const expenses: number[] = [];
-    const opProfit: number[] = [];
-    const opm: number[] = [];
-    const otherIncome: number[] = [];
-    const interest: number[] = [];
-    const depreciation: number[] = [];
-    const pbt: number[] = [];
-    const taxRate: number[] = [];
-    const netProfit: number[] = [];
-    const eps: number[] = [];
-
-    quarters.forEach((_q, idx) => {
-      const multiplier = 0.85 + ((seed * (idx + 1)) % 30) / 100;
-      const qSales = baseSales * multiplier;
-
-      const expenseRatio = 0.70 + ((seed * (idx + 5)) % 15) / 100;
-      const qExpenses = qSales * expenseRatio;
-
-      const qOpProfit = qSales - qExpenses;
-      const qOpm = (qOpProfit / qSales) * 100;
-
-      const qOtherIncome = qSales * 0.005;
-      const qInterest = qSales * 0.015;
-      const qDepreciation = qSales * 0.025;
-
-      const qPbt = qOpProfit + qOtherIncome - qInterest - qDepreciation;
-      const qTaxRate = 25 + ((seed * (idx + 8)) % 10);
-      const qNetProfit = qPbt * (1 - qTaxRate / 100);
-
-      const sharesOutstanding = selectedStock.marketCap / selectedStock.price;
-      const qEps = qNetProfit / sharesOutstanding;
-
-      sales.push(qSales);
-      expenses.push(qExpenses);
-      opProfit.push(qOpProfit);
-      opm.push(qOpm);
-      otherIncome.push(qOtherIncome);
-      interest.push(qInterest);
-      depreciation.push(qDepreciation);
-      pbt.push(qPbt);
-      taxRate.push(qTaxRate);
-      netProfit.push(qNetProfit);
-      eps.push(qEps);
-    });
-
-    return [
-      { label: 'Sales +', values: sales, bold: false },
-      { label: 'Expenses +', values: expenses, bold: false },
-      { label: 'Operating Profit', values: opProfit, bold: true },
-      { label: 'OPM %', values: opm, bold: false, isPercent: true },
-      { label: 'Other Income +', values: otherIncome, bold: false },
-      { label: 'Interest', values: interest, bold: false },
-      { label: 'Depreciation', values: depreciation, bold: false },
-      { label: 'Profit before tax', values: pbt, bold: true },
-      { label: 'Tax %', values: taxRate, bold: false, isPercent: true },
-      { label: 'Net Profit +', values: netProfit, bold: true },
-      { label: 'EPS in ' + (isIndian ? 'Rs' : 'USD'), values: eps, bold: false }
-    ];
-  }, [selectedStock, isIndian]);
-
-  // Compute dynamic annual Profit & Loss statements based on fundamentals
-  const pnlResults = useMemo(() => {
-    if (!selectedStock) return { rows: [], growth: { sales: {}, profit: {}, cagr: {}, roe: {} } };
-
-    const years = getDynamicYears();
-    const baseAnnualSales = selectedStock.marketCap / 3.5;
-
-    // Deterministic hash seed based on company symbol
-    const getHashSeed = (str: string) => {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
-      return Math.abs(hash);
-    };
-    const seed = getHashSeed(selectedStock.symbol);
-
-    const sales: number[] = [];
-    const expenses: number[] = [];
-    const opProfit: number[] = [];
-    const opm: number[] = [];
-    const otherIncome: number[] = [];
-    const interest: number[] = [];
-    const depreciation: number[] = [];
-    const pbt: number[] = [];
-    const taxRate: number[] = [];
-    const netProfit: number[] = [];
-    const eps: number[] = [];
-    const divPayout: number[] = [];
-
-    years.forEach((_yr, idx) => {
-      // Simulate historical growth from 2006/2007 vs recent years
-      let scale = 1;
-      if (idx === 0) scale = 0.08; // 2006
-      else if (idx === 1) scale = 0.11; // 2007
-      else if (idx === 2) scale = 0.75; // 2021
-      else if (idx === 3) scale = 0.85; // 2022
-      else if (idx === 4) scale = 0.92; // 2023
-      else if (idx === 5) scale = 1.0;  // 2024
-      else if (idx === 6) scale = 1.08; // 2025
-      else if (idx === 7) scale = 1.15; // 2026
-
-      const multiplier = 0.90 + ((seed * (idx + 3)) % 20) / 100;
-      const yrSales = baseAnnualSales * scale * multiplier;
-
-      const expenseRatio = 0.72 + ((seed * (idx + 7)) % 12) / 100;
-      const yrExpenses = yrSales * expenseRatio;
-
-      const yrOpProfit = yrSales - yrExpenses;
-      const yrOpm = (yrOpProfit / yrSales) * 100;
-
-      const yrOtherIncome = yrSales * 0.008;
-      const yrInterest = yrSales * 0.012;
-      const yrDepreciation = yrSales * 0.02;
-
-      const yrPbt = yrOpProfit + yrOtherIncome - yrInterest - yrDepreciation;
-      const yrTaxRate = 22 + ((seed * (idx + 11)) % 10);
-      const yrNetProfit = yrPbt * (1 - yrTaxRate / 100);
-
-      const sharesOutstanding = selectedStock.marketCap / selectedStock.price;
-      const yrEps = yrNetProfit / sharesOutstanding;
-      const yrDivPayout = 5 + ((seed * (idx + 13)) % 35); // 5-40%
-
-      sales.push(yrSales);
-      expenses.push(yrExpenses);
-      opProfit.push(yrOpProfit);
-      opm.push(yrOpm);
-      otherIncome.push(yrOtherIncome);
-      interest.push(yrInterest);
-      depreciation.push(yrDepreciation);
-      pbt.push(yrPbt);
-      taxRate.push(yrTaxRate);
-      netProfit.push(yrNetProfit);
-      eps.push(yrEps);
-      divPayout.push(yrDivPayout);
-    });
-
-    // Deterministic growth values for the bottom 4 boxes
-    const gSales5 = 10 + (seed % 15);
-    const gSales3 = 8 + (seed % 10);
-    const gSalesTTM = -5 - (seed % 10);
-
-    const gProfit5 = 5 + (seed % 12);
-    const gProfit3 = -10 - (seed % 15);
-    const gProfitTTM = -40 - (seed % 40);
-
-    const cagr10 = 10 + (seed % 10);
-    const cagr5 = 45 + (seed % 40);
-    const cagr3 = 30 + (seed % 30);
-    const cagr1 = 5 + (seed % 20);
-
-    const roe5 = 15 + (seed % 10);
-    const roe3 = 14 + (seed % 8);
-    const roeLast = 4 + (seed % 6);
-
-    return {
-      rows: [
-        { label: 'Sales +', values: sales, bold: false },
-        { label: 'Expenses +', values: expenses, bold: false },
-        { label: 'Operating Profit', values: opProfit, bold: true },
-        { label: 'OPM %', values: opm, bold: false, isPercent: true },
-        { label: 'Other Income +', values: otherIncome, bold: false },
-        { label: 'Interest', values: interest, bold: false },
-        { label: 'Depreciation', values: depreciation, bold: false },
-        { label: 'Profit before tax', values: pbt, bold: true },
-        { label: 'Tax %', values: taxRate, bold: false, isPercent: true },
-        { label: 'Net Profit +', values: netProfit, bold: true },
-        { label: 'EPS in ' + (isIndian ? 'Rs' : 'USD'), values: eps, bold: false },
-        { label: 'Dividend Payout %', values: divPayout, bold: false, isPercent: true }
-      ],
-      growth: {
-        sales: { y10: '12%', y5: `${gSales5}%`, y3: `${gSales3}%`, ttm: `${gSalesTTM}%` },
-        profit: { y10: '15%', y5: `${gProfit5}%`, y3: `${gProfit3}%`, ttm: `${gProfitTTM}%` },
-        cagr: { y10: `${cagr10}%`, y5: `${cagr5}%`, y3: `${cagr3}%`, y1: `${cagr1}%` },
-        roe: { y10: '18%', y5: `${roe5}%`, y3: `${roe3}%`, last: `${roeLast}%` }
-      }
-    };
-  }, [selectedStock, isIndian]);
-
-  // Compute dynamic annual Balance Sheets based on fundamentals
-  const balanceSheetResults = useMemo(() => {
-    if (!selectedStock) return [];
-
-    const years = getDynamicYears();
-    const baseAssetsVal = selectedStock.marketCap / 3.0;
-
-    // Deterministic hash seed based on company symbol
-    const getHashSeed = (str: string) => {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
-      return Math.abs(hash);
-    };
-    const seed = getHashSeed(selectedStock.symbol);
-
-    const equity: number[] = [];
-    const reserves: number[] = [];
-    const borrowings: number[] = [];
-    const otherLiabilities: number[] = [];
-    const totalLiabilities: number[] = [];
-
-    const fixedAssets: number[] = [];
-    const cwip: number[] = [];
-    const investments: number[] = [];
-    const otherAssets: number[] = [];
-    const totalAssets: number[] = [];
-
-    years.forEach((_yr, idx) => {
-      let scale = 1;
-      if (idx === 0) scale = 0.07;
-      else if (idx === 1) scale = 0.10;
-      else if (idx === 2) scale = 0.70;
-      else if (idx === 3) scale = 0.82;
-      else if (idx === 4) scale = 0.90;
-      else if (idx === 5) scale = 1.0;
-      else if (idx === 6) scale = 1.10;
-      else if (idx === 7) scale = 1.25;
-
-      const multiplier = 0.92 + ((seed * (idx + 4)) % 15) / 100;
-      const totalVal = baseAssetsVal * scale * multiplier;
-
-      // Liabilities breakdown
-      const eqVal = Math.round(totalVal * 0.05);
-      const resVal = Math.round(totalVal * 0.65);
-      const borVal = Math.round(totalVal * 0.15);
-      const othLiabVal = Math.round(totalVal - (eqVal + resVal + borVal));
-      const totLiab = eqVal + resVal + borVal + othLiabVal;
-
-      // Assets breakdown
-      const fixVal = Math.round(totalVal * 0.45);
-      const cwipVal = Math.round(totalVal * 0.05);
-      const invVal = Math.round(totalVal * 0.10);
-      const othAssetVal = Math.round(totalVal - (fixVal + cwipVal + invVal));
-      const totAsset = fixVal + cwipVal + invVal + othAssetVal;
-
-      equity.push(eqVal);
-      reserves.push(resVal);
-      borrowings.push(borVal);
-      otherLiabilities.push(othLiabVal);
-      totalLiabilities.push(totLiab);
-
-      fixedAssets.push(fixVal);
-      cwip.push(cwipVal);
-      investments.push(invVal);
-      otherAssets.push(othAssetVal);
-      totalAssets.push(totAsset);
-    });
-
-    return [
-      { label: 'Equity Capital', values: equity, bold: false },
-      { label: 'Reserves', values: reserves, bold: false },
-      { label: 'Borrowings +', values: borrowings, bold: false },
-      { label: 'Other Liabilities +', values: otherLiabilities, bold: false },
-      { label: 'Total Liabilities', values: totalLiabilities, bold: true },
-      { label: 'Fixed Assets +', values: fixedAssets, bold: false },
-      { label: 'CWIP', values: cwip, bold: false },
-      { label: 'Investments', values: investments, bold: false },
-      { label: 'Other Assets +', values: otherAssets, bold: false },
-      { label: 'Total Assets', values: totalAssets, bold: true }
-    ];
-  }, [selectedStock]);
-
-  // Compute dynamic annual Cash Flows based on fundamentals
-  const cashFlowResults = useMemo(() => {
-    if (!selectedStock) return [];
-
-    const years = getDynamicYears();
-    const baseAnnualSales = selectedStock.marketCap / 3.5;
-
-    // Deterministic hash seed based on company symbol
-    const getHashSeed = (str: string) => {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
-      return Math.abs(hash);
-    };
-    const seed = getHashSeed(selectedStock.symbol);
-
-    const cfo: number[] = [];
-    const cfi: number[] = [];
-    const cff: number[] = [];
-    const netCash: number[] = [];
-    const freeCash: number[] = [];
-    const cfoOpRatio: number[] = [];
-
-    years.forEach((_yr, idx) => {
-      let scale = 1;
-      if (idx === 0) scale = 0.08;
-      else if (idx === 1) scale = 0.11;
-      else if (idx === 2) scale = 0.75;
-      else if (idx === 3) scale = 0.85;
-      else if (idx === 4) scale = 0.92;
-      else if (idx === 5) scale = 1.0;
-      else if (idx === 6) scale = 1.08;
-      else if (idx === 7) scale = 1.15;
-
-      const multiplier = 0.90 + ((seed * (idx + 3)) % 20) / 100;
-      const yrSales = baseAnnualSales * scale * multiplier;
-
-      const expenseRatio = 0.72 + ((seed * (idx + 7)) % 12) / 100;
-      const yrExpenses = yrSales * expenseRatio;
-      const yrOpProfit = yrSales - yrExpenses;
-
-      const cfoVal = Math.round(yrOpProfit * (0.80 + ((seed * (idx + 9)) % 15) / 100));
-      const cfiVal = -Math.round(cfoVal * (0.50 + ((seed * (idx + 10)) % 20) / 100));
-      const cffVal = Math.round(cfoVal * (-0.30 + ((seed * (idx + 11)) % 40) / 100));
-
-      const netVal = cfoVal + cfiVal + cffVal;
-      const fcfVal = cfoVal + cfiVal;
-      const cfoOpPercent = (cfoVal / (yrOpProfit || 1)) * 100;
-
-      cfo.push(cfoVal);
-      cfi.push(cfiVal);
-      cff.push(cffVal);
-      netCash.push(netVal);
-      freeCash.push(fcfVal);
-      cfoOpRatio.push(cfoOpPercent);
-    });
-
-    return [
-      { label: 'Cash from Operating Activity +', values: cfo, bold: false },
-      { label: 'Cash from Investing Activity +', values: cfi, bold: false },
-      { label: 'Cash from Financing Activity +', values: cff, bold: false },
-      { label: 'Net Cash Flow', values: netCash, bold: true },
-      { label: 'Free Cash Flow', values: freeCash, bold: false },
-      { label: 'CFO/OP', values: cfoOpRatio, bold: false, isPercent: true }
-    ];
-  }, [selectedStock]);
-
-  // Compute dynamic annual Ratios statement based on fundamentals
-  const ratiosResults = useMemo(() => {
-    if (!selectedStock) return [];
-
-    const years = getDynamicYears();
-
-    // Deterministic hash seed based on company symbol
-    const getHashSeed = (str: string) => {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
-      return Math.abs(hash);
-    };
-    const seed = getHashSeed(selectedStock.symbol);
-
-    const debtorDays: number[] = [];
-    const inventoryDays: number[] = [];
-    const daysPayable: number[] = [];
-    const cashConversionCycle: number[] = [];
-    const workingCapitalDays: number[] = [];
-    const roce: number[] = [];
-
-    years.forEach((_yr, idx) => {
-      const db = 40 + ((seed * (idx + 2)) % 95);
-      const inv = 30 + ((seed * (idx + 5)) % 320);
-      const pay = 20 + ((seed * (idx + 7)) % 110);
-
-      const ccc = db + inv - pay;
-      const wc = Math.round(ccc * 0.35 + ((seed * (idx + 9)) % 45));
-      const rocVal = 8 + ((seed * (idx + 12)) % 40);
-
-      debtorDays.push(db);
-      inventoryDays.push(inv);
-      daysPayable.push(pay);
-      cashConversionCycle.push(ccc);
-      workingCapitalDays.push(wc);
-      roce.push(rocVal);
-    });
-
-    return [
-      { label: 'Debtor Days', values: debtorDays, bold: false },
-      { label: 'Inventory Days', values: inventoryDays, bold: false },
-      { label: 'Days Payable', values: daysPayable, bold: false },
-      { label: 'Cash Conversion Cycle', values: cashConversionCycle, bold: true },
-      { label: 'Working Capital Days', values: workingCapitalDays, bold: false },
-      { label: 'ROCE %', values: roce, bold: true, isPercent: true }
-    ];
-  }, [selectedStock]);
-
-  // Compute dynamic Insights statement based on fundamentals
-  const insightsResults = useMemo(() => {
-    if (!selectedStock) return [];
-
-    const years = getInsightsYears();
-
-    // Deterministic hash seed based on company symbol
-    const getHashSeed = (str: string) => {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
-      return Math.abs(hash);
-    };
-    const seed = getHashSeed(selectedStock.symbol);
-
-    const employees: number[] = [];
-    const rnd: number[] = [];
-    const exportShare: number[] = [];
-    const commsShare: number[] = [];
-    const healthShare: number[] = [];
-    const orderBook: number[] = [];
-    const rndPct: number[] = [];
-
-    years.forEach((_yr, idx) => {
-      const empVal = Math.round((200 + (seed % 900)) * (1 + idx * 0.05));
-      const rndVal = 1.0 + ((seed * (idx + 1)) % 7) / 2;
-      const expVal = 5 + ((seed * (idx + 2)) % 30);
-      const commVal = 15 + ((seed * (idx + 3)) % 35);
-      const healVal = 8 + ((seed * (idx + 4)) % 22);
-      const orderVal = Math.round((selectedStock.marketCap / 14) * (0.6 + ((seed * (idx + 5)) % 10) / 10));
-
-      employees.push(empVal);
-      rnd.push(rndVal);
-      exportShare.push(expVal);
-      commsShare.push(commVal);
-      healthShare.push(healVal);
-      orderBook.push(orderVal);
-      rndPct.push(rndVal);
-    });
-
-    return [
-      { label: 'Permanent Employees', desc: 'Count · Standalone data', values: employees, isPercent: false },
-      { label: 'R&D Expenditure as % of Turnover', desc: '% · Standalone data', values: rnd, isPercent: true },
-      { label: 'Export Revenue Share of Total Turnover', desc: '% · Standalone data', values: exportShare, isPercent: true },
-      { label: 'Communications Segment Revenue Share', desc: '%', values: commsShare, isPercent: true },
-      { label: 'Healthcare (Imeds) Segment Revenue Share', desc: '%', values: healthShare, isPercent: true },
-      { label: 'Order Book Position', desc: isIndian ? 'Rs Crore · Standalone data' : 'USD Millions · Standalone data', values: orderBook, isPercent: false },
-      { label: 'R&D Expenditure (Percentage of Turnover)', desc: '% · Standalone data', values: rndPct, isPercent: true }
-    ];
-  }, [selectedStock, isIndian]);
+  }, [selectedStock, assetDetails]);
 
 
 
@@ -1804,48 +1163,83 @@ export default function StockScreener() {
 
       {/* Loading Overlay */}
       {isLoading && (
-        <div className="absolute inset-0 bg-white/50 dark:bg-night-900/50 backdrop-blur-sm z-50 flex items-center justify-center rounded-3xl">
+        <div className="absolute inset-0 bg-white/50 dark:bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center rounded-xl">
           <div className="h-10 w-10 border-4 border-blue-600 dark:border-blue-600 border-t-transparent rounded-full animate-spin" />
         </div>
       )}
 
       {/* 1. LANDING SEARCH VIEW */}
       {!selectedStock ? (
-        <div className="min-h-[72vh] flex flex-col justify-center items-center max-w-3xl mx-auto text-center space-y-6 py-12 px-4 sm:px-6 relative">
-          {/* Logo & Subtitle */}
-          <div className="space-y-3 relative z-10">
-            <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white font-display">
-              screener
-            </h1>
-            <p className="text-slate-500 dark:text-neutral-400 text-sm md:text-base font-normal max-w-xl mx-auto leading-relaxed">
-              Institutional-grade fundamental analysis, quarterly balance sheets, valuation metrics & shareholding insights.
-            </p>
-          </div>
+        <div className="max-w-5xl mx-auto py-8 sm:py-12 px-4 sm:px-6 space-y-8">
+          <div className="max-w-2xl mx-auto text-center space-y-5">
+            <div className="space-y-2">
+              <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
+                Stock Screener
+              </h1>
+              <p className="text-slate-500 dark:text-neutral-400 text-sm font-normal leading-relaxed">
+                Search stocks to inspect financials, valuation ratios, and ownership.
+              </p>
+            </div>
 
-          {/* Search bar wrapper */}
-          <div className="w-full relative z-30 max-w-xl">
-            <StockSearch
-              placeholder="Search by company name or ticker"
-              onSelect={(asset) => handleSelectStock(asset.symbol)}
-              simple={true}
-              onlyTypes={['Stocks']}
-            />
-          </div>
+            <div className="w-full relative z-30">
+              <StockSearch
+                placeholder="Search by company name or ticker"
+                onSelect={(asset) => handleSelectStock(asset.symbol)}
+                simple={true}
+                onlyTypes={['Stocks']}
+              />
+            </div>
 
-          {/* Quick links */}
-          <div className="space-y-2 relative z-0">
             <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs">
-              <span className="text-slate-400 dark:text-neutral-500 font-semibold uppercase tracking-wider text-[10px] mr-1">Popular Tickers:</span>
+              <span className="text-slate-400 dark:text-neutral-500 font-semibold uppercase tracking-wider text-[10px] mr-1">Popular:</span>
               {SUGGESTED_COMPANIES.map((company) => (
                 <button
                   key={company.symbol}
                   onClick={() => handleSelectStock(company.symbol)}
-                  className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 dark:bg-[#141414] dark:hover:bg-[#1a1a1a] dark:text-neutral-300 rounded-md border border-slate-200 dark:border-[#242424] hover:border-slate-300 dark:hover:border-[#333333] text-xs font-medium transition-colors cursor-pointer"
+                  className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 dark:bg-[#141414] dark:hover:bg-[#1a1a1a] dark:text-neutral-300 rounded-md border border-slate-200 dark:border-[#242424] text-xs font-medium transition-colors cursor-pointer"
                 >
                   {company.name}
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Browse by Sector Presets */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { title: 'US Tech Leaders', items: PEER_GROUPS.TECH_US.peers.slice(0, 4) },
+              { title: 'India IT Services', items: PEER_GROUPS.IT_INDIA.peers.slice(0, 4) },
+              { title: 'Indian Banking', items: PEER_GROUPS.BANK_INDIA.peers.slice(0, 4) },
+              { title: 'Energy & Industrials', items: PEER_GROUPS.CONGLOMERATE_INDIA.peers.slice(0, 4) },
+            ].map((group) => (
+              <div
+                key={group.title}
+                className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] overflow-hidden"
+              >
+                <div className="px-4 py-2.5 border-b border-slate-100 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414]">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-300">
+                    {group.title}
+                  </span>
+                </div>
+                <div className="divide-y divide-slate-100 dark:divide-[#242424]">
+                  {group.items.map((peer) => (
+                    <button
+                      key={peer.symbol}
+                      type="button"
+                      onClick={() => handleSelectStock(peer.symbol)}
+                      className="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-[#171717] transition-colors cursor-pointer"
+                    >
+                      <span className="text-xs font-semibold text-slate-800 dark:text-neutral-200 truncate pr-2">
+                        {peer.name}
+                      </span>
+                      <span className="text-[10px] font-mono font-bold text-blue-600 dark:text-blue-400 shrink-0">
+                        {peer.symbol.replace('.NS', '')}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       ) : (
@@ -2291,32 +1685,20 @@ export default function StockScreener() {
 
                 {isValuationOpen && valuationTableData && (
                   <div className="mt-5 pt-5 border-t border-slate-200 dark:border-[#242424] animate-fadeIn">
-                    <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111]">
-                      <table className="w-full text-left border-collapse min-w-[750px]">
-                        <thead>
-                          <tr className="border-b border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#141414]">
-                            <th className="p-3.5 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400 sticky left-0 bg-slate-50 dark:bg-[#141414] z-20 border-r border-slate-200 dark:border-[#242424] max-w-[130px] sm:max-w-[220px] truncate">Valuation Metric</th>
-                            {(fundamentalsData?.quarters || ['Jun 26', 'Mar 26', 'Dec 25', 'Sep 25']).map(q => (
-                              <th key={q} className="p-3.5 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400 text-right">{q}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-[#242424]">
-                          {valuationTableData.map((row, rIdx) => (
-                            <tr key={row.label} className="group hover:bg-slate-50/50 dark:hover:bg-[#171717] transition-all">
-                              <td
-                                className={`p-3 text-xs font-semibold text-slate-700 dark:text-slate-300 sticky left-0 bg-white dark:bg-[#111111] group-hover:bg-slate-50 dark:group-hover:bg-[#171717] z-10 border-r border-slate-200 dark:border-[#242424] max-w-[130px] sm:max-w-[220px] truncate`}
-                                title={row.label}
-                              >
-                                {row.label}
-                              </td>
-                              {row.values.map((v, i) => (
-                                <td key={i} className="p-3 text-xs font-mono font-bold text-slate-900 dark:text-white text-right">{v}</td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {valuationTableData.map((row) => (
+                        <div
+                          key={row.label}
+                          className="rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414] p-3.5"
+                        >
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate" title={row.label}>
+                            {row.label}
+                          </span>
+                          <span className="text-sm sm:text-base font-black font-mono text-slate-900 dark:text-white mt-1 block">
+                            {row.current}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}

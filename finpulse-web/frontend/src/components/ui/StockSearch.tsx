@@ -199,7 +199,7 @@ export default function StockSearch({
 
   const filterTabs = useMemo(() => {
     if (simple) return [];
-    const defaultTabs = ["All", "Stocks", "Indices", "Crypto", "Forex", "Commodities"];
+    const defaultTabs = ["All", "Stocks", "Indices", "Crypto", "Forex"];
     if (excludeTypes.length > 0) {
       return defaultTabs.filter(tab => tab === "All" || !excludeTypes.includes(tab));
     }
@@ -281,7 +281,7 @@ export default function StockSearch({
           
           {/* Quick Filters */}
           {!simple && filterTabs.length > 0 && (
-            <div className="flex gap-1.5 border-b border-slate-100 dark:border-slate-800/60 px-4 py-3 overflow-x-auto custom-scrollbar text-[11px] font-extrabold">
+            <div className="flex gap-1.5 border-b border-slate-100 dark:border-[#242424] px-4 py-3 overflow-x-auto custom-scrollbar text-[11px] font-extrabold">
               {filterTabs.map(tab => (
                 <button
                   key={tab}

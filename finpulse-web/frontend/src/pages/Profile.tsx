@@ -235,7 +235,15 @@ export default function Profile() {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('finpulse_token') || localStorage.getItem('finpulse-token') || ''}`
           }
-        }).then(r => r.json()).catch(() => null)
+        })
+          .then(async (r) => {
+            if (r.status === 401) {
+              window.dispatchEvent(new CustomEvent('finpulse:force-login'));
+              return null;
+            }
+            return r.ok ? r.json() : null;
+          })
+          .catch(() => null)
       ]);
 
       setSessions(fetchedSessions);
@@ -247,8 +255,9 @@ export default function Profile() {
       }
     } catch (err: any) {
       console.error(err);
-      // Don't auto-logout — just show the error. Token validation is handled by the PIN flow.
-      toast.error(err.message || "Failed to load profile details");
+      if (!err?.message?.toLowerCase().includes('unauthorized')) {
+        toast.error(err.message || "Failed to load profile details");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -749,9 +758,9 @@ export default function Profile() {
       
       {/* 1. Edit Profile Modal */}
       {isEditProfileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-            <div className="flex justify-between items-center p-6 border-b border-slate-100 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-center p-6 border-b border-slate-100 dark:border-[#242424]">
               <h4 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <UserIcon className="h-5 w-5 text-indigo-500" /> Edit Profile Details
               </h4>
@@ -806,7 +815,7 @@ export default function Profile() {
                   required
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/[0.02] rounded-xl text-xs font-bold text-slate-700 dark:text-slate-250 focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -816,10 +825,10 @@ export default function Profile() {
                   <select
                     value={editForm.country}
                     onChange={(e) => handleCountryChange(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-night-800 rounded-xl text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    className="w-full px-3 py-2 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-blue-500 cursor-pointer"
                   >
                     {MODAL_COUNTRIES_MAPPING.map(c => (
-                      <option key={c.name} value={c.name} className="bg-white dark:bg-night-900 text-slate-800 dark:text-white">
+                      <option key={c.name} value={c.name} className="bg-white dark:bg-[#111111] text-slate-800 dark:text-white">
                         {c.name}
                       </option>
                     ))}
@@ -831,29 +840,29 @@ export default function Profile() {
                   <select
                     value={editForm.currency}
                     onChange={(e) => setEditForm({ ...editForm, currency: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-night-800 rounded-xl text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-blue-500"
                   >
-                    <option value="INR (₹)" className="bg-white dark:bg-night-900 text-slate-800 dark:text-white">INR (₹)</option>
-                    <option value="USD ($)" className="bg-white dark:bg-night-900 text-slate-800 dark:text-white">USD ($)</option>
-                    <option value="EUR (€)" className="bg-white dark:bg-night-900 text-slate-800 dark:text-white">EUR (€)</option>
-                    <option value="GBP (£)" className="bg-white dark:bg-night-900 text-slate-800 dark:text-white">GBP (£)</option>
+                    <option value="INR (₹)" className="bg-white dark:bg-[#111111] text-slate-800 dark:text-white">INR (₹)</option>
+                    <option value="USD ($)" className="bg-white dark:bg-[#111111] text-slate-800 dark:text-white">USD ($)</option>
+                    <option value="EUR (€)" className="bg-white dark:bg-[#111111] text-slate-800 dark:text-white">EUR (€)</option>
+                    <option value="GBP (£)" className="bg-white dark:bg-[#111111] text-slate-800 dark:text-white">GBP (£)</option>
                   </select>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-[#242424]">
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={() => setIsEditProfileOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-750 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition-all shadow-sm disabled:opacity-50"
+                  className="px-4 py-2.5 rounded-lg border border-slate-200 dark:border-[#242424] text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1a1a1a] hover:text-slate-900 dark:hover:text-white transition-all shadow-sm disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2.5 rounded-xl bg-indigo-650 hover:bg-indigo-600 text-white text-xs font-black uppercase transition-all disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase transition-all disabled:opacity-50 flex items-center gap-2"
                 >
                   {isSaving ? (
                     <>
@@ -870,10 +879,10 @@ export default function Profile() {
 
       {/* 2. Change Password Modal */}
       {isChangePasswordOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-[#121212] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
             {/* Header */}
-            <div className="flex justify-between items-center px-6 py-5 border-b border-slate-150 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02]">
+            <div className="flex justify-between items-center px-6 py-5 border-b border-slate-100 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414]">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-indigo-500/10 dark:bg-blue-600/10 text-indigo-600 dark:text-blue-600">
                   <KeyRound className="h-5 w-5" />
@@ -1016,10 +1025,10 @@ export default function Profile() {
 
       {/* 3. Confirm Logout Modal (Unified Choice) */}
       {isLogoutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-[#121212] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-sm overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
             {/* Modal Header */}
-            <div className="flex justify-between items-center px-6 py-5 border-b border-slate-150 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02]">
+            <div className="flex justify-between items-center px-6 py-5 border-b border-slate-100 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414]">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-amber-500/10 dark:bg-amber-400/10 text-amber-600 dark:text-amber-400">
                   <LogOut className="h-5 w-5" />
@@ -1133,8 +1142,8 @@ export default function Profile() {
 
       {/* 5. Delete Account Permanently Modal */}
       {isDeleteAccountOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-[#121212] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl p-6 text-center space-y-4 animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-sm overflow-hidden shadow-2xl p-6 text-center space-y-4 animate-in fade-in zoom-in duration-200">
             <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
               <AlertTriangle className="h-6 w-6" />
             </div>

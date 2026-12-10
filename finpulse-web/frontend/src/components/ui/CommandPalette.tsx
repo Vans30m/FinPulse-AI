@@ -65,7 +65,7 @@ export default function CommandPalette() {
     navigate(`/asset/${item.symbol}`);
   };
 
-  const tabs = ['All', 'Stocks', 'Crypto', 'Currencies', 'Commodities'];
+  const tabs = ['All', 'Stocks', 'Crypto', 'Currencies'];
 
   // 1. Keyboard Shortcut Listener (Cmd+K / Ctrl+K)
   useEffect(() => {
@@ -185,15 +185,15 @@ export default function CommandPalette() {
 
       {/* Blurred Backdrop */}
       <div
-        className="absolute inset-0 bg-slate-900/40 dark:bg-night-950/80 backdrop-blur-sm transition-opacity z-0"
+        className="absolute inset-0 bg-slate-900/40 dark:bg-black/75 backdrop-blur-sm transition-opacity z-0"
         onClick={() => setIsOpen(false)}
       />
 
       {/* Palette Container */}
-      <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-night-900 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] shadow-2xl animate-in fade-in zoom-in-95 duration-200">
 
         {/* Search Input Area */}
-        <div className="flex items-center border-b border-slate-100 dark:border-white/5 px-4">
+        <div className="flex items-center border-b border-slate-100 dark:border-[#242424] px-4">
           <Search className="h-5 w-5 text-slate-400" />
           <input
             type="text"
@@ -214,7 +214,7 @@ export default function CommandPalette() {
         </div>
 
         {/* TradingView-Style Asset Tabs */}
-        <div className="flex gap-2 px-4 py-2 border-b border-slate-100 dark:border-white/5 overflow-x-auto hide-scrollbar">
+        <div className="flex gap-2 px-4 py-2 border-b border-slate-100 dark:border-[#242424] overflow-x-auto hide-scrollbar">
           {tabs.map((tab) => (
             <button
               key={tab}

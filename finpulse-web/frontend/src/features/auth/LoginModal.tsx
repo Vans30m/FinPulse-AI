@@ -53,6 +53,8 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
   const [isSuccess, setIsSuccess] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pinTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pinSubmitLockRef = useRef(false);
 
   const loginWithGoogle = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
@@ -125,6 +127,11 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
   // Reset state when modal opens
   useEffect(() => {
     if (isOpen) {
+      if (pinTimerRef.current) {
+        clearTimeout(pinTimerRef.current);
+        pinTimerRef.current = null;
+      }
+      pinSubmitLockRef.current = false;
       const token = localStorage.getItem('finpulse_token');
       const pinVerified = sessionStorage.getItem('finpulse_pin_verified');
       if (token && pinVerified !== 'true') {
@@ -445,10 +452,20 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
     }
   }, [step]);
 
+  useEffect(() => {
+    return () => {
+      if (pinTimerRef.current) {
+        clearTimeout(pinTimerRef.current);
+        pinTimerRef.current = null;
+      }
+      pinSubmitLockRef.current = false;
+    };
+  }, []);
+
   if (!isOpen) return null;
 
   const handlePinChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (loading || isSuccess) return;
+    if (loading || isSuccess || pinSubmitLockRef.current) return;
     // Only allow numbers
     const val = e.target.value.replace(/\D/g, '');
     if (val.length <= 6) {
@@ -456,10 +473,16 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
       setError('');
     }
 
+    if (pinTimerRef.current) {
+      clearTimeout(pinTimerRef.current);
+      pinTimerRef.current = null;
+    }
+
     // Auto-submit when 6 digits are entered
     if (val.length === 6) {
+      pinSubmitLockRef.current = true;
       // Delay slightly to let the 6th digit render on the screen
-      setTimeout(async () => {
+      pinTimerRef.current = setTimeout(async () => {
         setLoading(true);
         try {
           if (step === 'set-pin') {
@@ -542,6 +565,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
           setPin('');
         } finally {
           setLoading(false);
+          pinSubmitLockRef.current = false;
         }
       }, 250);
     }

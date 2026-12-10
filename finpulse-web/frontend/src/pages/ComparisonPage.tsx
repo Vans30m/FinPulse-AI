@@ -326,7 +326,7 @@ export default function ComparisonPage() {
   return (
     <div className="space-y-5 sm:space-y-8 w-full max-w-7xl mx-auto px-2 sm:px-3 md:px-1 relative animate-fadeIn text-slate-900 dark:text-slate-100 transition-colors">
       {/* HEADER & ASSET SEARCH BAR - Harmonized with Performance Analytics */}
-      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-[#242424] pb-4">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3.5 sm:gap-4">
           <div className="min-w-0 max-w-full">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -549,7 +549,7 @@ export default function ComparisonPage() {
       {/* Interactive Price Comparison Charts (Indices & ETFs only) */}
       {showComparisonChart && (
       <section className="rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-4 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-[#242424] pb-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
               <TrendingUp className="w-4 h-4" />
@@ -662,7 +662,7 @@ export default function ComparisonPage() {
                 onClick={() => setFilter(tab.id)}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer shrink-0 border ${
                   active
-                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-600/20 dark:text-blue-500 dark:border-blue-600/40 dark:shadow-[0_0_12px_rgba(37,99,235,0.25)]"
+                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-600/20 dark:text-blue-500 dark:border-blue-600/40"
                     : "performance-tab-inactive bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:hover:text-white dark:border-[#242424]"
                 }`}
               >
@@ -934,7 +934,7 @@ function ModuleCard({
       transition={{ duration: 0.3, ease: "easeOut" }}
       className="h-full rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-4 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-blue-600/25 flex flex-col gap-3 transition-all duration-300"
     >
-      <header className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3">
+      <header className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-[#242424] pb-3">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
             {icon}
@@ -995,7 +995,7 @@ function FiftyTwoWeekRangeBars({
   if (valid.length === 0) return null;
 
   return (
-    <div className="pt-2 border-t border-slate-100 dark:border-slate-800/70 space-y-2.5">
+    <div className="pt-2 border-t border-slate-100 dark:border-[#242424]/70 space-y-2.5">
       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
         52-Week Range Position
       </div>
@@ -1048,7 +1048,7 @@ function ComparisonTable({
     <div className="w-full overflow-x-auto">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-slate-200/80 dark:border-slate-800/80 bg-transparent">
+          <tr className="border-b border-slate-200/80 dark:border-[#242424] bg-transparent">
             <th className="py-2 pr-2 text-[9px] sm:text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em]">
               {colHeader}
             </th>
