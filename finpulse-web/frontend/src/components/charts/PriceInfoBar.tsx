@@ -22,7 +22,7 @@ export const PriceInfoBar: React.FC<PriceInfoBarProps> = ({
 }) => {
   if (!fundamentals || !metrics) {
     return (
-      <div className="flex items-center justify-center py-2 px-3 bg-slate-50 dark:bg-slate-950/40 rounded-xl border border-slate-100 dark:border-white/5 font-mono text-xs mb-4 text-slate-400">
+      <div className="flex items-center justify-center py-2 px-3 bg-slate-50 dark:bg-[#0A0A0A]/40 rounded-xl border border-slate-100 dark:border-white/5 font-mono text-xs mb-4 text-slate-400">
         Syncing live market data feed...
       </div>
     );
@@ -84,7 +84,7 @@ export const PriceInfoBar: React.FC<PriceInfoBarProps> = ({
   return (
     <div className="flex flex-col gap-2 mb-4">
       {/* Row 1: Main Asset Details */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:flex md:flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-2 py-2 px-3 bg-slate-50 dark:bg-slate-950/40 rounded-xl border border-slate-100 dark:border-white/5 font-mono text-[10px] sm:text-xs">
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:flex md:flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-2 py-2 px-3 bg-slate-50 dark:bg-[#0A0A0A]/40 rounded-xl border border-slate-100 dark:border-white/5 font-mono text-[10px] sm:text-xs">
         <span className="font-extrabold text-blue-500 uppercase col-span-3 sm:col-span-4 md:col-span-auto md:mr-2 truncate">
           {fundamentals.name || fundamentals.symbol || "Asset"}
         </span>

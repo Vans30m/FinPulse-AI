@@ -165,7 +165,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
   }, [compareInput, showCompare]);
 
   return (
-    <div className="flex flex-col gap-2.5 p-2 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/60 dark:border-slate-800/60 rounded-xl mb-4 relative z-30 md:flex-row md:items-center md:justify-between md:gap-3">
+    <div className="flex flex-col gap-2.5 p-2 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/60 dark:border-[#242424] rounded-xl mb-4 relative z-30 md:flex-row md:items-center md:justify-between md:gap-3">
       <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto justify-start">
 
         {/* Static Intervals Dropdown */}
@@ -182,7 +182,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
 
           {showIntervals && (
             <div
-              className="absolute left-0 mt-2 w-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 p-1.5 text-left space-y-0.5 max-h-60 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 duration-150 origin-top-left"
+              className="absolute left-0 mt-2 w-36 bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl z-50 p-1.5 text-left space-y-0.5 max-h-60 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 duration-150 origin-top-left"
             >
               {[
                 "1 min",
@@ -243,7 +243,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
           {showDropdown && (
             <div
               role="menu"
-              className="absolute left-0 mt-2 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 p-2.5 text-left space-y-2.5 max-h-96 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150 origin-top-left"
+              className="absolute left-0 mt-2 w-60 bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl z-50 p-2.5 text-left space-y-2.5 max-h-96 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150 origin-top-left"
             >
               <div>
                 <span className="text-[9px] uppercase font-black text-slate-400 dark:text-slate-500 tracking-wider block px-2 mb-1">
@@ -275,7 +275,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 dark:border-slate-800 pt-2">
+              <div className="border-t border-slate-100 dark:border-[#242424] pt-2">
                 <span className="text-[9px] uppercase font-black text-slate-400 dark:text-slate-500 tracking-wider block px-2 mb-1">
                   Indicator Panes
                 </span>
@@ -306,7 +306,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
               </div>
 
               {(activeOverlays.length > 0 || activePanes.length > 0) && (
-                <div className="border-t border-slate-100 dark:border-slate-800 pt-1.5">
+                <div className="border-t border-slate-100 dark:border-[#242424] pt-1.5">
                   <button
                     onClick={() => {
                       onClearAll();
@@ -324,7 +324,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
 
         {/* Favorite Indicators Quick Toggles */}
         {favorites.length > 0 && (
-          <div className="hidden lg:flex items-center gap-1 border-l border-slate-200 dark:border-slate-800 pl-2">
+          <div className="hidden lg:flex items-center gap-1 border-l border-slate-200 dark:border-[#242424] pl-2">
             {favorites.map(fav => {
               const isOverlay = OVERLAYS.includes(fav);
               const isActive = isOverlay ? activeOverlays.includes(fav) : activePanes.includes(fav);
@@ -346,7 +346,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
       </div>
 
       {/* Actions Controls Panel */}
-      <div className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-end border-t border-slate-200/40 dark:border-slate-800/40 pt-2 md:pt-0 md:border-t-0">
+      <div className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-end border-t border-slate-200/40 dark:border-[#242424] pt-2 md:pt-0 md:border-t-0">
         <button
           onClick={onZoomIn}
           title="Zoom In"
@@ -401,7 +401,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
           {showSettings && (
             <div
               role="menu"
-              className="absolute left-1/2 -translate-x-1/2 md:left-auto md:right-0 md:translate-x-0 mt-2 w-56 max-w-[90vw] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 p-3.5 text-left space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-150 origin-top"
+              className="absolute left-1/2 -translate-x-1/2 md:left-auto md:right-0 md:translate-x-0 mt-2 w-56 max-w-[90vw] bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl z-50 p-3.5 text-left space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-150 origin-top"
             >
               <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
                 Preferences
@@ -424,10 +424,10 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
                   onChange={(e) => onSettingsChange({ ...settings, lineThickness: Number(e.target.value) })}
                   className="w-full bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded p-1.5 outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  <option value={1} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">1px (Thin)</option>
-                  <option value={2} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">2px (Normal)</option>
-                  <option value={3} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">3px (Medium)</option>
-                  <option value={4} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">4px (Thick)</option>
+                  <option value={1} className="bg-white dark:bg-[#141414] text-slate-900 dark:text-slate-100">1px (Thin)</option>
+                  <option value={2} className="bg-white dark:bg-[#141414] text-slate-900 dark:text-slate-100">2px (Normal)</option>
+                  <option value={3} className="bg-white dark:bg-[#141414] text-slate-900 dark:text-slate-100">3px (Medium)</option>
+                  <option value={4} className="bg-white dark:bg-[#141414] text-slate-900 dark:text-slate-100">4px (Thick)</option>
                 </select>
               </div>
             </div>

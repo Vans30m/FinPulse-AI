@@ -451,10 +451,10 @@ export default function AIMarketSentiment() {
         <div className="flex items-center gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              AI Market Brief
+              Market Summary
             </h2>
             <p className="text-xs text-slate-500 dark:text-neutral-400">
-              Real-time AI-powered global market intelligence
+              Daily market mood, sector trends, and key risks
             </p>
           </div>
         </div>
@@ -463,10 +463,10 @@ export default function AIMarketSentiment() {
           <button
             onClick={() => fetchBrief(true)}
             className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#171717] text-slate-700 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-[#202020] text-xs font-medium transition-colors"
-            title="Force refresh analysis"
+            title="Refresh summary"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Refresh AI
+            Refresh
           </button>
         </div>
       </div>
@@ -515,7 +515,7 @@ export default function AIMarketSentiment() {
         {/* High-Level AI Summary Panel (7 cols on lg) */}
         <div className="lg:col-span-7 rounded-md border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#141414] p-4 flex flex-col justify-center relative">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400 mb-1">
-            Executive Analyst Summary
+            Market Overview
           </div>
           <p className="text-xs sm:text-sm text-slate-800 dark:text-neutral-200 leading-relaxed font-normal">
             {brief.summary}
@@ -526,17 +526,14 @@ export default function AIMarketSentiment() {
       {/* MIDDLE SECTION: Detailed AI Insights Feed */}
       <div className="relative z-10 mt-5">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
-          Detailed Market Insights
+          Key Takeaways
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="rounded-md border border-slate-200 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414] divide-y divide-slate-200 dark:divide-[#242424]">
           {brief.insights.map((item: string, index: number) => (
-            <div
-              key={index}
-              className="flex flex-col gap-2 rounded-md border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#141414] p-3.5 hover:border-slate-300 dark:hover:border-[#2A2A2A] transition-colors"
-            >
-              <div className="flex h-5 w-5 items-center justify-center rounded bg-slate-200 dark:bg-[#202020] text-slate-800 dark:text-white text-[10px] font-mono font-bold">
-                {index + 1}
-              </div>
+            <div key={index} className="flex items-start gap-3 p-3.5">
+              <span className="text-[11px] font-mono font-bold text-slate-400 dark:text-neutral-500 mt-0.5 shrink-0">
+                0{index + 1}
+              </span>
               <p className="text-xs text-slate-700 dark:text-neutral-300 leading-relaxed">{item}</p>
             </div>
           ))}
@@ -545,12 +542,9 @@ export default function AIMarketSentiment() {
 
       {/* BOTTOM SECTION: 3-Column Layout for Sectors */}
       <div className="relative z-10 mt-5">
-        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
           Sector Momentum
         </h3>
-        <p className="text-[11px] text-slate-500 dark:text-neutral-500 mb-3">
-          Market-wide sector strength and rotation signals
-        </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
           {/* Column 1: Strong momentum sectors */}
@@ -639,12 +633,12 @@ export default function AIMarketSentiment() {
       {/* Active Market Threats Section */}
       <div className="relative z-10 mt-5 pt-4 border-t border-slate-200 dark:border-[#242424]">
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
-          Active Market Threats
+          Risk Watch
         </h3>
         <div className="rounded-md border border-amber-500/20 bg-amber-500/5 p-3.5">
           <div className="font-semibold text-amber-500 flex items-center gap-2 text-xs uppercase tracking-wider">
             <AlertCircle className="h-4 w-4" />
-            <span>Critical Threat Focus</span>
+            <span>Primary Risk</span>
           </div>
           <p className="mt-1.5 text-xs text-slate-700 dark:text-neutral-300 leading-relaxed">
             {brief.todayRisk}

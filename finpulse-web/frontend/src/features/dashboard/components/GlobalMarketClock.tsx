@@ -181,7 +181,7 @@ export const GlobalMarketClock = memo(function GlobalMarketClock() {
               key={config.name}
               className={`p-3 sm:p-3.5 rounded-xl border transition-all duration-300 ${status.isOpen
                   ? "border-emerald-500/25 bg-emerald-50/50 dark:bg-emerald-500/[0.03]"
-                  : "border-slate-200/40 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                  : "border-slate-200/40 dark:border-[#242424] bg-slate-50/50 dark:bg-[#141414] hover:bg-slate-50 dark:hover:bg-slate-800/40"
                 }`}
             >
               <div className="flex items-center justify-between">

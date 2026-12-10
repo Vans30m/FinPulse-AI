@@ -1731,7 +1731,7 @@ export default function CandlestickChart({
     <div
       ref={chartWrapperRef}
       className={`w-full flex flex-col select-none ${isFullscreen
-        ? "bg-slate-900 dark:bg-night-950 p-6 overflow-y-auto fixed inset-0 z-[99] h-full w-full"
+        ? "bg-white dark:bg-[#080808] p-6 overflow-y-auto fixed inset-0 z-[99] h-full w-full"
         : "space-y-4"
         }`}
     >
@@ -1932,7 +1932,7 @@ export default function CandlestickChart({
       {!loading && hasSymbol && activePanes.map(pane => (
         <div key={pane} className="relative w-full border border-slate-100 dark:border-white/5 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-white/[0.01] p-2">
           <div className="absolute top-2 left-3 z-20 flex items-center justify-between w-[95%] pointer-events-none">
-            <span className="text-[10px] font-black tracking-wider uppercase font-mono text-slate-500 dark:text-slate-400 bg-white/90 dark:bg-slate-900/90 px-1.5 py-0.5 rounded border border-slate-100 dark:border-slate-800 shadow-sm">
+            <span className="text-[10px] font-black tracking-wider uppercase font-mono text-slate-500 dark:text-slate-400 bg-white/90 dark:bg-[#141414] px-1.5 py-0.5 rounded border border-slate-100 dark:border-[#242424] shadow-sm">
               {pane === "RSI" && (() => {
                 const time = hoveredTime || (displayCandles.length > 0 ? displayCandles[displayCandles.length - 1].time : null);
                 const item = time ? indicatorDataRef.current.rsi?.find(d => d.time === time) : null;

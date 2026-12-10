@@ -51,29 +51,15 @@ export default function AlertsTimeline({
       try {
         setIsLoading(true);
 
-        // Fetch BOTH APIs concurrently for maximum speed
-        const [finnhubRes, googleRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/news`).catch(() => null),
-          fetch(`${API_BASE_URL}/api/news/google`).catch(() => null)
-        ]);
+        // Fetch market news feed (backed by unified Google + Yahoo RSS aggregator)
+        const newsRes = await fetch(`${API_BASE_URL}/api/news`).catch(() => null);
 
         let combinedNews: LiveNewsItem[] = [];
 
-        // 1. Process Finnhub Data
-        if (finnhubRes && finnhubRes.ok) {
-          const finnhubData = await finnhubRes.json();
-          if (Array.isArray(finnhubData)) {
-            // Tag them so we know where they came from
-            const taggedFinnhub = finnhubData.map(item => ({ ...item, type: 'finnhub' }));
-            combinedNews = [...combinedNews, ...taggedFinnhub];
-          }
-        }
-
-        // 2. Process Google News RSS Data
-        if (googleRes && googleRes.ok) {
-          const googleData = await googleRes.json();
-          if (Array.isArray(googleData)) {
-            combinedNews = [...combinedNews, ...googleData];
+        if (newsRes && newsRes.ok) {
+          const newsData = await newsRes.json();
+          if (Array.isArray(newsData)) {
+            combinedNews = newsData;
           }
         }
 
@@ -130,22 +116,19 @@ export default function AlertsTimeline({
     <div className={`
       w-full
       overflow-hidden
-      rounded-2xl
+      rounded-xl
       border
-      border-slate-200/80
-      dark:border-white/5
+      border-slate-200
+      dark:border-[#242424]
       bg-white
-      dark:bg-white/[0.025]
-      backdrop-blur-sm
-      shadow-xs
-      dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)]
+      dark:bg-[#111111]
       transition-colors
       flex
       flex-col
       ${fullPage ? "h-auto lg:h-full" : "max-h-[1300px]"}`}
     >
       {/* HEADER */}
-      <div className="border-b border-slate-100 dark:border-slate-800/80 px-4 sm:px-5 py-3.5 shrink-0 flex items-center justify-between gap-3">
+      <div className="border-b border-slate-100 dark:border-[#242424] px-4 sm:px-5 py-3.5 shrink-0 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
             <Newspaper className="h-4 w-4" />
@@ -170,7 +153,7 @@ export default function AlertsTimeline({
       <div
         className={`flex-1 ${
           showAllMobile ? "max-h-[520px] overflow-y-auto" : "overflow-visible"
-        } lg:max-h-none lg:overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-2.5`}
+        } lg:max-h-none lg:overflow-y-auto custom-scrollbar divide-y divide-slate-100 dark:divide-[#242424]`}
       >
         {isLoading ? (
           <div className="flex justify-center items-center py-20">
@@ -186,30 +169,28 @@ export default function AlertsTimeline({
                 href={article.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.06] border border-slate-200/80 dark:border-white/5 hover:border-blue-500/35 dark:hover:border-blue-600/35 transition-all group shadow-2xs"
+                className="block px-4 sm:px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-[#161616] transition-colors group"
               >
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                      <span className="text-[9px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-700 dark:bg-blue-600/15 dark:text-blue-500 border border-blue-500/15 dark:border-blue-600/25">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                         {article.source}
                       </span>
-                      <span className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1 font-mono font-semibold">
+                      <span className="text-[10px] text-slate-400 dark:text-neutral-500 flex items-center gap-1 font-mono">
                         <Clock className="h-3 w-3" /> {formatTime(article.datetime)}
                       </span>
                     </div>
-                    <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors leading-snug break-words">
+                    <h4 className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-snug break-words">
                       {article.headline}
                     </h4>
                     {article.summary && (
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed font-normal">
+                      <p className="text-[11px] text-slate-600 dark:text-neutral-400 line-clamp-2 mt-1 leading-relaxed font-normal">
                         {article.summary}
                       </p>
                     )}
                   </div>
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <ExternalLink className="h-3.5 w-3.5 text-blue-600 dark:text-blue-500" />
-                  </div>
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0 mt-1 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
               </a>
             ))}

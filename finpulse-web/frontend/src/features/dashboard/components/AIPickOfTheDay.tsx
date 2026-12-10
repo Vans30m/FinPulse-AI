@@ -63,16 +63,12 @@ export default function AIPickOfTheDay({ className = "" }: { className?: string 
   }, []);
   if (isLoading) {
     return (
-      <div className="bg-white dark:bg-[#111111] p-5 rounded-lg border border-slate-200 dark:border-[#242424] shadow-sm animate-pulse space-y-4">
-        <div className="flex justify-between items-start">
-          <div className="space-y-2">
-            <span className="h-4 w-28 bg-slate-200 dark:bg-[#1C1C1C] rounded block" />
-            <span className="h-6 w-16 bg-slate-200 dark:bg-[#1C1C1C] rounded block" />
-          </div>
-          <span className="h-6 w-20 bg-slate-200 dark:bg-[#1C1C1C] rounded block" />
+      <div className="bg-white dark:bg-[#111111] p-4 sm:p-5 rounded-lg border border-slate-200 dark:border-[#242424] shadow-sm flex items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white block">Market Pick of the Day</span>
+          <p className="text-xs text-slate-500 dark:text-neutral-400">Loading daily highlight…</p>
         </div>
-        <p className="text-xs text-slate-400 font-medium">AI is scanning global stock markets...</p>
-        <div className="h-10 bg-slate-100 dark:bg-[#171717] rounded w-full" />
+        <div className="h-7 w-20 bg-slate-100 dark:bg-[#1C1C1C] rounded animate-pulse shrink-0" />
       </div>
     );
   }

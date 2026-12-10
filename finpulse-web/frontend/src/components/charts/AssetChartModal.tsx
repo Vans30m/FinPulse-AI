@@ -422,49 +422,37 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
   const renderCalendarCard = (dateVal: any, title: string, subtitle: string, color: 'blue' | 'purple') => {
     const parts = parseDateParts(dateVal);
-    const colorClasses = color === 'blue'
-      ? {
-        bg: 'bg-blue-500/10 border-blue-500/20',
-        header: 'bg-blue-500 text-white',
-        text: 'text-blue-400',
-        glow: 'shadow-[0_0_15px_rgba(59,130,246,0.15)]'
-      }
-      : {
-        bg: 'bg-purple-500/10 border-purple-500/20',
-        header: 'bg-purple-500 text-white',
-        text: 'text-purple-400',
-        glow: 'shadow-[0_0_15px_rgba(168,85,247,0.15)]'
-      };
+    const headerClass = color === 'blue' ? 'calendar-month-earnings' : 'calendar-month-dividend';
 
     return (
-      <div className="flex items-center gap-4 bg-[#0c1022] p-4 rounded-xl border border-slate-900 hover:border-slate-800 transition-all duration-300">
+      <div className="flex items-center gap-3.5 bg-[#141414] p-3.5 sm:p-4 rounded-xl border border-slate-800/60 transition-colors">
         {parts ? (
-          <div className={`w-12 h-14 rounded-lg overflow-hidden flex flex-col items-center justify-between border border-slate-800 shrink-0 ${colorClasses.glow}`}>
-            <div className={`w-full py-0.5 text-[8px] font-black text-center uppercase tracking-wider ${colorClasses.header}`}>
+          <div className="w-12 h-14 rounded-lg overflow-hidden flex flex-col items-center justify-between border border-slate-800 shrink-0 bg-[#0A0A0A]">
+            <div className={`w-full py-0.5 text-[10px] font-bold text-center uppercase tracking-wider ${headerClass}`}>
               {parts.month}
             </div>
-            <div className="flex-1 flex items-center justify-center bg-[#070b19] w-full text-base font-black text-white font-mono leading-none">
+            <div className="flex-1 flex items-center justify-center w-full text-base font-black text-white font-mono leading-none">
               {parts.day}
             </div>
-            <div className="w-full text-[8px] text-slate-500 text-center pb-0.5 bg-[#070b19] font-bold">
+            <div className="w-full text-[9px] text-slate-400 text-center pb-0.5 font-mono font-semibold">
               {parts.year}
             </div>
           </div>
         ) : (
-          <div className="w-12 h-14 rounded-lg bg-[#070b19] border border-slate-800 flex items-center justify-center text-slate-600 shrink-0">
-            <span className="text-xs font-bold font-mono">N/A</span>
+          <div className="w-12 h-14 rounded-lg bg-[#0A0A0A] border border-slate-800 flex items-center justify-center text-slate-500 shrink-0">
+            <span className="text-[10px] font-bold font-mono uppercase">TBD</span>
           </div>
         )}
         <div className="flex-1 min-w-0">
-          <span className="text-[9px] text-slate-400 uppercase font-black tracking-wider block">
+          <span className="text-[10px] text-slate-400 uppercase font-black tracking-wider block">
             {title}
           </span>
-          <span className="text-sm font-black text-slate-100 mt-1 block truncate">
+          <span className={`text-sm font-bold mt-0.5 block truncate ${parts ? "text-slate-100" : "text-slate-400"}`}>
             {parts
               ? new Date(dateVal).toLocaleDateString(undefined, { dateStyle: 'long' })
-              : "Not Scheduled"}
+              : "Not scheduled"}
           </span>
-          <span className="text-[9px] text-slate-500 font-bold block mt-0.5">
+          <span className="text-[11px] text-slate-400 block mt-0.5 truncate">
             {subtitle}
           </span>
         </div>
@@ -473,66 +461,72 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
   };
 
   const renderRangeTrack = (title: string, value: any, low: any, high: any, isCurrency = true) => {
-    const avgNum = value !== undefined && value !== null && value !== "Not Available" ? Number(value) : null;
-    const lowNum = low !== undefined && low !== null && low !== "Not Available" ? Number(low) : null;
-    const highNum = high !== undefined && high !== null && high !== "Not Available" ? Number(high) : null;
+    const avgNum = value !== undefined && value !== null && value !== "Not Available" && !Number.isNaN(Number(value)) ? Number(value) : null;
+    const lowNum = low !== undefined && low !== null && low !== "Not Available" && !Number.isNaN(Number(low)) ? Number(low) : null;
+    const highNum = high !== undefined && high !== null && high !== "Not Available" && !Number.isNaN(Number(high)) ? Number(high) : null;
 
     const showBar = avgNum !== null && lowNum !== null && highNum !== null && (highNum - lowNum) > 0;
 
     let percentage = 50;
-    if (showBar) {
+    if (showBar && avgNum !== null && lowNum !== null && highNum !== null) {
       percentage = ((avgNum - lowNum) / (highNum - lowNum)) * 100;
-      percentage = Math.max(0, Math.min(100, percentage));
+      percentage = Math.max(4, Math.min(96, percentage));
     }
 
     return (
-      <div className="bg-[#0c1022] p-5 rounded-2xl border border-slate-900 hover:border-slate-800 transition-all duration-300 flex flex-col justify-between h-full">
-        <div>
-          <span className="text-[10px] text-slate-400 uppercase font-black tracking-wider block">{title}</span>
-          <div className="flex items-baseline gap-2 mt-3">
-            <span className="text-3xl font-black text-white font-mono tracking-tight">
-              {formatVal(value, isCurrency)}
+      <div className="bg-[#141414] p-4 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-800/60 flex flex-col justify-between h-full gap-5">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-800/60 pb-2.5">
+            <span className="text-[10px] text-slate-400 uppercase font-black tracking-wider">
+              {title}
             </span>
-            <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-              Average
-            </span>
+            {avgNum !== null && (
+              <span className="target-current-chip px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider shrink-0">
+                Consensus Avg
+              </span>
+            )}
           </div>
-        </div>
 
-        <div className="mt-6 space-y-2">
-          {showBar ? (
-            <>
-              {/* Range track bar */}
-              <div className="relative h-2 bg-slate-950 rounded-full border border-slate-900/60 overflow-visible">
-                <div
-                  className="absolute top-0 bottom-0 left-0 rounded-full bg-gradient-to-r from-blue-500/20 to-emerald-500/30 border-r border-emerald-500/50"
-                  style={{ width: `${percentage}%` }}
-                />
-                <div
-                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-emerald-500 border-2 border-slate-950 shadow-[0_0_8px_rgba(16,185,129,0.6)] flex items-center justify-center transition-all duration-300 hover:scale-125 cursor-pointer"
-                  style={{ left: `${percentage}%` }}
-                  title={`Average: ${formatVal(value, isCurrency)}`}
-                >
-                  <div className="w-1.5 h-1.5 rounded-full bg-white" />
-                </div>
-              </div>
-              <div className="flex justify-between text-[9px] font-bold text-slate-500 pt-1">
-                <div className="flex flex-col items-start">
-                  <span className="uppercase text-[8px] text-slate-650 tracking-wider">Low Target</span>
-                  <span className="font-mono text-slate-350 mt-0.5">{formatVal(low, isCurrency)}</span>
-                </div>
-                <div className="flex flex-col items-end">
-                  <span className="uppercase text-[8px] text-slate-650 tracking-wider">High Target</span>
-                  <span className="font-mono text-slate-350 mt-0.5">{formatVal(high, isCurrency)}</span>
-                </div>
-              </div>
-            </>
+          {avgNum !== null ? (
+            <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
+              {formatVal(value, isCurrency)}
+            </div>
           ) : (
-            <div className="pt-2 text-center text-[10px] text-slate-600 font-bold">
-              Range forecasts not available
+            <div className="pt-1 space-y-1">
+              <div className="text-xl sm:text-2xl font-bold text-slate-500 font-mono">
+                —
+              </div>
+              <p className="text-xs text-slate-400">
+                No consensus estimate reported for this period.
+              </p>
             </div>
           )}
         </div>
+
+        {showBar && (
+          <div className="pt-3 border-t border-slate-800/60 space-y-2.5">
+            <div className="relative h-5 flex items-center">
+              <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden" />
+              <div className="target-range-track absolute inset-x-0 h-2 rounded-full pointer-events-none" />
+              <div
+                className="target-current-dot absolute w-4 h-4 rounded-full -translate-x-1/2 z-10 transition-all duration-300"
+                style={{ left: `${percentage}%` }}
+                title={`Consensus Average: ${formatVal(value, isCurrency)}`}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 text-xs font-mono">
+              <div className="text-left">
+                <span className="text-[10px] font-sans font-bold uppercase text-slate-400 block">Low</span>
+                <span className="font-bold text-slate-200">{formatVal(low, isCurrency)}</span>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] font-sans font-bold uppercase text-emerald-400 block">High</span>
+                <span className="font-bold text-emerald-400">{formatVal(high, isCurrency)}</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -624,10 +618,10 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 15 }}
           transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
-          className="relative z-10 w-[95vw] h-[95vh] rounded-2xl bg-[#070913] border border-slate-800 shadow-[0_0_50px_rgba(0,0,0,0.8)] text-slate-100 flex flex-col overflow-hidden font-sans"
+          className="relative z-10 w-[95vw] h-[95vh] rounded-2xl bg-[#080808] border border-slate-800 text-slate-100 flex flex-col overflow-hidden font-sans"
         >
           {/* ==================== HEADER ==================== */}
-          <div className="relative grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 md:gap-6 items-center pl-4 pr-14 md:px-6 py-3 border-b border-slate-900 bg-[#0a0d1d]/60 backdrop-blur-md shrink-0">
+          <div className="relative grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 md:gap-6 items-center pl-4 pr-14 md:px-6 py-3 border-b border-[#242424] bg-[#0a0d1d]/60 backdrop-blur-md shrink-0">
             <div>
               {meta ? (
                 <ChartHeader
@@ -664,9 +658,9 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
               </div>
             )}            <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6">
               {/* Left Side: Chart Terminal Frame */}
-              <div className="bg-[#090d1a]/80 border border-slate-800/80 rounded-2xl flex flex-col overflow-hidden shadow-2xl backdrop-blur-xl hover:border-slate-700/50 transition-all duration-300">
+              <div className="bg-[#111111] border border-slate-800/80 rounded-2xl flex flex-col overflow-hidden shadow-2xl backdrop-blur-xl hover:border-slate-700/50 transition-all duration-300">
                 {/* Live Core Chart Port */}
-                <div className="flex-1 min-h-[400px] relative p-3 bg-gradient-to-b from-[#060812] to-[#0a0d24] rounded-t-2xl">
+                <div className="flex-1 min-h-[400px] relative p-3 bg-[#0A0A0A] rounded-t-2xl">
                   <CandlestickChart
                     symbol={symbol}
                     timeframe={timeframe}
@@ -687,7 +681,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
               {/* Right Side Sidebar Analytics */}
               <div className="space-y-4">
                 {/* Tab Navigation Menu */}
-                <div className="bg-gradient-to-br from-[#090d1a]/90 to-[#0c102b]/95 border border-slate-800/80 rounded-2xl p-3 sm:p-4 shadow-2xl backdrop-blur-xl">
+                <div className="bg-[#111111] border border-slate-800/80 rounded-2xl p-3 sm:p-4 shadow-2xl backdrop-blur-xl">
                   <div className="flex items-center justify-between border-b border-slate-800/60 pb-2 mb-3">
                     <span className="text-xs font-bold text-slate-350 tracking-wide">Navigation Control</span>
                   </div>
@@ -752,8 +746,8 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                       <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Active Position</span>
                       <div className="mt-2">
                         <span className={`px-2 py-0.5 text-[9px] font-black rounded border tracking-wider inline-block ${isShort
-                          ? 'bg-rose-500/10 text-rose-400 border-rose-500/25 shadow-[0_0_10px_rgba(244,63,94,0.1)]'
-                          : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25 shadow-[0_0_10px_rgba(16,185,129,0.1)]'
+                          ? 'bg-rose-500/10 text-rose-400 border-rose-500/25 '
+                          : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25 '
                           }`}>
                           {isShort ? 'SHORT' : 'LONG'}
                         </span>
@@ -762,11 +756,11 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
                     {/* Section 2: Stats & P&L */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 md:border-r border-slate-800/60 md:pr-4 h-full items-center">
-                      <div className="bg-[#070914]/80 border border-slate-900/65 p-2.5 rounded-xl text-center">
+                      <div className="bg-[#141414] border border-[#242424] p-2.5 rounded-xl text-center">
                         <span className="text-[10px] text-slate-400 uppercase tracking-wider block mb-0.5 font-mono">Quantity</span>
                         <span className="text-xs sm:text-sm font-black text-slate-100 font-mono">{qty.toLocaleString()}</span>
                       </div>
-                      <div className="bg-[#070914]/80 border border-slate-900/65 p-2.5 rounded-xl text-center font-mono">
+                      <div className="bg-[#141414] border border-[#242424] p-2.5 rounded-xl text-center font-mono">
                         <span className="text-[10px] text-slate-400 uppercase tracking-wider block mb-0.5">Entry Price</span>
                         <span className="text-xs sm:text-sm font-black text-slate-100">{curSym}{activePosition.avgCost.toFixed(2)}</span>
                       </div>
@@ -790,7 +784,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                             placeholder="None"
                             value={slInput}
                             onChange={e => setSlInput(e.target.value)}
-                            className="w-full bg-[#05070e] border border-slate-850 px-2 py-1.5 text-xs rounded-xl outline-none text-slate-200 focus:border-red-500/60 focus:ring-1 focus:ring-red-500/20 font-mono transition-all placeholder-slate-600"
+                            className="w-full bg-[#0A0A0A] border border-slate-850 px-2 py-1.5 text-xs rounded-xl outline-none text-slate-200 focus:border-red-500/60 focus:ring-1 focus:ring-red-500/20 font-mono transition-all placeholder-slate-600"
                           />
                         </div>
                         <div>
@@ -801,7 +795,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                             placeholder="None"
                             value={tpInput}
                             onChange={e => setTpInput(e.target.value)}
-                            className="w-full bg-[#05070e] border border-slate-850 px-2 py-1.5 text-xs rounded-xl outline-none text-slate-200 focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/20 font-mono transition-all placeholder-slate-600"
+                            className="w-full bg-[#0A0A0A] border border-slate-850 px-2 py-1.5 text-xs rounded-xl outline-none text-slate-200 focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/20 font-mono transition-all placeholder-slate-600"
                           />
                         </div>
                       </div>
@@ -829,7 +823,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
             })()}
 
             {/* ==================== SUB-TAB METRIC ARRAYS ==================== */}
-            <div ref={tabContentRef} className="pt-4 border-t border-slate-900">
+            <div ref={tabContentRef} className="pt-4 border-t border-[#242424]">
               {loading ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
                   {[1, 2, 3, 4].map((i) => (
@@ -846,8 +840,8 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                       exit={{ opacity: 0, y: 10 }}
                       className="space-y-6"
                     >
-                      <div className="bg-[#090d1a] border border-slate-900 rounded-2xl p-4 sm:p-6 shadow-md">
-                        <h3 className="text-sm font-black uppercase text-slate-300 border-b border-slate-900 pb-3 mb-4">
+                      <div className="bg-[#111111] border border-[#242424] rounded-2xl p-4 sm:p-6 shadow-md">
+                        <h3 className="text-sm font-black uppercase text-slate-300 border-b border-[#242424] pb-3 mb-4">
                           Company Profile
                         </h3>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs text-slate-450">
@@ -889,7 +883,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                           </div>
                         </div>
 
-                        <div className="mt-5 pt-5 border-t border-slate-900">
+                        <div className="mt-5 pt-5 border-t border-[#242424]">
                           <ExpandableDescription
                             description={data.profile.description}
                             maxSentences={5}
@@ -901,73 +895,73 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Statistics Grid */}
-                        <div className="bg-[#090d1a] border border-slate-900 rounded-2xl p-4 sm:p-6 shadow-md space-y-4">
-                          <h4 className="text-xs font-black uppercase text-slate-300 border-b border-slate-900 pb-2">
+                        <div className="bg-[#111111] border border-[#242424] rounded-2xl p-4 sm:p-6 shadow-md space-y-4">
+                          <h4 className="text-xs font-black uppercase text-slate-300 border-b border-[#242424] pb-2">
                             Key Ratios & Statistics
                           </h4>
                           <div className="grid grid-cols-1 xs:grid-cols-2 gap-x-6 gap-y-2 text-xs font-mono">
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Market Cap</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.statistics.marketCap, true)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">EV</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.statistics.enterpriseValue, true)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Shares Out.</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.statistics.sharesOutstanding)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Price to Book</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.statistics.priceToBook)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Forward PE</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.statistics.forwardPe)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Enterprise / EBITDA</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.statistics.enterpriseToEbitda)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Beta</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.statistics.beta)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
-                              <span className="text-slate-500">Price to Book</span>
-                              <span className="text-slate-300 font-bold">{formatVal(data.statistics.priceToBook)}</span>
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
+                              <span className="text-slate-500">Price to Sales</span>
+                              <span className="text-slate-300 font-bold">{formatVal(data.statistics.priceToSales)}</span>
                             </div>
                           </div>
                         </div>
 
                         {/* Financial Health Grid */}
-                        <div className="bg-[#090d1a] border border-slate-900 rounded-2xl p-4 sm:p-6 shadow-md space-y-4">
-                          <h4 className="text-xs font-black uppercase text-slate-300 border-b border-slate-900 pb-2">
+                        <div className="bg-[#111111] border border-[#242424] rounded-2xl p-4 sm:p-6 shadow-md space-y-4">
+                          <h4 className="text-xs font-black uppercase text-slate-300 border-b border-[#242424] pb-2">
                             Financial Condition
                           </h4>
                           <div className="grid grid-cols-1 xs:grid-cols-2 gap-x-6 gap-y-2 text-xs font-mono">
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Total Cash</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.financialHealth.cash, true)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Total Debt</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.financialHealth.debt, true)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Revenue</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.financialHealth.revenue, true)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">EBITDA</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.financialHealth.ebitda, true)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Oper. Margin</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.financialHealth.operatingMargin * 100, false, true)}</span>
                             </div>
-                            <div className="flex justify-between py-1 border-b border-slate-900/40">
+                            <div className="flex justify-between py-1 border-b border-[#242424]/70">
                               <span className="text-slate-500">Prof. Margin</span>
                               <span className="text-slate-300 font-bold">{formatVal(data.financialHealth.profitMargin * 100, false, true)}</span>
                             </div>
@@ -988,9 +982,8 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                     >
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Panel 1: Rating Metrics & Consensus Gauge */}
-                        <div className="bg-[#090d1a] border border-slate-900 rounded-2xl p-6 shadow-md relative overflow-hidden">
-                          <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-2xl" />
-                          <h4 className="text-xs font-black uppercase text-slate-350 border-b border-slate-900 pb-2 mb-6 tracking-wider">
+                        <div className="bg-[#111111] border border-[#242424] rounded-2xl p-6 shadow-md relative overflow-hidden">
+                          <h4 className="text-xs font-black uppercase text-slate-350 border-b border-[#242424] pb-2 mb-6 tracking-wider">
                             Analyst Recommendation Rating
                           </h4>
                           <div className="flex items-center justify-between mb-8">
@@ -1030,7 +1023,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                             </div>
                           )}
 
-                          <div className="bg-[#0c1022] p-4 rounded-xl border border-slate-900/60 flex items-center justify-between">
+                          <div className="bg-[#141414] p-4 rounded-xl border border-[#242424] flex items-center justify-between">
                             <div>
                               <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider block">Coverage Pool</span>
                               <span className="text-slate-300 text-xs mt-0.5 block font-sans">Based on professional analyst evaluations</span>
@@ -1069,8 +1062,8 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                           }
 
                           return (
-                            <div className="bg-[#090d1a] border border-slate-900 rounded-2xl p-4 sm:p-6 shadow-md space-y-5">
-                              <div className="flex items-center justify-between gap-2 border-b border-slate-900 pb-3">
+                            <div className="bg-[#111111] border border-[#242424] rounded-2xl p-4 sm:p-6 shadow-md space-y-5">
+                              <div className="flex items-center justify-between gap-2 border-b border-[#242424] pb-3">
                                 <h4 className="text-xs font-black uppercase text-slate-400 tracking-wider">
                                   Price Target Thresholds
                                 </h4>
@@ -1097,7 +1090,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                 ].map((item) => (
                                   <div
                                     key={item.label}
-                                    className="bg-[#0c1022] p-3 sm:p-3.5 rounded-xl border border-slate-800/40 text-left sm:text-center"
+                                    className="bg-[#141414] p-3 sm:p-3.5 rounded-xl border border-slate-800/40 text-left sm:text-center"
                                   >
                                     <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider block">
                                       {item.label}
@@ -1111,7 +1104,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
                               {/* Price Target spectrum visualization */}
                               {hasSpectrum && (
-                                <div className="pt-4 border-t border-slate-900 space-y-3">
+                                <div className="pt-4 border-t border-[#242424] space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     {current > 0 && (
                                       <span className="target-current-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold font-mono">
@@ -1146,23 +1139,6 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                         left: `${lowPct}%`,
                                         width: `${Math.max(2, highPct - lowPct)}%`,
                                       }}
-                                    />
-                                    <div
-                                      className="absolute w-0.5 h-3.5 rounded-full bg-slate-300 -translate-x-1/2 pointer-events-none"
-                                      style={{ left: `${lowPct}%` }}
-                                      title={`Low: ${formatVal(low, true)}`}
-                                    />
-                                    {median > 0 && Math.abs(high - low) >= 0.01 * median && (
-                                      <div
-                                        className="absolute w-0.5 h-3.5 rounded-full bg-slate-300 -translate-x-1/2 pointer-events-none"
-                                        style={{ left: `${medianPct}%` }}
-                                        title={`Median: ${formatVal(median, true)}`}
-                                      />
-                                    )}
-                                    <div
-                                      className="absolute w-0.5 h-3.5 rounded-full bg-emerald-500 -translate-x-1/2 pointer-events-none"
-                                      style={{ left: `${highPct}%` }}
-                                      title={`High: ${formatVal(high, true)}`}
                                     />
                                     {current > 0 && (
                                       <div
@@ -1206,7 +1182,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                       exit={{ opacity: 0, y: 10 }}
                       className="space-y-6"
                     >
-                      <div className="bg-[#090d1a] border border-slate-900 rounded-2xl p-6 shadow-md">
+                      <div className="bg-[#111111] border border-[#242424] rounded-2xl p-6 shadow-md">
                         <h4 className="text-[10px] text-slate-500 uppercase font-black tracking-wider pl-1 mb-4">Market Sentiment</h4>
                         <div className="flex flex-wrap items-center gap-3 mb-4">
                           <span className="text-3xl font-black text-white font-mono">{sentiment.score}%</span>
@@ -1235,9 +1211,9 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="bg-[#090d1a] border border-slate-900 rounded-2xl p-4 sm:p-6 shadow-md space-y-6"
+                      className="bg-[#111111] border border-[#242424] rounded-2xl p-4 sm:p-6 shadow-md space-y-6"
                     >
-                      <h3 className="text-xs font-black uppercase text-slate-350 border-b border-slate-900 pb-3 tracking-wider">
+                      <h3 className="text-xs font-black uppercase text-slate-350 border-b border-[#242424] pb-3 tracking-wider">
                         Share Ownership Breakdown
                       </h3>
 
@@ -1256,7 +1232,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                 <span>Holding Distribution</span>
                                 <span>Total: 100%</span>
                               </div>
-                              <div className="w-full bg-slate-950 rounded-full h-3 flex overflow-hidden border border-slate-900">
+                              <div className="w-full bg-slate-950 rounded-full h-3 flex overflow-hidden border border-[#242424]">
                                 {inst > 0 && (
                                   <div style={{ width: `${inst}%` }} className="ownership-bar-inst h-full transition-all duration-500" title={`Institutions: ${inst.toFixed(2)}%`} />
                                 )}
@@ -1287,22 +1263,22 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
                             {/* Detailed Statistics Cards */}
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                              <div className="bg-[#0c1022] p-4 rounded-xl border border-slate-900 flex flex-col justify-between min-h-[90px]">
+                              <div className="bg-[#141414] p-4 rounded-xl border border-[#242424] flex flex-col justify-between min-h-[90px]">
                                 <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider leading-none">Institutions</span>
                                 <span className="text-lg sm:text-2xl font-black text-white font-mono mt-2">{inst > 0 ? `${inst.toFixed(2)}%` : "N/A"}</span>
                               </div>
 
-                              <div className="bg-[#0c1022] p-4 rounded-xl border border-slate-900 flex flex-col justify-between min-h-[90px]">
+                              <div className="bg-[#141414] p-4 rounded-xl border border-[#242424] flex flex-col justify-between min-h-[90px]">
                                 <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider leading-none">Insiders</span>
                                 <span className="text-lg sm:text-2xl font-black text-white font-mono mt-2">{insider > 0 ? `${insider.toFixed(2)}%` : "N/A"}</span>
                               </div>
 
-                              <div className="bg-[#0c1022] p-4 rounded-xl border border-slate-900 flex flex-col justify-between min-h-[90px]">
+                              <div className="bg-[#141414] p-4 rounded-xl border border-[#242424] flex flex-col justify-between min-h-[90px]">
                                 <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider leading-none">Retail/Public</span>
                                 <span className="text-lg sm:text-2xl font-black text-white font-mono mt-2">{retail > 0 ? `${retail.toFixed(2)}%` : "N/A"}</span>
                               </div>
 
-                              <div className="bg-[#0c1022] p-4 rounded-xl border border-slate-900 flex flex-col justify-between min-h-[90px]">
+                              <div className="bg-[#141414] p-4 rounded-xl border border-[#242424] flex flex-col justify-between min-h-[90px]">
                                 <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider leading-none">Float & Count</span>
                                 <span className="text-[10px] font-black text-slate-350 font-mono mt-1.5 block leading-tight">
                                   Float: {instFloat > 0 ? `${instFloat.toFixed(1)}%` : "N/A"}<br />
@@ -1321,33 +1297,30 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="bg-[#090d1a] border border-slate-900 rounded-2xl p-6 shadow-md space-y-6"
+                      className="bg-[#111111] border border-[#242424] rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-md space-y-5"
                     >
-                      <div className="border-b border-slate-900 pb-3 flex items-center justify-between">
-                        <h3 className="text-xs font-black uppercase text-slate-350 tracking-wider">
-                          Calendar Events & Estimates Forecasts
+                      <div className="border-b border-[#242424] pb-3 flex items-center justify-between">
+                        <h3 className="text-xs font-black uppercase text-slate-400 tracking-wider">
+                          Calendar Events &amp; Estimates
                         </h3>
-                        <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
-                          Powered by Yahoo Finance
-                        </span>
                       </div>
 
-                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
                         {/* Col 1: Date Timeline / Cards */}
-                        <div className="lg:col-span-1 space-y-4">
+                        <div className="lg:col-span-1 space-y-3">
                           <h4 className="text-[10px] text-slate-400 uppercase font-black tracking-wider">Upcoming Schedule</h4>
 
-                          <div className="space-y-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
                             {renderCalendarCard(
                               data.events.earnings?.earningsDate?.[0],
-                              "Upcoming Earnings Date",
-                              "Projected release of financial results",
+                              "Earnings Date",
+                              "Expected financial results release",
                               "blue"
                             )}
                             {renderCalendarCard(
                               data.events.exDividendDate,
                               "Ex-Dividend Date",
-                              "Cut-off date for next dividend eligibility",
+                              "Dividend eligibility cut-off",
                               "purple"
                             )}
                           </div>
@@ -1356,7 +1329,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                         {/* Col 2: EPS Estimates */}
                         <div className="lg:col-span-1">
                           {renderRangeTrack(
-                            "Earnings Per Share (EPS) Estimate",
+                            "EPS Estimate",
                             data.events.earnings?.earningsAverage,
                             data.events.earnings?.earningsLow,
                             data.events.earnings?.earningsHigh,
@@ -1367,7 +1340,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                         {/* Col 3: Revenue Estimates */}
                         <div className="lg:col-span-1">
                           {renderRangeTrack(
-                            "Revenue Estimate Forecast",
+                            "Revenue Estimate",
                             data.events.earnings?.revenueAverage,
                             data.events.earnings?.revenueLow,
                             data.events.earnings?.revenueHigh,
@@ -1479,7 +1452,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                   <span className="text-[10px] text-slate-500 uppercase font-black tracking-widest leading-none">Consensus Verdict</span>
                                   <h4 className="text-xl sm:text-2xl font-black mt-1.5 tracking-tight font-sans">{summaryVerdict}</h4>
                                 </div>
-                                <div className="flex items-center gap-5 sm:gap-6 bg-black/30 px-4 py-2 rounded-xl border border-slate-900">
+                                <div className="flex items-center gap-5 sm:gap-6 bg-black/30 px-4 py-2 rounded-xl border border-[#242424]">
                                   <div className="text-center">
                                     <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider">Buy</span>
                                     <span className="text-base font-black text-emerald-450 font-mono block mt-0.5">{buyCount}</span>
@@ -1496,7 +1469,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                               </div>
                               {/* 3-segment Consensus rating progress bar */}
                               <div className="space-y-1">
-                                <div className="w-full bg-slate-950 rounded-full h-2 flex overflow-hidden border border-slate-900">
+                                <div className="w-full bg-slate-950 rounded-full h-2 flex overflow-hidden border border-[#242424]">
                                   {buyPct > 0 && <div style={{ width: `${buyPct}%` }} className="bg-emerald-500 h-full transition-all" title={`Buy: ${buyCount}`} />}
                                   {neutralPct > 0 && <div style={{ width: `${neutralPct}%` }} className="bg-slate-500 h-full transition-all" title={`Neutral: ${neutralCount}`} />}
                                   {sellPct > 0 && <div style={{ width: `${sellPct}%` }} className="bg-rose-500 h-full transition-all" title={`Sell: ${sellCount}`} />}
@@ -1510,9 +1483,8 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                             </div>                            <div className="grid grid-cols-1 gap-6">
                               {/* Oscillators */}
                               <div className="w-full">
-                                <div className="bg-[#090d1a] border border-slate-900 rounded-2xl p-4 sm:p-6 shadow-md space-y-6 relative overflow-hidden">
-                                  <div className="absolute top-0 right-0 w-24 h-24 bg-blue-600/5 rounded-full blur-2xl pointer-events-none" />
-                                  <h4 className="text-xs font-black uppercase text-slate-300 border-b border-slate-900 pb-3 tracking-wider">
+                                <div className="bg-[#111111] border border-[#242424] rounded-2xl p-4 sm:p-6 shadow-md space-y-6 relative overflow-hidden">
+                                  <h4 className="text-xs font-black uppercase text-slate-300 border-b border-[#242424] pb-3 tracking-wider">
                                     Oscillators
                                   </h4>
 
@@ -1525,7 +1497,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                       </span>
                                     </div>
                                     {/* Upgraded slider bar track with indicator region highlights */}
-                                    <div className="relative w-full bg-slate-950 rounded-full h-3 border border-slate-900/60">
+                                    <div className="relative w-full bg-slate-950 rounded-full h-3 border border-[#242424]">
                                       <div className="absolute inset-0 rounded-full overflow-hidden">
                                         <div className="absolute left-0 w-[30%] h-full bg-emerald-500/10" />
                                         <div className="absolute left-[30%] w-[40%] h-full bg-slate-500/[0.03]" />
@@ -1533,7 +1505,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                       </div>
                                       <div
                                         style={{ left: `${Math.min(97, Math.max(3, rsi))}%` }}
-                                        className="absolute -translate-x-1/2 top-1/2 -translate-y-1/2 w-4 h-4 bg-blue-600 rounded-full shadow-[0_0_8px_#2563eb] border-2 border-[#090d1a] ring-2 ring-blue-600/25 z-10"
+                                        className="absolute -translate-x-1/2 top-1/2 -translate-y-1/2 w-4 h-4 bg-blue-600 rounded-full border-2 border-[#111111] ring-2 ring-blue-600/25 z-10"
                                       />
                                     </div>
                                     <div className="flex justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider">
@@ -1544,7 +1516,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                   </div>
 
                                   {/* MACD */}
-                                  <div className="space-y-3.5 pt-3.5 border-t border-slate-900/60">
+                                  <div className="space-y-3.5 pt-3.5 border-t border-[#242424]">
                                     <div className="flex justify-between text-xs font-mono">
                                       <span className="text-slate-450 font-sans font-bold">MACD Crossover</span>
                                       <span className={`font-black uppercase text-[10px] px-1.5 py-0.5 rounded ${macd > macdSignal ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-rose-500/10 text-rose-455 border border-rose-500/20"}`}>
@@ -1552,11 +1524,11 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                       </span>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4 text-center font-mono">
-                                      <div className="bg-[#070b16] p-3 rounded-xl border border-slate-900/80 flex flex-col justify-between min-h-[55px]">
+                                      <div className="bg-[#141414] p-3 rounded-xl border border-[#242424] flex flex-col justify-between min-h-[55px]">
                                         <span className="text-[10px] text-slate-400 uppercase font-black tracking-wider block">Value</span>
                                         <span className="text-sm font-black text-slate-200 block mt-1">{macd.toFixed(3)}</span>
                                       </div>
-                                      <div className="bg-[#070b16] p-3 rounded-xl border border-slate-900/80 flex flex-col justify-between min-h-[55px]">
+                                      <div className="bg-[#141414] p-3 rounded-xl border border-[#242424] flex flex-col justify-between min-h-[55px]">
                                         <span className="text-[10px] text-slate-400 uppercase font-black tracking-wider block">Signal</span>
                                         <span className="text-sm font-black text-slate-200 block mt-1">{macdSignal.toFixed(3)}</span>
                                       </div>
@@ -1568,8 +1540,8 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
                             {/* Major Key Levels (Structural Levels) - Rendered full-width below oscillators and MAs */}
                             {hasKeyLevels ? (
-                              <div className="bg-[#090d1a] border border-slate-900 rounded-2xl p-4 sm:p-6 shadow-md space-y-4 w-full">
-                                <div className="flex justify-between items-center border-b border-slate-900/60 pb-3">
+                              <div className="bg-[#111111] border border-[#242424] rounded-2xl p-4 sm:p-6 shadow-md space-y-4 w-full">
+                                <div className="flex justify-between items-center border-b border-[#242424] pb-3">
                                   <h4 className="text-xs font-black uppercase text-slate-300 tracking-wider">
                                     Major Key Levels (Structural Levels)
                                   </h4>
@@ -1580,11 +1552,11 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
                                   <div className="space-y-2.5 pt-2">
                                     {[
-                                      { label: "R2 (Resistance 2)", value: R2, textClass: "text-rose-400", borderClass: "border-l-4 border-l-rose-500/70", bgClass: "border border-slate-900 bg-[#070b16]/80 hover:bg-[#0c1022]" },
-                                      { label: "R1 (Resistance 1)", value: R1, textClass: "text-rose-455", borderClass: "border-l-4 border-l-rose-500/40", bgClass: "border border-slate-900 bg-[#070b16]/80 hover:bg-[#0c1022]" },
+                                      { label: "R2 (Resistance 2)", value: R2, textClass: "text-rose-400", borderClass: "border-l-4 border-l-rose-500/70", bgClass: "border border-[#242424] bg-[#141414] hover:bg-[#141414]" },
+                                      { label: "R1 (Resistance 1)", value: R1, textClass: "text-rose-455", borderClass: "border-l-4 border-l-rose-500/40", bgClass: "border border-[#242424] bg-[#141414] hover:bg-[#141414]" },
                                       { label: "PP (Pivot Point)", value: PP, textClass: "text-blue-400", borderClass: "border-l-4 border-l-blue-500", bgClass: "border border-blue-500/20 bg-blue-500/5 shadow-md shadow-blue-500/5" },
-                                      { label: "S1 (Support 1)", value: S1, textClass: "text-emerald-455", borderClass: "border-l-4 border-l-emerald-500/40", bgClass: "border border-slate-900 bg-[#070b16]/80 hover:bg-[#0c1022]" },
-                                      { label: "S2 (Support 2)", value: S2, textClass: "text-emerald-400", borderClass: "border-l-4 border-l-emerald-500/70", bgClass: "border border-slate-900 bg-[#070b16]/80 hover:bg-[#0c1022]" },
+                                      { label: "S1 (Support 1)", value: S1, textClass: "text-emerald-455", borderClass: "border-l-4 border-l-emerald-500/40", bgClass: "border border-[#242424] bg-[#141414] hover:bg-[#141414]" },
+                                      { label: "S2 (Support 2)", value: S2, textClass: "text-emerald-400", borderClass: "border-l-4 border-l-emerald-500/70", bgClass: "border border-[#242424] bg-[#141414] hover:bg-[#141414]" },
                                     ].map((lvl, idx) => {
                                       const isAbove = price >= lvl.value;
                                       return (
@@ -1605,7 +1577,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                   </div>
                               </div>
                             ) : (
-                              <div className="bg-[#090d1a] border border-slate-900 rounded-2xl p-6 shadow-md text-center text-xs text-slate-500 py-8 w-full">
+                              <div className="bg-[#111111] border border-[#242424] rounded-2xl p-6 shadow-md text-center text-xs text-slate-500 py-8 w-full">
                                 No price data available to compute pivot levels.
                               </div>
                             )}
@@ -1651,13 +1623,13 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                             </div>
 
                             <div className="grid grid-cols-2 gap-3 sm:gap-4 w-full md:w-auto shrink-0 font-mono">
-                              <div className="bg-[#0c1022] p-3.5 sm:p-4 rounded-xl border border-slate-900 text-center min-w-[100px]">
+                              <div className="bg-[#141414] p-3.5 sm:p-4 rounded-xl border border-[#242424] text-center min-w-[100px]">
                                 <span className="text-[10px] text-slate-400 uppercase font-black tracking-wider block">1-Year Return</span>
                                 <span className={`text-base font-black block mt-1 ${p1y >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                                   {p1y != null ? `${p1y >= 0 ? "+" : ""}${p1y.toFixed(2)}%` : "N/A"}
                                 </span>
                               </div>
-                              <div className="bg-[#0c1022] p-3.5 sm:p-4 rounded-xl border border-slate-900 text-center min-w-[100px]">
+                              <div className="bg-[#141414] p-3.5 sm:p-4 rounded-xl border border-[#242424] text-center min-w-[100px]">
                                 <span className="text-[10px] text-slate-400 uppercase font-black tracking-wider block">5-Year Return</span>
                                 <span className={`text-base font-black block mt-1 ${p5y >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                                   {p5y != null ? `${p5y >= 0 ? "+" : ""}${p5y.toFixed(2)}%` : "N/A"}
@@ -1686,9 +1658,9 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
                           const borderClass = hasVal
                             ? isPositive
-                              ? "border-l-4 border-l-emerald-500 border-slate-900/60 bg-emerald-500/[0.01] hover:border-emerald-500/30 hover:bg-emerald-500/[0.03]"
-                              : "border-l-4 border-l-rose-500 border-slate-900/60 bg-rose-500/[0.01] hover:border-rose-500/30 hover:bg-rose-500/[0.03]"
-                            : "border-l-4 border-l-slate-800 border-slate-900 bg-slate-950/20 text-slate-655";
+                              ? "border-l-4 border-l-emerald-500 border-[#242424] bg-emerald-500/[0.01] hover:border-emerald-500/30 hover:bg-emerald-500/[0.03]"
+                              : "border-l-4 border-l-rose-500 border-[#242424] bg-rose-500/[0.01] hover:border-rose-500/30 hover:bg-rose-500/[0.03]"
+                            : "border-l-4 border-l-slate-800 border-[#242424] bg-slate-950/20 text-slate-655";
 
                           return (
                             <div
@@ -1707,7 +1679,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
                               {/* Visual bar/track of performance magnitude */}
                               {hasVal && (
-                                <div className="w-full bg-slate-950/80 rounded-full h-1 my-1 overflow-hidden border border-slate-900">
+                                <div className="w-full bg-slate-950/80 rounded-full h-1 my-1 overflow-hidden border border-[#242424]">
                                   <div
                                     className={`h-full rounded-full ${isPositive ? "bg-emerald-500" : "bg-rose-500"}`}
                                     style={{ width: `${Math.min(100, Math.abs(val) * (item.key === "1D" || item.key === "1W" ? 10 : 1))}%` }}
@@ -1722,12 +1694,6 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                   {hasVal ? `${isPositive ? "+" : ""}${val.toFixed(2)}%` : "N/A"}
                                 </span>
                               </div>
-
-                              {/* Ambient Card Glow */}
-                              {hasVal && (
-                                <div className={`absolute -right-6 -bottom-6 w-16 h-16 rounded-full blur-2xl opacity-10 group-hover:opacity-20 transition-all duration-300 ${isPositive ? "bg-emerald-400" : "bg-rose-400"
-                                  }`} />
-                              )}
                             </div>
                           );
                         })}
@@ -1747,9 +1713,9 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                         const newsItems = (data.news || []).slice(0, 10);
 
                         const renderNewsList = (items: any[]) => (
-                          <div className="space-y-3 rounded-2xl border border-slate-900 bg-[#090d1a] shadow-md p-3">
+                          <div className="space-y-3 rounded-2xl border border-[#242424] bg-[#111111] shadow-md p-3">
                             {items.map((item, idx) => (
-                              <div key={idx} className="rounded-xl border border-slate-900 bg-[#0c1022] p-3 hover:border-slate-700 transition-colors">
+                              <div key={idx} className="rounded-xl border border-[#242424] bg-[#141414] p-3 hover:border-slate-700 transition-colors">
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="min-w-0 flex-1">
                                     <span className="text-[9px] font-black text-blue-400 uppercase tracking-wider block mb-1.5">
@@ -1836,7 +1802,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                     transition={{ type: "spring", duration: 0.4 }}
                     className="w-full max-w-md bg-[#0a0d1d] border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5 text-slate-100"
                   >
-                    <div className="flex items-center justify-between border-b border-slate-900 pb-3">
+                    <div className="flex items-center justify-between border-b border-[#242424] pb-3">
                       <h3 className="text-sm font-black uppercase tracking-wider text-slate-200">
                         Close Position - {symbol}
                       </h3>
@@ -1850,7 +1816,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
 
                     <div className="space-y-4">
                       {/* Position Details */}
-                      <div className="grid grid-cols-2 gap-3 bg-[#070913] p-3 rounded-xl border border-slate-900 text-xs font-mono">
+                      <div className="grid grid-cols-2 gap-3 bg-[#080808] p-3 rounded-xl border border-[#242424] text-xs font-mono">
                         <div>
                           <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Position Size</span>
                           <span className="text-slate-200 font-bold">{totalShares.toLocaleString()} shares</span>
@@ -1885,7 +1851,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                             }}
                             className={`py-2 rounded-xl text-xs font-bold transition-all border ${closeType === "full"
                               ? "bg-rose-600/10 text-rose-450 border-rose-500/30"
-                              : "bg-slate-900/40 text-slate-400 border-slate-900/60 hover:bg-slate-900/80"
+                              : "bg-slate-900/40 text-slate-400 border-[#242424] hover:bg-slate-900/80"
                               }`}
                           >
                             Close Full Position
@@ -1898,7 +1864,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                             }}
                             className={`py-2 rounded-xl text-xs font-bold transition-all border ${closeType === "partial"
                               ? "bg-rose-600/10 text-rose-450 border-rose-500/30"
-                              : "bg-slate-900/40 text-slate-400 border-slate-900/60 hover:bg-slate-900/80"
+                              : "bg-slate-900/40 text-slate-400 border-[#242424] hover:bg-slate-900/80"
                               }`}
                           >
                             Partial Close
@@ -1927,7 +1893,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                               step="any"
                               value={closeQtyInput}
                               onChange={(e) => setCloseQtyInput(e.target.value)}
-                              className="w-full bg-slate-950 border border-slate-900 px-3 py-2 text-sm rounded-xl outline-none text-slate-200 focus:border-rose-500 font-mono"
+                              className="w-full bg-slate-950 border border-[#242424] px-3 py-2 text-sm rounded-xl outline-none text-slate-200 focus:border-rose-500 font-mono"
                               placeholder="0.00"
                             />
                           </div>
@@ -1974,7 +1940,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                         disabled={!isValid}
                         className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${isValid
                           ? "bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-500/10 active:scale-95"
-                          : "bg-slate-900 text-slate-650 cursor-not-allowed border border-slate-900/60"
+                          : "bg-slate-900 text-slate-650 cursor-not-allowed border border-[#242424]"
                           }`}
                       >
                         Confirm Close

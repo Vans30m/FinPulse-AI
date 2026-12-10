@@ -43,13 +43,12 @@ function VerdictBadge({ verdict }: { verdict: string }) {
 
 function SkeletonRow() {
   return (
-    <div className="flex items-center gap-2 sm:gap-3 rounded-xl border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#141414] p-2 sm:p-3 animate-pulse">
-      <div className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-slate-200 dark:bg-[#1C1C1C] shrink-0" />
-      <div className="flex-1 space-y-1">
-        <div className="h-3 w-16 sm:w-20 rounded bg-slate-200 dark:bg-[#1C1C1C]" />
-        <div className="h-2.5 w-24 sm:w-32 rounded bg-slate-100 dark:bg-[#171717]" />
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#141414] px-3 py-2 animate-pulse">
+      <div className="flex items-center gap-2.5">
+        <div className="w-5 h-5 rounded bg-slate-200 dark:bg-[#1C1C1C] shrink-0" />
+        <div className="h-3 w-20 rounded bg-slate-200 dark:bg-[#1C1C1C]" />
       </div>
-      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-200 dark:bg-[#1C1C1C] shrink-0" />
+      <div className="h-5 w-10 rounded bg-slate-200 dark:bg-[#1C1C1C] shrink-0" />
     </div>
   );
 }
@@ -74,28 +73,28 @@ export default function AIRankingCard({ assets, isLoading = false, isError = fal
       <div className="flex items-start sm:items-center justify-between gap-2 mb-3 sm:mb-4">
         <div>
           <h2 className="text-sm sm:text-lg font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5 sm:gap-2">
-            FinPulse AI Rankings
+            Watchlist Rankings
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 mt-0.5 leading-snug">
             {isLoading
-              ? "Analyzing technicals, financials & sentiment…"
+              ? "Loading rankings…"
               : isError
-                ? "Failed to load AI rankings — click reload to try again"
+                ? "Could not load rankings — click reload to try again"
                 : hasNoStocks
-                  ? "Add stocks to your watchlist to see AI rankings"
+                  ? "Add stocks to your watchlist to see rankings"
                   : isFallback
-                    ? "AI ranking service temporarily unavailable"
+                    ? "Ranking service temporarily unavailable"
                     : assets.length === 0
-                      ? "Fetching scores for your watchlist…"
-                      : "Top picks ranked by AI score — updated on demand"}
+                      ? "Loading scores for your watchlist…"
+                      : "Ranked by technicals, financials, and sentiment"}
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {isLoading && (
-            <div className="flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 sm:px-2.5 py-1 rounded-lg">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-lg">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="hidden sm:inline">Analyzing</span>
+              <span className="hidden sm:inline">Loading</span>
             </div>
           )}
           {!isLoading && !hasNoStocks && (
@@ -112,7 +111,7 @@ export default function AIRankingCard({ assets, isLoading = false, isError = fal
 
       <div className="space-y-1.5 sm:space-y-2">
         {isLoading ? (
-          [1, 2, 3].map((i) => <SkeletonRow key={i} />)
+          [1, 2].map((i) => <SkeletonRow key={i} />)
         ) : isError ? (
           <div className="text-center py-6 space-y-2">
             <AlertTriangle className="h-5 w-5 text-amber-500 mx-auto" />
@@ -145,10 +144,10 @@ export default function AIRankingCard({ assets, isLoading = false, isError = fal
           </div>
         ) : hasNoStocks ? (
           <div className="text-center py-6 text-slate-400 dark:text-neutral-500 text-xs">
-            Add stocks to your watchlist to see AI-powered rankings.
+            Add stocks to your watchlist to see rankings.
           </div>
         ) : assets.length === 0 ? (
-          [1, 2, 3].map((i) => <SkeletonRow key={i} />)
+          [1, 2].map((i) => <SkeletonRow key={i} />)
         ) : (
           [...assets]
             .sort((a, b) => b.score - a.score)

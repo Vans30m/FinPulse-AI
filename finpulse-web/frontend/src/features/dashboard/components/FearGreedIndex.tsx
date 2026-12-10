@@ -84,16 +84,13 @@ export default function FearGreedIndex({ className = "" }: { className?: string 
 
   if (isLoading) {
     return (
-      <div className="bg-white dark:bg-[#111111] p-5 rounded-lg border border-slate-200 dark:border-[#242424] shadow-sm space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#242424] pb-3">
-          <div>
-            <h3 className="text-xs sm:text-sm font-bold uppercase text-slate-900 dark:text-white">Fear & Greed Index</h3>
-            <p className="text-[10px] text-slate-400 dark:text-neutral-500 mt-0.5">Calculating Global Fear & Greed Index...</p>
-          </div>
+      <div className="bg-white dark:bg-[#111111] p-4 sm:p-5 rounded-lg border border-slate-200 dark:border-[#242424] shadow-sm flex items-center justify-between gap-4">
+        <div>
+          <h3 className="text-xs sm:text-sm font-bold uppercase text-slate-900 dark:text-white">Fear &amp; Greed Index</h3>
+          <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">Loading sentiment score…</p>
         </div>
-        <div className="flex flex-col items-center justify-center py-4">
-          <div className="w-48 h-24 border-6 border-slate-100 dark:border-[#202020] border-b-0 rounded-t-full animate-spin" style={{ animationDuration: '3s' }} />
-          <div className="h-6 w-24 bg-slate-100 dark:bg-[#1C1C1C] rounded mt-4 animate-pulse" />
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="h-7 w-14 rounded bg-slate-100 dark:bg-[#1C1C1C] animate-pulse" />
         </div>
       </div>
     );
@@ -202,7 +199,7 @@ export default function FearGreedIndex({ className = "" }: { className?: string 
               <span className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
                 {animatedScore}
               </span>
-              <span className={`text-[10px] font-black tracking-widest uppercase mt-1.5 sm:mt-2 transition-colors duration-500 bg-white dark:bg-[#0c1220] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-slate-150/80 dark:border-white/10 ${getLabelColors(brief.sentiment)} shadow-inner`}>
+              <span className={`text-[10px] font-black tracking-widest uppercase mt-1.5 sm:mt-2 transition-colors duration-500 bg-white dark:bg-[#141414] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-slate-150/80 dark:border-[#242424] ${getLabelColors(brief.sentiment)}`}>
                 {brief.sentiment}
               </span>
             </div>
@@ -251,7 +248,7 @@ export default function FearGreedIndex({ className = "" }: { className?: string 
 
           {/* Historical indicators */}
           <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs">
-            <div className="flex flex-col bg-slate-50/40 dark:bg-slate-900/40 p-2.5 rounded-xl border border-slate-100/80 dark:border-slate-800/60">
+            <div className="flex flex-col bg-slate-50/40 dark:bg-[#141414] p-2.5 rounded-xl border border-slate-100/80 dark:border-[#242424]">
               <span className="text-[10px] uppercase font-extrabold text-slate-500 dark:text-slate-400 tracking-wider">Yesterday</span>
               <span className="font-black text-slate-800 dark:text-slate-200 mt-1 block">
                 {brief.yesterday}
@@ -261,7 +258,7 @@ export default function FearGreedIndex({ className = "" }: { className?: string 
               </span>
             </div>
 
-            <div className="flex flex-col bg-slate-50/40 dark:bg-slate-900/40 p-2.5 rounded-xl border border-slate-100/80 dark:border-slate-800/60">
+            <div className="flex flex-col bg-slate-50/40 dark:bg-[#141414] p-2.5 rounded-xl border border-slate-100/80 dark:border-[#242424]">
               <span className="text-[10px] uppercase font-extrabold text-slate-500 dark:text-slate-400 tracking-wider">Last Week</span>
               <span className="font-black text-slate-800 dark:text-slate-200 mt-1 block">
                 {brief.lastWeek}
@@ -271,7 +268,7 @@ export default function FearGreedIndex({ className = "" }: { className?: string 
               </span>
             </div>
 
-            <div className="flex flex-col bg-slate-50/40 dark:bg-slate-900/40 p-2.5 rounded-xl border border-slate-100/80 dark:border-slate-800/60">
+            <div className="flex flex-col bg-slate-50/40 dark:bg-[#141414] p-2.5 rounded-xl border border-slate-100/80 dark:border-[#242424]">
               <span className="text-[10px] uppercase font-extrabold text-slate-500 dark:text-slate-400 tracking-wider">Last Month</span>
               <span className="font-black text-slate-800 dark:text-slate-200 mt-1 block">
                 {brief.lastMonth}
