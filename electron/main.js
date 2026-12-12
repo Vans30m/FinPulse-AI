@@ -20,7 +20,7 @@ function getOfflineHtml(targetUrl, errorDescription) {
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>FinPulse AI - Connection Error</title>
+    <title>FinPulse-AI - Connection Error</title>
     <style>
       body { margin: 0; font-family: system-ui, sans-serif; background: #0A0A0A; color: #E5E7EB; display: grid; place-items: center; height: 100vh; }
       .card { max-width: 420px; padding: 32px; border: 1px solid #1F2937; border-radius: 12px; background: #111827; text-align: center; }
@@ -32,7 +32,7 @@ function getOfflineHtml(targetUrl, errorDescription) {
   </head>
   <body>
     <div class="card">
-      <h1>Unable to connect to FinPulse AI</h1>
+      <h1>Unable to connect to FinPulse-AI</h1>
       <p>${safeErr}</p>
       <button onclick="window.location.href='${safeUrl}'">Retry Connection</button>
     </div>
