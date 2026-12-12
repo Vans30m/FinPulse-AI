@@ -659,7 +659,7 @@ export default function StockScreener() {
       <html>
         <head>
           <meta charset="utf-8" />
-          <title>${selectedStock.symbol} - FinPulse AI Research Report</title>
+          <title>${selectedStock.symbol} - FinPulse-AI Research Report</title>
           <style>
             @page {
               size: A4;
@@ -821,7 +821,7 @@ export default function StockScreener() {
         <body>
           <div class="header">
             <div>
-              <div class="brand">FinPulse<span>.AI</span></div>
+              <div class="brand">FinPulse<span>-AI</span></div>
               <div class="badge">Comprehensive Asset Research Report</div>
             </div>
             <div class="price-pill">
