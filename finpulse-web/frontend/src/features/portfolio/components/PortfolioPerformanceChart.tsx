@@ -36,8 +36,8 @@ export default function PortfolioPerformanceChart({
       const match = d.month.match(/^([A-Z][a-z]{2}) '(\d{2})$/);
       const monthIndex = match ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(match[1]) : -1;
       const date = monthIndex >= 0 && match
-        ? new Date(2000 + Number(match[2]), monthIndex, 1)
-        : new Date(2025, index, 1);
+        ? new Date(Date.UTC(2000 + Number(match[2]), monthIndex, 1))
+        : new Date(Date.UTC(2025, index, 1));
       const timeStr = date.toISOString().split("T")[0];
       return {
         time: timeStr,

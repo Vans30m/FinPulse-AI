@@ -475,7 +475,7 @@ export default function Profile() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `finpulse_data_export.${format}`;
+      a.download = `FinPulse-AI_data_export.${format}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1035,7 +1035,7 @@ export default function Profile() {
                 </div>
                 <div>
                   <h4 className="text-base font-black text-slate-900 dark:text-white">
-                    Sign Out of FinPulse
+                    Sign Out of FinPulse-AI
                   </h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Choose your logout preference below
