@@ -228,44 +228,54 @@ export default function StockScreener() {
   const [selectedStock, setSelectedStock] = useState<StockDetails | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'market-data' | 'valuation' | 'fundamentals' | 'shareholding' | 'analysis' | 'trendlyne'>('overview');
+  const [isFollowBusy, setIsFollowBusy] = useState(false);
 
-  const handleTabClick = (tabId: string, tabVal: any) => {
+  const openSectionAndSync = (
+    tabVal: 'overview' | 'market-data' | 'valuation' | 'fundamentals' | 'shareholding' | 'trendlyne',
+    tabId: string,
+    requiresDetails = false
+  ) => {
     isScrollingRef.current = true;
     setActiveTab(tabVal);
+    if (requiresDetails && selectedStock) {
+      loadAssetDetailsOnDemand(selectedStock.symbol);
+    }
+    setTimeout(() => {
+      const el = document.getElementById(tabId);
+      if (el) {
+        const headerOffset = 90;
+        const offsetPosition = el.getBoundingClientRect().top + window.scrollY - headerOffset;
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        });
+      }
+      setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 700);
+    }, 80);
+  };
 
-    // Expand the corresponding accordion if collapsed
+  const handleTabClick = (tabId: string, tabVal: 'overview' | 'market-data' | 'valuation' | 'fundamentals' | 'shareholding' | 'trendlyne') => {
     if (tabVal === 'overview') {
       setIsOverviewOpen(true);
-      if (selectedStock) loadAssetDetailsOnDemand(selectedStock.symbol);
     } else if (tabVal === 'market-data') {
       setIsMarketDataOpen(true);
-      if (selectedStock) loadAssetDetailsOnDemand(selectedStock.symbol);
     } else if (tabVal === 'valuation') {
       setIsValuationOpen(true);
-      if (selectedStock) loadAssetDetailsOnDemand(selectedStock.symbol);
     } else if (tabVal === 'fundamentals') {
       setIsFundamentalsOpen(true);
     } else if (tabVal === 'shareholding') {
       setIsShareholdingOpen(true);
-      if (selectedStock) loadAssetDetailsOnDemand(selectedStock.symbol);
     } else if (tabVal === 'trendlyne') {
       setIsTrendlyneOpen(true);
     }
 
-    const el = document.getElementById(tabId);
-    if (el) {
-      const headerOffset = 90; // Adjust for sticky header height
-      const elementPosition = el.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.scrollY - headerOffset;
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-    }
-    // Re-enable scroll spy after the smooth scrolling finishes
-    setTimeout(() => {
-      isScrollingRef.current = false;
-    }, 850);
+    openSectionAndSync(
+      tabVal,
+      tabId,
+      tabVal === 'overview' || tabVal === 'market-data' || tabVal === 'valuation' || tabVal === 'shareholding'
+    );
   };
 
   const [shareholdingPeriod, setShareholdingPeriod] = useState<'quarterly' | 'yearly'>('yearly');
@@ -290,8 +300,8 @@ export default function StockScreener() {
   const [timeseriesData, setTimeseriesData] = useState<Record<string, any>>({});
   const [isTimeseriesLoading, setIsTimeseriesLoading] = useState<Record<string, boolean>>({});
 
-  const loadAssetDetailsOnDemand = async (symbol: string) => {
-    if (assetDetails) return;
+  const loadAssetDetailsOnDemand = async (symbol: string, force = false) => {
+    if (!force && assetDetails) return;
     setIsMarketDataLoading(true);
     const cachedDetailsStr = localStorage.getItem(`screener-asset-details-v2-${symbol}`);
     if (cachedDetailsStr) {
@@ -307,9 +317,11 @@ export default function StockScreener() {
     try {
       const data = await getUnifiedAssetDetails(symbol);
       setAssetDetails(data);
+      const resolvedName = data?.profile?.name || data?.quote?.longName || data?.quote?.shortName;
       setSelectedStock(prev => prev && prev.symbol.toUpperCase() === symbol.toUpperCase()
         ? {
           ...prev,
+          name: resolvedName || prev.name,
           price: data?.statistics?.price ?? prev.price,
           changePercent: data?.statistics?.changePercent ?? prev.changePercent,
         }
@@ -325,27 +337,34 @@ export default function StockScreener() {
     }
   };
 
-  const scrollToSection = (id: string) => {
-    setTimeout(() => {
-      const el = document.getElementById(id);
-      if (el) {
-        const headerOffset = 90; // Adjust for sticky header height
-        const elementPosition = el.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.scrollY - headerOffset;
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
-      }
-    }, 150);
+  const syncNextOpenTab = (
+    closingTab: 'overview' | 'market-data' | 'valuation' | 'fundamentals' | 'shareholding' | 'trendlyne',
+    overrides: Partial<Record<'overview' | 'market-data' | 'valuation' | 'fundamentals' | 'shareholding' | 'trendlyne', boolean>>
+  ) => {
+    if (activeTab !== closingTab) return;
+    const states: Record<'overview' | 'market-data' | 'valuation' | 'fundamentals' | 'shareholding' | 'trendlyne', boolean> = {
+      overview: isOverviewOpen,
+      'market-data': isMarketDataOpen,
+      valuation: isValuationOpen,
+      fundamentals: isFundamentalsOpen,
+      shareholding: isShareholdingOpen,
+      trendlyne: isTrendlyneOpen,
+      ...overrides,
+    };
+    const nextOpen = (['overview', 'market-data', 'valuation', 'fundamentals', 'shareholding', 'trendlyne'] as const)
+      .find((key) => states[key]);
+    if (nextOpen) {
+      setActiveTab(nextOpen);
+    }
   };
 
   const handleToggleOverview = () => {
     const nextState = !isOverviewOpen;
     setIsOverviewOpen(nextState);
     if (nextState) {
-      if (selectedStock) loadAssetDetailsOnDemand(selectedStock.symbol);
-      scrollToSection('screener-overview');
+      openSectionAndSync('overview', 'screener-overview', true);
+    } else {
+      syncNextOpenTab('overview', { overview: false });
     }
   };
 
@@ -353,8 +372,9 @@ export default function StockScreener() {
     const nextState = !isMarketDataOpen;
     setIsMarketDataOpen(nextState);
     if (nextState) {
-      if (selectedStock) loadAssetDetailsOnDemand(selectedStock.symbol);
-      scrollToSection('screener-market-data');
+      openSectionAndSync('market-data', 'screener-market-data', true);
+    } else {
+      syncNextOpenTab('market-data', { 'market-data': false });
     }
   };
 
@@ -362,8 +382,9 @@ export default function StockScreener() {
     const nextState = !isValuationOpen;
     setIsValuationOpen(nextState);
     if (nextState) {
-      if (selectedStock) loadAssetDetailsOnDemand(selectedStock.symbol);
-      scrollToSection('screener-valuation');
+      openSectionAndSync('valuation', 'screener-valuation', true);
+    } else {
+      syncNextOpenTab('valuation', { valuation: false });
     }
   };
 
@@ -371,8 +392,9 @@ export default function StockScreener() {
     const nextState = !isShareholdingOpen;
     setIsShareholdingOpen(nextState);
     if (nextState) {
-      if (selectedStock) loadAssetDetailsOnDemand(selectedStock.symbol);
-      scrollToSection('screener-shareholding');
+      openSectionAndSync('shareholding', 'screener-shareholding', true);
+    } else {
+      syncNextOpenTab('shareholding', { shareholding: false });
     }
   };
 
@@ -380,7 +402,9 @@ export default function StockScreener() {
     const nextState = !isTrendlyneOpen;
     setIsTrendlyneOpen(nextState);
     if (nextState) {
-      scrollToSection('screener-trendlyne');
+      openSectionAndSync('trendlyne', 'screener-trendlyne');
+    } else {
+      syncNextOpenTab('trendlyne', { trendlyne: false });
     }
   };
 
@@ -435,7 +459,9 @@ export default function StockScreener() {
     const nextState = !isFundamentalsOpen;
     setIsFundamentalsOpen(nextState);
     if (nextState) {
-      scrollToSection('screener-fundamentals');
+      openSectionAndSync('fundamentals', 'screener-fundamentals');
+    } else {
+      syncNextOpenTab('fundamentals', { fundamentals: false });
     }
   };
 
@@ -454,8 +480,9 @@ export default function StockScreener() {
   // Find if current selectedStock is in any watchlist
   const watchlistItem = useMemo(() => {
     if (!selectedStock) return null;
+    const symUpper = selectedStock.symbol.trim().toUpperCase();
     for (const list of watchlists) {
-      const found = list.items?.find((item: any) => item.symbol.toUpperCase() === selectedStock.symbol.toUpperCase());
+      const found = list.items?.find((item: any) => item.symbol?.trim().toUpperCase() === symUpper);
       if (found) {
         return { ...found, listId: list.id };
       }
@@ -465,6 +492,7 @@ export default function StockScreener() {
 
   const isFollowing = !!watchlistItem;
   const isFollowPending =
+    isFollowBusy ||
     addWatchlistItemMutation.isPending ||
     removeWatchlistItemMutation.isPending ||
     createWatchlistMutation.isPending;
@@ -478,52 +506,40 @@ export default function StockScreener() {
       return;
     }
 
-    if (!selectedStock) return;
+    if (!selectedStock || isFollowPending) return;
 
-    if (isFollowing && watchlistItem) {
-      removeWatchlistItemMutation.mutate(watchlistItem.id, {
-        onSuccess: () => {
-          toast.success(`Removed ${selectedStock.symbol} from watchlist`);
-        },
-        onError: (err: any) => {
-          toast.error(`Failed to remove: ${err.message || err}`);
-        }
-      });
-    } else {
-      const userName = storedUser.name || storedUser.username || 'User';
-      const targetListName = `${userName}'s Watchlist`;
-
-      // Use existing target list, or first available watchlist if user already has one
-      const targetList = watchlists.find(
-        (list: any) => list.name.toLowerCase() === targetListName.toLowerCase()
-      ) || watchlists[0];
-
-      if (!targetList) {
-        createWatchlistMutation.mutate({ name: targetListName }, {
-          onSuccess: (newList) => {
-            addWatchlistItemMutation.mutate({
-              listId: newList.id,
-              item: { symbol: selectedStock.symbol, notes: "Added from Screener" }
-            });
-            toast.success(`Added ${selectedStock.symbol} to watchlist`);
-          },
-          onError: (err: any) => {
-            toast.error(`Failed to create watchlist: ${err.message || err}`);
-          }
-        });
+    setIsFollowBusy(true);
+    try {
+      if (isFollowing && watchlistItem) {
+        await removeWatchlistItemMutation.mutateAsync(watchlistItem.id);
       } else {
-        addWatchlistItemMutation.mutate({
-          listId: targetList.id,
-          item: { symbol: selectedStock.symbol, notes: "Added from Screener" }
-        }, {
-          onSuccess: () => {
-            toast.success(`Added ${selectedStock.symbol} to ${targetList.name}`);
-          },
-          onError: (err: any) => {
-            toast.error(`Failed to add item: ${err.message || err}`);
-          }
+        const userName = storedUser.name || storedUser.username || 'User';
+        const targetListName = `${userName}'s Watchlist`;
+
+        const targetList =
+          watchlists.find(
+            (list: any) => list.name?.toLowerCase() === targetListName.toLowerCase()
+          ) || watchlists[0];
+
+        let targetListId = targetList?.id;
+        if (!targetListId) {
+          const newList = await createWatchlistMutation.mutateAsync({ name: targetListName });
+          targetListId = newList?.id;
+        }
+
+        if (!targetListId) {
+          throw new Error('Could not resolve target watchlist');
+        }
+
+        await addWatchlistItemMutation.mutateAsync({
+          listId: targetListId,
+          item: { symbol: selectedStock.symbol.trim().toUpperCase(), notes: 'Added from Screener' }
         });
       }
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update watchlist');
+    } finally {
+      setIsFollowBusy(false);
     }
   };
 
@@ -976,9 +992,11 @@ export default function StockScreener() {
         return null;
       };
 
-      const rawTotalRevenue = getYahooValue('quarterlyTotalRevenue');
+      const rawYahooTotalRevenue = getYahooValue('quarterlyTotalRevenue');
+      const rawYahooOperatingRevenue = getYahooValue('quarterlyOperatingRevenue');
+      const rawTotalRevenue = rawYahooTotalRevenue ?? rawYahooOperatingRevenue;
       const rawCostOfRevenue = getYahooValue('quarterlyCostOfRevenue');
-      const rawOperatingRevenue = getYahooValue('quarterlyOperatingRevenue') ?? rawTotalRevenue;
+      const rawOperatingRevenue = rawYahooOperatingRevenue ?? rawTotalRevenue;
       const rawGrossProfit = getYahooValue('quarterlyGrossProfit') ??
         ((rawTotalRevenue !== null && rawCostOfRevenue !== null) ? (rawTotalRevenue - rawCostOfRevenue) : null);
       const rawOperatingExpense = getYahooValue('quarterlyOperatingExpense');
@@ -1114,7 +1132,7 @@ export default function StockScreener() {
 
 
   // Handle stock selection and fetch data lazily
-  const handleSelectStock = async (symbol: string) => {
+  const handleSelectStock = async (symbol: string, displayName?: string) => {
     if (loadTimerRef.current) {
       window.clearTimeout(loadTimerRef.current);
       loadTimerRef.current = null;
@@ -1122,12 +1140,13 @@ export default function StockScreener() {
 
     setCompanyNews([]);
     setAssetDetails(null);
+    setActiveTab('overview');
     setIsLoading(true);
 
-    const normalizedSymbol = symbol.toUpperCase();
+    const normalizedSymbol = symbol.trim().toUpperCase();
     const details: StockDetails = {
       symbol: normalizedSymbol,
-      name: symbol,
+      name: displayName || normalizedSymbol,
       price: 0,
       changePercent: 0,
       marketCap: 0,
@@ -1145,18 +1164,60 @@ export default function StockScreener() {
 
     setSelectedStock(details);
     setIsOverviewOpen(true);
-    loadAssetDetailsOnDemand(normalizedSymbol);
 
-    loadTimerRef.current = window.setTimeout(() => {
+    try {
+      await loadAssetDetailsOnDemand(normalizedSymbol, true);
+    } finally {
       setIsLoading(false);
-      loadTimerRef.current = null;
-    }, 1200);
+    }
   };
 
-  // Scroll Spy state and listener removed (activeTab updates only on clicking tabs)
+  // Sync active sidebar/mobile section while scrolling across open sections
   useEffect(() => {
-    // Scroll spy disabled as requested
-  }, [selectedStock]);
+    if (!selectedStock) return;
+
+    const sectionStates: Array<{
+      id: string;
+      tab: 'overview' | 'market-data' | 'valuation' | 'fundamentals' | 'shareholding' | 'trendlyne';
+      isOpen: boolean;
+    }> = [
+      { id: 'screener-overview', tab: 'overview', isOpen: isOverviewOpen },
+      { id: 'screener-market-data', tab: 'market-data', isOpen: isMarketDataOpen },
+      { id: 'screener-valuation', tab: 'valuation', isOpen: isValuationOpen },
+      { id: 'screener-fundamentals', tab: 'fundamentals', isOpen: isFundamentalsOpen },
+      { id: 'screener-shareholding', tab: 'shareholding', isOpen: isShareholdingOpen },
+      ...(isIndian ? [{ id: 'screener-trendlyne', tab: 'trendlyne' as const, isOpen: isTrendlyneOpen }] : []),
+    ];
+
+    const handleScroll = () => {
+      if (isScrollingRef.current) return;
+      const openSections = sectionStates.filter((s) => s.isOpen);
+      if (openSections.length === 0) return;
+
+      let currentTab = openSections[0].tab;
+      for (const sec of openSections) {
+        const el = document.getElementById(sec.id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 170) {
+          currentTab = sec.tab;
+        }
+      }
+      setActiveTab((prev) => (prev === currentTab ? prev : currentTab));
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [
+    selectedStock?.symbol,
+    isIndian,
+    isOverviewOpen,
+    isMarketDataOpen,
+    isValuationOpen,
+    isFundamentalsOpen,
+    isShareholdingOpen,
+    isTrendlyneOpen,
+  ]);
 
   return (
     <div className="min-h-[85vh] bg-transparent text-slate-900 dark:text-white font-sans transition-colors duration-200 relative w-full p-0 sm:p-2">
@@ -1170,7 +1231,7 @@ export default function StockScreener() {
 
       {/* 1. LANDING SEARCH VIEW */}
       {!selectedStock ? (
-        <div className="max-w-5xl mx-auto py-8 sm:py-12 px-4 sm:px-6 space-y-8">
+        <div className="max-w-5xl mx-auto py-4 sm:py-10 px-1 sm:px-4 space-y-8">
           <div className="max-w-2xl mx-auto text-center space-y-5">
             <div className="space-y-2">
               <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
@@ -1184,7 +1245,7 @@ export default function StockScreener() {
             <div className="w-full relative z-30">
               <StockSearch
                 placeholder="Search by company name or ticker"
-                onSelect={(asset) => handleSelectStock(asset.symbol)}
+                onSelect={(asset) => handleSelectStock(asset.symbol, asset.name)}
                 simple={true}
                 onlyTypes={['Stocks']}
               />
@@ -1195,7 +1256,7 @@ export default function StockScreener() {
               {SUGGESTED_COMPANIES.map((company) => (
                 <button
                   key={company.symbol}
-                  onClick={() => handleSelectStock(company.symbol)}
+                  onClick={() => handleSelectStock(company.symbol, company.name)}
                   className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 dark:bg-[#141414] dark:hover:bg-[#1a1a1a] dark:text-neutral-300 rounded-md border border-slate-200 dark:border-[#242424] text-xs font-medium transition-colors cursor-pointer"
                 >
                   {company.name}
@@ -1214,7 +1275,7 @@ export default function StockScreener() {
             ].map((group) => (
               <div
                 key={group.title}
-                className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] overflow-hidden"
+                className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] overflow-hidden shadow-sm"
               >
                 <div className="px-4 py-2.5 border-b border-slate-100 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414]">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-300">
@@ -1226,7 +1287,7 @@ export default function StockScreener() {
                     <button
                       key={peer.symbol}
                       type="button"
-                      onClick={() => handleSelectStock(peer.symbol)}
+                      onClick={() => handleSelectStock(peer.symbol, peer.name)}
                       className="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-[#171717] transition-colors cursor-pointer"
                     >
                       <span className="text-xs font-semibold text-slate-800 dark:text-neutral-200 truncate pr-2">
@@ -1245,12 +1306,12 @@ export default function StockScreener() {
       ) : (
 
         // 2. DETAILED ANALYSIS VIEW
-        <div className="space-y-6 animate-fadeIn relative">
+        <div className="space-y-4 sm:space-y-6 animate-fadeIn relative">
           {/* Streamlined Combined Company Header Row */}
-          <div className="screener-company-header-card relative overflow-hidden bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-lg p-4 sm:p-5 shadow-sm transition-colors">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
+          <div className="screener-company-header-card relative overflow-hidden bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-5 shadow-sm transition-colors">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 relative z-10">
               {/* Left Column: Return button + Company Title + Badges */}
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
                 <button
                   onClick={() => {
                     if (loadTimerRef.current) {
@@ -1260,21 +1321,23 @@ export default function StockScreener() {
                     setIsLoading(false);
                     setSelectedStock(null);
                   }}
-                  className="screener-header-btn-search flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-[#171717] dark:hover:bg-[#202020] text-slate-700 hover:text-slate-900 dark:text-neutral-200 border border-slate-200 dark:border-[#242424] font-medium text-xs transition-colors shrink-0 cursor-pointer"
+                  className="screener-header-btn-search inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#171717] dark:hover:bg-[#202020] text-slate-700 hover:text-slate-900 dark:text-neutral-200 border border-slate-200 dark:border-[#242424] font-semibold text-xs transition-colors shrink-0 cursor-pointer"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5 text-slate-500 dark:text-neutral-400 group-hover:-translate-x-0.5 transition-transform" />
+                  <ArrowLeft className="h-3.5 w-3.5 text-slate-500 dark:text-neutral-400 shrink-0" />
                   <span>Search</span>
                 </button>
 
                 <div className="h-4 w-px bg-slate-200 dark:bg-[#242424] hidden sm:block shrink-0" />
 
-                <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="screener-header-title text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight truncate leading-none">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <h1 className="screener-header-title text-base sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight truncate">
                     {selectedStock.name}
                   </h1>
-                  <span className="screener-header-ticker-badge px-2 py-0.5 bg-slate-100 dark:bg-[#171717] text-slate-700 dark:text-neutral-300 border border-slate-200 dark:border-[#242424] text-[10px] font-mono font-bold uppercase rounded tracking-wider shrink-0 leading-none">
-                    {selectedStock.symbol}
-                  </span>
+                  {selectedStock.name.trim().toUpperCase() !== selectedStock.symbol.trim().toUpperCase() && (
+                    <span className="screener-header-ticker-badge px-2 py-0.5 bg-slate-100 dark:bg-[#171717] text-slate-700 dark:text-neutral-300 border border-slate-200 dark:border-[#242424] text-[10px] font-mono font-bold uppercase rounded tracking-wider shrink-0">
+                      {selectedStock.symbol}
+                    </span>
+                  )}
                   {assetDetails?.profile?.sector && (
                     <span className="screener-header-sector-badge hidden md:inline-flex px-2 py-0.5 bg-slate-100 dark:bg-[#171717] text-slate-600 dark:text-neutral-400 border border-slate-200 dark:border-[#242424] text-[10px] font-medium rounded tracking-wide shrink-0">
                       {assetDetails.profile.sector}
@@ -1283,53 +1346,54 @@ export default function StockScreener() {
                 </div>
 
                 {/* Price Display Pill */}
-                {((assetDetails?.statistics?.price != null && assetDetails.statistics.price > 0) || selectedStock.price > 0) ? (
+                {((assetDetails?.statistics?.price != null && assetDetails.statistics.price > 0) || selectedStock.price > 0) && (
                   <div className="screener-header-price-pill flex items-center gap-2 bg-slate-100 dark:bg-[#171717] border border-slate-200 dark:border-[#242424] px-2.5 py-1 rounded-md shrink-0">
-                    <span className="screener-header-price-val font-mono text-sm font-bold text-slate-900 dark:text-white leading-none">
+                    <span className="screener-header-price-val font-mono text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-none">
                       {currencySymbol}{(assetDetails?.statistics?.price ?? selectedStock.price).toFixed(2)}
                     </span>
-                    <span className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded leading-none ${(assetDetails?.statistics?.changePercent ?? selectedStock.changePercent) >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400 border border-rose-500/20'}`}>
+                    <span className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded leading-none ${(assetDetails?.statistics?.changePercent ?? selectedStock.changePercent) >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400 border border-rose-500/20'}`}>
                       {(assetDetails?.statistics?.changePercent ?? selectedStock.changePercent) >= 0 ? '+' : ''}{(assetDetails?.statistics?.changePercent ?? selectedStock.changePercent).toFixed(2)}%
                     </span>
                   </div>
-                ):("")}
+                )}
               </div>
 
               {/* Right Column: Actions */}
-              <div className="flex items-center gap-2 shrink-0 self-end lg:self-auto">
+              <div className="flex items-center gap-2 shrink-0 justify-end">
                 <button
+                  type="button"
                   onClick={exportStockReportPDF}
-                  className="screener-header-btn-export flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 dark:border-[#242424] hover:border-slate-300 dark:hover:border-[#333333] rounded-md text-xs font-medium text-slate-700 dark:text-neutral-200 bg-slate-50 hover:bg-slate-100 dark:bg-[#171717] dark:hover:bg-[#202020] transition-colors cursor-pointer"
+                  className="screener-header-btn-export inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-3 border border-slate-200 dark:border-[#242424] hover:border-slate-300 dark:hover:border-[#333333] rounded-lg text-xs font-semibold text-slate-700 dark:text-neutral-200 bg-slate-50 hover:bg-slate-100 dark:bg-[#171717] dark:hover:bg-[#202020] transition-colors cursor-pointer whitespace-nowrap"
                   title="Export complete stock report as PDF"
                 >
-                  <Download className="h-3.5 w-3.5 text-slate-500 dark:text-neutral-400" />
+                  <Download className="h-3.5 w-3.5 text-slate-500 dark:text-neutral-400 shrink-0" />
                   <span>Export PDF</span>
                 </button>
                 <button
+                  type="button"
                   onClick={handleFollowToggle}
                   disabled={isFollowPending}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black transition-all shadow-md whitespace-nowrap active:scale-95 cursor-pointer border ${isFollowPending
-                      ? 'opacity-70 cursor-not-allowed bg-slate-200 dark:bg-slate-800 text-slate-400 border-slate-300 dark:border-white/10'
-                      : isFollowing
-                        ? 'screener-follow-btn-following bg-emerald-500 hover:bg-emerald-400 text-white dark:text-slate-950 border-emerald-500 dark:border-emerald-400 shadow-emerald-500/20'
-                        : 'screener-follow-btn-unfollowed bg-blue-600 hover:bg-blue-500 text-white dark:bg-blue-600 dark:hover:bg-blue-500 border-blue-600 dark:border-blue-500 shadow-blue-600/25 font-black'
-                    }`}
+                  className={`inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-3 sm:px-3.5 rounded-lg text-xs font-semibold transition-colors shadow-sm whitespace-nowrap cursor-pointer border disabled:opacity-70 ${
+                    isFollowing
+                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/30'
+                      : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 dark:border-blue-500'
+                  }`}
                   title={isFollowing ? 'Remove from Watchlist' : 'Add to Watchlist'}
                 >
                   {isFollowPending ? (
                     <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-white dark:text-slate-900" />
-                      <span className="text-white dark:text-slate-900 font-black">Updating...</span>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                      <span>Updating...</span>
                     </>
                   ) : isFollowing ? (
                     <>
-                      <Check className="h-3.5 w-3.5 stroke-[3] text-white dark:text-slate-950" />
-                      <span className="text-white dark:text-slate-950 font-black tracking-wide">Following</span>
+                      <Check className="h-3.5 w-3.5 stroke-[2.5] shrink-0" />
+                      <span>Following</span>
                     </>
                   ) : (
                     <>
-                      <Plus className="h-3.5 w-3.5 stroke-[3] text-white" />
-                      <span className="text-white font-black tracking-wide">Follow</span>
+                      <Plus className="h-3.5 w-3.5 stroke-[2.5] shrink-0" />
+                      <span>Follow</span>
                     </>
                   )}
                 </button>
@@ -1338,33 +1402,35 @@ export default function StockScreener() {
           </div>
 
           {/* Main content wrapper with sticky left sidebar */}
-          <div className="flex flex-col lg:flex-row gap-6 items-start w-full relative mt-4">
+          <div className="flex flex-col lg:flex-row gap-6 items-start w-full relative">
             {/* Sticky Left Sidebar Navbar */}
-            <div className="hidden lg:flex lg:flex-col gap-2 w-60 shrink-0 sticky top-24 self-start bg-slate-100/90 dark:bg-[#111111] backdrop-blur-md border border-slate-200 dark:border-[#242424] p-3 rounded-lg shadow-sm z-20 transition-colors">
-              <div className="flex items-center gap-2 px-3 py-1.5 text-[10px] font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-widest border-b border-slate-200/80 dark:border-[#242424] mb-1">
+            <div className="hidden lg:flex lg:flex-col gap-1.5 w-60 shrink-0 sticky top-20 self-start bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] p-3.5 rounded-xl shadow-sm z-20 transition-colors">
+              <div className="flex items-center justify-between px-2 pb-2 mb-1 text-[11px] font-semibold text-slate-500 dark:text-neutral-400 border-b border-slate-100 dark:border-[#242424]">
                 <span>Sections</span>
               </div>
               {[
-                { id: 'screener-overview', label: 'Overview', tab: 'overview', icon: BookOpen },
-                { id: 'screener-market-data', label: 'Market Data', tab: 'market-data', icon: Globe },
-                { id: 'screener-valuation', label: 'Valuation', tab: 'valuation', icon: Bookmark },
-                { id: 'screener-fundamentals', label: 'Fundamentals', tab: 'fundamentals', icon: FileText },
-                { id: 'screener-shareholding', label: 'Shareholding', tab: 'shareholding', icon: PieChart },
-                ...(isIndian ? [{ id: 'screener-trendlyne', label: 'Technicals', tab: 'trendlyne', icon: Activity }] : []),
+                { id: 'screener-overview', label: 'Overview', tab: 'overview' as const, icon: BookOpen },
+                { id: 'screener-market-data', label: 'Market Data', tab: 'market-data' as const, icon: Globe },
+                { id: 'screener-valuation', label: 'Valuation', tab: 'valuation' as const, icon: Bookmark },
+                { id: 'screener-fundamentals', label: 'Financials', tab: 'fundamentals' as const, icon: FileText },
+                { id: 'screener-shareholding', label: 'Shareholding', tab: 'shareholding' as const, icon: PieChart },
+                ...(isIndian ? [{ id: 'screener-trendlyne', label: 'Technicals', tab: 'trendlyne' as const, icon: Activity }] : []),
               ].map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.tab;
                 return (
                   <button
                     key={tab.tab}
+                    type="button"
                     onClick={() => handleTabClick(tab.id, tab.tab)}
-                    className={`flex items-center gap-3 px-3 py-2 rounded-md text-[11px] font-semibold uppercase tracking-wider transition-colors text-left w-full group cursor-pointer border ${isActive
-                      ? 'bg-slate-100 text-slate-900 border-slate-300 dark:bg-[#1C1C1C] dark:text-white dark:border-[#242424]'
-                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-[#171717] border-transparent'
-                      }`}
+                    className={`flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-colors text-left w-full group cursor-pointer ${
+                      isActive
+                        ? 'asset-desktop-tab-active bg-blue-600/10 text-blue-600 dark:text-blue-400 font-semibold border-l-2 border-l-blue-600'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-[#171717] font-medium'
+                    }`}
                     title={tab.label}
                   >
-                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-blue-600 dark:text-white' : 'text-slate-400 dark:text-neutral-500 group-hover:text-slate-700 dark:group-hover:text-neutral-300'}`} />
+                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-neutral-500 group-hover:text-slate-700 dark:group-hover:text-neutral-300'}`} />
                     <span className="truncate">{tab.label}</span>
                   </button>
                 );
@@ -1373,29 +1439,34 @@ export default function StockScreener() {
 
             {/* Right main content container */}
             <div className="flex-1 min-w-0 space-y-6 w-full">
-              {/* Tab Selection Navigation Bar (Mobile / Tablet only) */}
-              <div className="lg:hidden flex items-center gap-1 bg-slate-100/70 dark:bg-[#111111] backdrop-blur-md p-1 rounded-lg border border-slate-200/50 dark:border-[#242424] shadow-inner mt-2 w-full overflow-x-auto scrollbar-none">
-                <div className="flex items-center gap-1 min-w-max">
+              {/* Tab Selection Navigation Bar (Mobile / Tablet sticky) */}
+              <div className="lg:hidden sticky top-14 z-20 -mx-2 sm:-mx-4 px-2 sm:px-4 py-2 bg-slate-50/95 dark:bg-[#080808]/95 backdrop-blur-sm border-y border-slate-200 dark:border-[#242424] overflow-x-auto scrollbar-none">
+                <div className="flex items-center gap-1.5 min-w-max">
                   {[
-                    { id: 'screener-overview', label: 'Overview', tab: 'overview' },
-                    { id: 'screener-market-data', label: 'Market Data', tab: 'market-data' },
-                    { id: 'screener-valuation', label: 'Valuation', tab: 'valuation' },
-                    { id: 'screener-fundamentals', label: 'Fundamentals', tab: 'fundamentals' },
-                    { id: 'screener-shareholding', label: 'Shareholding Pattern', tab: 'shareholding' },
-                    ...(isIndian ? [{ id: 'screener-trendlyne', label: 'Technicals', tab: 'trendlyne' }] : []),
-                  ].map((tab) => (
-                    <button
-                      key={tab.tab}
-                      onClick={() => handleTabClick(tab.id, tab.tab)}
-                      className={`px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider rounded-md transition-colors whitespace-nowrap ${activeTab === tab.tab
-                        ? 'bg-slate-100 text-slate-900 border border-slate-300 dark:bg-[#1C1C1C] dark:text-white dark:border-[#242424]'
-                        : 'text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200/40 dark:hover:bg-[#171717]'
+                    { id: 'screener-overview', label: 'Overview', tab: 'overview' as const },
+                    { id: 'screener-market-data', label: 'Market Data', tab: 'market-data' as const },
+                    { id: 'screener-valuation', label: 'Valuation', tab: 'valuation' as const },
+                    { id: 'screener-fundamentals', label: 'Financials', tab: 'fundamentals' as const },
+                    { id: 'screener-shareholding', label: 'Shareholding', tab: 'shareholding' as const },
+                    ...(isIndian ? [{ id: 'screener-trendlyne', label: 'Technicals', tab: 'trendlyne' as const }] : []),
+                  ].map((tab) => {
+                    const isActive = activeTab === tab.tab;
+                    return (
+                      <button
+                        key={tab.tab}
+                        type="button"
+                        onClick={() => handleTabClick(tab.id, tab.tab)}
+                        className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                          isActive
+                            ? 'asset-mobile-tab-active bg-blue-600 border-blue-600 text-white font-semibold'
+                            : 'bg-white dark:bg-[#111111] border-slate-200 dark:border-[#242424] text-slate-600 dark:text-neutral-300 font-medium'
                         }`}
-                      title={tab.label}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
+                        title={tab.label}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1465,6 +1536,15 @@ export default function StockScreener() {
                             </div>
                           </div>
 
+                          <div>
+                            <div className="text-xs font-black text-slate-900 dark:text-white truncate">
+                              {assetDetails?.profile?.country || (isIndian ? 'India' : 'United States')}
+                            </div>
+                            <div className="text-[9px] font-black text-slate-400 dark:text-slate-400 uppercase tracking-wider mt-0.5">
+                              Country
+                            </div>
+                          </div>
+
                           <div className="col-span-2 border-t border-slate-200 dark:border-[#242424] pt-3 mt-1">
                             <div className="text-xs font-black text-slate-900 dark:text-white truncate">
                               {assetDetails?.profile?.sector || '-'}
@@ -1498,32 +1578,32 @@ export default function StockScreener() {
                         <div className="divide-y divide-slate-200 dark:divide-[#242424] text-[11px] font-mono text-slate-700 dark:text-slate-300">
                           <div className="flex justify-between py-2 items-center">
                             <span className="font-sans font-bold text-slate-500 dark:text-slate-400">Recommendation</span>
-                            <span className="font-black text-blue-600 dark:text-blue-600 capitalize">
+                            <span className="font-black text-blue-600 dark:text-blue-400 capitalize">
                               {assetDetails?.analysts?.recommendationKey || 'N/A'} ({assetDetails?.analysts?.recommendationMean?.toFixed(2) || 'N/A'})
                             </span>
                           </div>
                           <div className="flex justify-between py-2 items-center">
                             <span className="font-sans font-bold text-slate-500 dark:text-slate-400">High Target Price</span>
                             <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                              {assetDetails?.analysts?.targetHigh ? `${currencySymbol}${assetDetails.analysts.targetHigh.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : 'N/A'}
+                              {assetDetails?.analysts?.targetHigh ? `${currencySymbol}${assetDetails.analysts.targetHigh.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
                             </span>
                           </div>
                           <div className="flex justify-between py-2 items-center">
                             <span className="font-sans font-bold text-slate-500 dark:text-slate-400">Median Target Price</span>
                             <span className="font-bold text-slate-900 dark:text-slate-100">
-                              {assetDetails?.analysts?.targetMedian ? `${currencySymbol}${assetDetails.analysts.targetMedian.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : 'N/A'}
+                              {assetDetails?.analysts?.targetMedian ? `${currencySymbol}${assetDetails.analysts.targetMedian.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
                             </span>
                           </div>
                           <div className="flex justify-between py-2 items-center">
                             <span className="font-sans font-bold text-slate-500 dark:text-slate-400">Mean Target Price</span>
                             <span className="font-bold text-slate-900 dark:text-slate-100">
-                              {assetDetails?.analysts?.targetMeanPrice ? `${currencySymbol}${assetDetails.analysts.targetMeanPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : 'N/A'}
+                              {assetDetails?.analysts?.targetMeanPrice ? `${currencySymbol}${assetDetails.analysts.targetMeanPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
                             </span>
                           </div>
                           <div className="flex justify-between py-2 items-center">
                             <span className="font-sans font-bold text-slate-500 dark:text-slate-400">Low Target Price</span>
                             <span className="font-bold text-rose-500">
-                              {assetDetails?.analysts?.targetLow ? `${currencySymbol}${assetDetails.analysts.targetLow.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : 'N/A'}
+                              {assetDetails?.analysts?.targetLow ? `${currencySymbol}${assetDetails.analysts.targetLow.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
                             </span>
                           </div>
                         </div>
@@ -1532,7 +1612,7 @@ export default function StockScreener() {
                       {/* Events Column */}
                       <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] p-5 rounded-lg h-full">
                         <h4 className="text-xs font-black uppercase text-slate-900 dark:text-white tracking-wider flex items-center gap-2 mb-4">
-                          <Calendar className="h-4 w-4 text-purple-500" />
+                          <Calendar className="h-4 w-4 text-blue-500" />
                           <span>Key Events</span>
                         </h4>
 
@@ -1577,10 +1657,18 @@ export default function StockScreener() {
                                 className="block p-3 rounded-md border border-slate-200 dark:border-[#242424] hover:border-blue-400 dark:hover:border-blue-600/50 bg-white dark:bg-[#111111] hover:bg-slate-50 dark:hover:bg-[#171717] transition-all group"
                               >
                                 <div className="flex justify-between items-start gap-3">
-                                  <h5 className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors leading-snug">
-                                    {item.title}
-                                  </h5>
-                                  <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 text-blue-600 dark:text-blue-600 mt-0.5" />
+                                  <div className="min-w-0">
+                                    <h5 className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-snug">
+                                      {item.title}
+                                    </h5>
+                                    {(item.publisher || item.providerPublishTime) && (
+                                      <p className="text-[10px] text-slate-500 dark:text-neutral-400 mt-1">
+                                        {item.publisher || 'Market News'}
+                                        {item.providerPublishTime ? ` · ${new Date(item.providerPublishTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 text-blue-600 dark:text-blue-400 mt-0.5" />
                                 </div>
                               </a>
                             ))
@@ -1732,9 +1820,9 @@ export default function StockScreener() {
                 </button>
 
                 {isFundamentalsOpen && (
-                  <div className="mt-5 pt-5 border-t border-white/10 animate-fadeIn">
+                  <div className="mt-5 pt-5 border-t border-slate-200 dark:border-[#242424] animate-fadeIn">
                     {/* Sub-tabs Navigation */}
-                    <div className="flex gap-1.5 mb-6 overflow-x-auto pb-1.5 hide-scrollbar border-b border-slate-100 dark:border-white/5">
+                    <div className="flex gap-1.5 mb-5 overflow-x-auto pb-2 hide-scrollbar border-b border-slate-100 dark:border-[#242424]">
                       {[
                         { id: 'income', label: 'Income Statement' },
                         { id: 'balance', label: 'Balance Sheet' },
@@ -1742,10 +1830,11 @@ export default function StockScreener() {
                       ].map((tab) => (
                         <button
                           key={tab.id}
+                          type="button"
                           onClick={() => setFundamentalsTab(tab.id as any)}
-                          className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all duration-200 ${fundamentalsTab === tab.id
-                            ? 'bg-blue-600 text-white dark:bg-blue-600 dark:text-white shadow-sm scale-105'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10'
+                          className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap transition-colors ${fundamentalsTab === tab.id
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#171717] dark:text-slate-400 dark:hover:bg-[#202020]'
                             }`}
                         >
                           {tab.label}
@@ -1836,7 +1925,7 @@ export default function StockScreener() {
                                           : metric}
                                   </td>
                                   {fundamentalsData.quarters.map((q, idx) => (
-                                    <td key={q} className="p-3 text-xs font-mono font-bold text-slate-900 dark:text-white text-right">
+                                    <td key={q} className="p-3 text-xs font-mono font-bold text-slate-900 dark:text-white text-right whitespace-nowrap">
                                       {(fundamentalsData.qData[idx] as any)[metric] || '-'}
                                     </td>
                                   ))}
@@ -1886,7 +1975,7 @@ export default function StockScreener() {
                       </div>
                       {!assetDetails ? (
                         <div className="py-12 flex flex-col items-center justify-center gap-3 text-xs font-semibold text-slate-500">
-                          <div className="h-6 w-6 border-2 border-indigo-600 dark:border-blue-600 border-t-transparent rounded-full animate-spin" />
+                          <div className="h-6 w-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                           <span>Loading shareholding breakdown...</span>
                         </div>
                       ) : (
@@ -1914,7 +2003,7 @@ export default function StockScreener() {
                               value: assetDetails.ownership?.institutionsCount?.toLocaleString() || '-',
                               label: 'Number of Institutions',
                               desc: 'Total institutional investors holding shares',
-                              icon: <Globe className="h-4 w-4 text-indigo-500" />
+                              icon: <Globe className="h-4 w-4 text-blue-500" />
                             }
                           ].map((item, idx) => (
                             <div key={idx} className="bg-white dark:bg-[#111111] hover:bg-slate-50 dark:hover:bg-[#171717] border border-slate-200 dark:border-[#242424] p-4 rounded-lg flex items-start gap-3.5 transition-all duration-200 shadow-sm">
