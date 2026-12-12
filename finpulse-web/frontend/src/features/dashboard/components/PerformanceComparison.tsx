@@ -956,7 +956,7 @@ export default function PerformanceComparison() {
               Regulatory Compliance & Disclosures
             </h4>
             <p className="text-[10px] text-slate-600 dark:text-slate-400 leading-snug font-medium">
-              All performance metrics, mock calculations, and simulated returns generated on this analytics dashboard are purely illustrative. FinPulse AI does not act as a SEBI or SEC registered investment advisor. Backtested results do not guarantee future asset performance.
+              All performance metrics, calculations, and simulated returns generated on this analytics dashboard are purely illustrative. FinPulse AI does not act as a registered investment advisor in any jurisdiction. Past or backtested results do not guarantee future asset performance.
             </p>
           </div>
           <div className="flex items-center justify-between text-[8px] sm:text-[9px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider pt-2 border-t border-slate-100 dark:border-white/5 pl-1.5 mt-2">

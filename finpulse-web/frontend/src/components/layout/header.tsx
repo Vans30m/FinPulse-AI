@@ -13,7 +13,7 @@ import { useAppData } from "../../context/AppDataContext";
 import { useTheme } from '../../context/ThemeContext';
 import Logo from '../../assets/Logo.png';
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useChart } from "../../context/ChartContext";
 
 interface NavItem {
@@ -37,7 +37,6 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
       window.matchMedia('(prefers-color-scheme: dark)').matches);
   const { user } = useAppData();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [hoveredTab, setHoveredTab] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { chartOpen } = useChart();
@@ -96,60 +95,37 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
 
         {/* Middle Column: Centered Navigation */}
         <div className="hidden md:flex flex-1 justify-center max-w-2xl mx-auto px-4">
-          <LayoutGroup id="navbar">
-            <nav
-              aria-label="Primary navigation"
-              className="relative flex items-center gap-2 border-b border-slate-200/70 pb-0.5 dark:border-[#242424]"
-              onMouseLeave={() => setHoveredTab(null)}
-            >
-              {navItems.map((item) => {
-                const path = item.id === "pulse" ? "/pulse" : `/${item.id.toLowerCase()}`;
+          <nav
+            aria-label="Primary navigation"
+            className="relative flex items-center gap-2"
+          >
+            {navItems.map((item) => {
+              const path = item.id === "pulse" ? "/pulse" : `/${item.id.toLowerCase()}`;
 
-                return (
-                  <NavLink
-                    key={item.id}
-                    to={path}
-                    end={item.id === "pulse"}
-                    onMouseEnter={() => setHoveredTab(item.id)}
-                    onClick={(e) => {
-                      const protectedIds = ['portfolio', 'watchlist', 'performance', 'profile'];
-                      if (protectedIds.includes(item.id.toLowerCase()) && !isLoggedIn) {
-                        e.preventDefault();
-                        onLoginClick();
-                      }
-                    }}
-                    className={({ isActive }) =>
-                        `navbar-nav-link group relative px-3 py-2 text-xs font-medium transition-colors duration-200 z-10 ${isActive
-                        ? "navbar-nav-link-active text-blue-600 font-semibold dark:text-blue-500"
-                        : "text-slate-500 hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-500"
-                      }`
+              return (
+                <NavLink
+                  key={item.id}
+                  to={path}
+                  end={item.id === "pulse"}
+                  onClick={(e) => {
+                    const protectedIds = ['portfolio', 'watchlist', 'performance', 'profile'];
+                    if (protectedIds.includes(item.id.toLowerCase()) && !isLoggedIn) {
+                      e.preventDefault();
+                      onLoginClick();
                     }
-                  >
-                    {({ isActive }) => (
-                      <span className="relative z-10 flex items-center justify-center py-1">
-                        {hoveredTab === item.id && !isActive && (
-                          <motion.span
-                            layoutId="navbarHoverPill"
-                            className="navbar-nav-link-hover absolute bottom-0 left-1 right-1 h-px"
-                            transition={{ type: "spring", stiffness: 350, damping: 28 }}
-                          />
-                        )}
-
-                        {isActive && (
-                          <motion.span
-                            layoutId="activeNavIndicator"
-                            className="navbar-nav-link-active-line absolute bottom-0 left-1 right-1 h-0.5 rounded-full"
-                            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                          />
-                        )}
-                        {item.label}
-                      </span>
-                    )}
-                  </NavLink>
-                );
-              })}
-            </nav>
-          </LayoutGroup>
+                  }}
+                  className={({ isActive }) =>
+                    `navbar-nav-link relative px-3 py-2 text-xs font-medium transition-colors duration-200 ${isActive
+                      ? "navbar-nav-link-active text-blue-600 font-semibold dark:text-blue-500"
+                      : "text-slate-500 hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-500"
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              );
+            })}
+          </nav>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">

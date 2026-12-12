@@ -227,10 +227,10 @@ export default function Footer() {
             <div className="min-w-0">
               <p>
                 <span className="font-bold text-slate-800 dark:text-[#f5f5f5]">Disclaimer:</span>{' '}
-                Market data, metrics, and commentary displayed on FinPulse are for informational and educational purposes only and do not constitute investment or SEBI-registered advisory services.
+                Market data, metrics, and commentary displayed on FinPulse are for informational and educational purposes only and do not constitute personalized financial, tax, legal, or registered investment advisory services in any jurisdiction.
               </p>
               <p className="mt-1.5 font-medium text-slate-600 dark:text-[#737373]">
-                Trading securities involves market risk, and past performance does not guarantee future results. Consult a qualified financial advisor before investing.
+                Trading and investing in global securities involve market risk, and past performance does not guarantee future results. Consult a qualified, licensed financial advisor in your jurisdiction before making investment decisions.
               </p>
             </div>
           </div>
