@@ -2,9 +2,9 @@ export default function CookiePolicy() {
   const sections = [
     {
       num: "01",
-      title: "How FinPulse-AI Uses Browser Storage",
+      title: "How FinPulse AI Uses Browser Storage",
       points: [
-        "FinPulse-AI uses browser cookies and local storage to keep your session signed in, remember display preferences, and load your workspace reliably.",
+        "FinPulse AI uses browser cookies and local storage to keep your session signed in, remember display preferences, and load your workspace reliably.",
         "We do not sell browsing activity or use third-party advertising trackers.",
       ],
     },
@@ -49,7 +49,7 @@ export default function CookiePolicy() {
           Last updated: October 2026
         </p>
         <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-neutral-400 leading-relaxed max-w-2xl">
-          Details on the essential cookies and local storage keys FinPulse-AI uses to run your workspace.
+          Details on the essential cookies and local storage keys FinPulse AI uses to run your workspace.
         </p>
       </section>
 

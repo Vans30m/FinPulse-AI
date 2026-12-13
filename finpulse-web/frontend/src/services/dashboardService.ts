@@ -85,6 +85,19 @@ export const dashboardService = {
     return res.json();
   },
 
+  async renameWatchlist(id: string, name: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/watchlists/${id}`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify({ name })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to rename watchlist');
+    }
+    return res.json();
+  },
+
   async addWatchlistItem(listId: string, item: any): Promise<any> {
     const res = await fetch(`${API_BASE}/watchlists/${listId}/items`, {
       method: 'POST',

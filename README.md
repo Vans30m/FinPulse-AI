@@ -1,6 +1,6 @@
 <div align="center">
 
-# FinPulse-AI
+# FinPulse AI
 
 ### AI-Powered Financial Intelligence Platform
 
@@ -15,7 +15,7 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 [![Deployed on Render](https://img.shields.io/badge/Deployed%20on-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://render.com)
 
-**FinPulse-AI** is a full-stack, real-time financial intelligence platform that combines live market data aggregation, AI-powered market analysis via Google Gemini and Groq, and portfolio management — accessible as a web application and as a cross-platform Electron desktop app.
+**FinPulse AI** is a full-stack, real-time financial intelligence platform that combines live market data aggregation, AI-powered market analysis via Google Gemini and Groq, and portfolio management — accessible as a web application and as a cross-platform Electron desktop app.
 
 [Live Demo](https://finpulse-ai-bxas.onrender.com) · [Video Walkthrough](docs/finpulse-demo.mp4) · [Report a Bug](https://github.com/Vans30m/FinPulse-AI/issues)
 
@@ -191,7 +191,7 @@
 ## Directory Structure
 
 ```
-FinPulse-AI/
+FinPulse AI/
 +-- docs/
 |   +-- finpulse-demo.mp4          # Product demo video
 +-- finpulse-web/
@@ -269,7 +269,7 @@ FinPulse-AI/
         |   |   +-- AssetDetails.tsx   # Full asset page: interactive charts, technicals, fundamentals, AI sentiment, news
         |   |   +-- News.tsx           # Financial news feed & RSS stream
         |   |   +-- Profile.tsx        # User profile, security, session management, data export
-        |   |   +-- About.tsx          # About FinPulse-AI
+        |   |   +-- About.tsx          # About FinPulse AI
         |   |   +-- Contact.tsx        # Contact and inquiry form
         |   |   +-- Privacy.tsx        # Privacy policy
         |   |   +-- Terms.tsx          # Terms of service
@@ -438,7 +438,7 @@ All routes are served from the backend base URL (default: `http://localhost:3000
 | `POST` | `/api/auth/reset-pin-with-otp` | `{ email, code, newPin }` | No | Reset PIN after OTP verification |
 | `POST` | `/api/auth/forgot-password` | `{ email }` | No | Send password-reset OTP |
 | `POST` | `/api/auth/reset-password` | `{ email, code, newPassword }` | No | Reset password after OTP verification |
-| `POST` | `/api/auth/subscribe` | `{ email }` | No | Subscribe to FinPulse-AI Daily Market Brief & Newsletter with email confirmation dispatch |
+| `POST` | `/api/auth/subscribe` | `{ email }` | No | Subscribe to FinPulse AI Daily Market Brief & Newsletter with email confirmation dispatch |
 | `POST` | `/api/auth/update-profile` | `{ userId, name?, avatar? }` | No | Direct profile update |
 | `GET` | `/api/auth/profile-stats/:userId` | `:userId` path param | No | Fetch user stats summary (watchlists, holdings, alerts count) |
 
@@ -626,7 +626,7 @@ Performs a **parallel pre-fetch** before invoking the LLM:
 
 ## Authentication Flow
 
-FinPulse-AI uses a **multi-step, PIN-secured authentication system** with three pathways:
+FinPulse AI uses a **multi-step, PIN-secured authentication system** with three pathways:
 
 ### 1. Email/Password Registration
 
@@ -901,7 +901,7 @@ npm run dist
 **Electron builder configuration:**
 
 - **App ID:** `com.finpulseai.app`
-- **Product Name:** `FinPulse-AI`
+- **Product Name:** `FinPulse AI`
 - **Window:** 1400×900 default, 1000×700 minimum
 - **Platform:** Windows NSIS installer
 - **Icon:** `electron/fp-icon.ico`
@@ -910,7 +910,7 @@ npm run dist
 
 ## Automated Testing & QA Architecture
 
-FinPulse-AI features a comprehensive, zero-dependency automated unit, integration, and security test suite powered by Node.js's built-in test runner (`node --test`). The suite guarantees complete offline determinism via in-memory ephemeral mocks, ensuring tests run at lightning speed without mutating live databases or consuming external API quotas.
+FinPulse AI features a comprehensive, zero-dependency automated unit, integration, and security test suite powered by Node.js's built-in test runner (`node --test`). The suite guarantees complete offline determinism via in-memory ephemeral mocks, ensuring tests run at lightning speed without mutating live databases or consuming external API quotas.
 
 ### Running the Test Suite
 
@@ -965,7 +965,7 @@ npm test
 This project is licensed under the **Apache License 2.0** - see the [LICENSE](LICENSE) file for complete terms and permissions.
 
 ```
-Copyright 2026 FinPulse-AI Contributors
+Copyright 2026 FinPulse AI Contributors
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -978,10 +978,10 @@ You may obtain a copy of the License at
 
 ## Disclaimer
 
-**Educational Purposes Only.** FinPulse-AI is a tool for market analysis and virtual portfolio tracking. It does not provide financial advice. Market data may be delayed or incomplete. Always conduct your own due diligence and consult with a certified financial advisor before making real investment decisions.
+**Educational Purposes Only.** FinPulse AI is a tool for market analysis and virtual portfolio tracking. It does not provide financial advice. Market data may be delayed or incomplete. Always conduct your own due diligence and consult with a certified financial advisor before making real investment decisions.
 
 ---
 
 <div align="center">
 
-Built with love by the FinPulse-AI team - [Live App](https://finpulse-frontend-jrsd.onrender.com)
+Built with love by the FinPulse AI team - [Live App](https://finpulse-frontend-jrsd.onrender.com)

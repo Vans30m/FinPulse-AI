@@ -3,16 +3,8 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
-  Activity,
-  TrendingUp,
-  Briefcase,
   ExternalLink,
-  Compass,
-  Layers,
-  Users,
   Scissors,
-  DollarSign,
-  Globe,
   Plus,
   Check,
   Loader2
@@ -39,6 +31,7 @@ import AssetOverview from "../components/asset/AssetOverview";
 import AssetTabs from "../components/asset/AssetTabs";
 import TechnicalCard from "../components/asset/TechnicalCard";
 import AISummaryCard from "../components/asset/AISummaryCard";
+import AnalystTargetsPanel from "../components/asset/AnalystTargetsPanel";
 
 type TabType =
   | "overview"
@@ -80,11 +73,10 @@ function DesktopSectionsCard({
               key={tab.id}
               type="button"
               onClick={() => onSelectTab(tab.id)}
-              className={`w-full px-3 py-2 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
-                isActive
+              className={`w-full px-3 py-2 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${isActive
                   ? "asset-desktop-tab-active bg-blue-600/10 text-blue-600 dark:text-blue-400 font-semibold border-l-2 border-l-blue-600"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/50 font-medium"
-              }`}
+                }`}
             >
               {tab.label}
             </button>
@@ -114,11 +106,10 @@ function MobileStickySectionTabs({
               key={tab.id}
               type="button"
               onClick={() => onSelectTab(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-                isActive
+              className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${isActive
                   ? "asset-mobile-tab-active bg-blue-600 border-blue-600 text-white font-semibold"
                   : "bg-white dark:bg-[#111111] border-slate-200 dark:border-[#242424] text-slate-600 dark:text-neutral-300 font-medium"
-              }`}
+                }`}
             >
               {tab.label}
             </button>
@@ -253,11 +244,10 @@ function WatchlistToggleButton({ symbol }: { symbol: string }) {
       type="button"
       onClick={handleFollowToggle}
       disabled={isPending}
-      className={`asset-watchlist-button ${NAV_BUTTON_BASE} border disabled:opacity-70 ${
-        isFollowing
+      className={`asset-watchlist-button ${NAV_BUTTON_BASE} border disabled:opacity-70 ${isFollowing
           ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/30'
           : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 dark:border-blue-500'
-      }`}
+        }`}
     >
       {isPending ? (
         <>
@@ -431,7 +421,16 @@ function IndexDetails({ symbol }: { symbol: string }) {
 
   const fmtIdxNum = (val?: number) => {
     if (val === undefined || val === null || Number.isNaN(Number(val))) return "N/A";
-    return Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return Number(val).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  const fmtIdxVolume = (val?: number) => {
+    if (!val || Number.isNaN(Number(val))) return "N/A";
+    const num = Number(val);
+    if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(2)}B`;
+    if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(2)}M`;
+    if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
+    return num.toLocaleString("en-US");
   };
 
   const dayLow = Number(quoteData.dayLow || 0);
@@ -469,7 +468,7 @@ function IndexDetails({ symbol }: { symbol: string }) {
       />
 
       {/* Header Info (matches Stocks page ChartHeader) */}
-      <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] p-4 sm:p-6 rounded-xl sm:rounded-2xl shadow-sm dark:shadow-xl backdrop-blur-md">
+      <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] p-4 sm:p-6 rounded-xl shadow-xs">
         <ChartHeader
           name={assetName}
           symbol={symbol}
@@ -485,8 +484,8 @@ function IndexDetails({ symbol }: { symbol: string }) {
       {/* Interactive Chart + Sidebar Navigation (matches Stocks page layout) */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 sm:gap-6">
         {/* Left Side: Live Candlestick Chart Terminal */}
-        <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl sm:rounded-2xl flex flex-col overflow-hidden shadow-sm dark:shadow-2xl backdrop-blur-xl hover:border-slate-300 dark:hover:border-slate-700/50 transition-all duration-300">
-          <div className="flex-1 min-h-[280px] sm:min-h-[360px] lg:min-h-[420px] relative p-2 sm:p-3 bg-slate-50/70 dark:bg-[#0A0A0A] rounded-xl sm:rounded-2xl">
+        <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl flex flex-col overflow-hidden shadow-xs hover:border-slate-300 dark:hover:border-[#333333] transition-colors">
+          <div className="flex-1 min-h-[280px] sm:min-h-[360px] lg:min-h-[420px] relative p-2 sm:p-3 bg-slate-50/70 dark:bg-[#0A0A0A] rounded-xl">
             <CandlestickChart
               symbol={symbol}
               timeframe={timeframe}
@@ -519,15 +518,15 @@ function IndexDetails({ symbol }: { symbol: string }) {
           />
 
           {/* Session & 52-Week Range Card */}
-          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 shadow-sm dark:shadow-2xl space-y-3.5 sm:space-y-4">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3.5 sm:space-y-4">
             <div className="border-b border-slate-100 dark:border-[#242424] pb-2">
               <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">Session &amp; 52W Range</span>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex justify-between text-[11px] font-mono">
-                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">Day Range</span>
-                <span className="font-bold text-slate-700 dark:text-slate-200">{hasDayRange ? `${dayPct.toFixed(0)}%` : "N/A"}</span>
+              <div className="flex justify-between text-[11px]">
+                <span className="text-slate-500 dark:text-neutral-400 font-sans font-bold uppercase text-[10px] tracking-wider">Day Range</span>
+                <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{hasDayRange ? `${dayPct.toFixed(0)}%` : "N/A"}</span>
               </div>
               <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 <div
@@ -538,16 +537,16 @@ function IndexDetails({ symbol }: { symbol: string }) {
                   }}
                 />
               </div>
-              <div className="flex justify-between text-[10px] font-mono text-slate-500">
+              <div className="flex justify-between text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                 <span>{fmtIdxNum(quoteData.dayLow)}</span>
                 <span>{fmtIdxNum(quoteData.dayHigh)}</span>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex justify-between text-[11px] font-mono">
-                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">52-Week Range</span>
-                <span className="font-bold text-slate-700 dark:text-slate-200">{has52WRange ? `${w52Pct.toFixed(0)}%` : "N/A"}</span>
+              <div className="flex justify-between text-[11px]">
+                <span className="text-slate-500 dark:text-neutral-400 font-sans font-bold uppercase text-[10px] tracking-wider">52-Week Range</span>
+                <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{has52WRange ? `${w52Pct.toFixed(0)}%` : "N/A"}</span>
               </div>
               <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 <div
@@ -555,7 +554,7 @@ function IndexDetails({ symbol }: { symbol: string }) {
                   style={{ width: `${w52Pct}%` }}
                 />
               </div>
-              <div className="flex justify-between text-[10px] font-mono text-slate-500">
+              <div className="flex justify-between text-[10px] font-mono text-slate-500 dark:text-neutral-400">
                 <span>{fmtIdxNum(quoteData.fiftyTwoWeekLow)}</span>
                 <span>{fmtIdxNum(quoteData.fiftyTwoWeekHigh)}</span>
               </div>
@@ -574,32 +573,27 @@ function IndexDetails({ symbol }: { symbol: string }) {
       {/* Sub-Tab Metric Content */}
       <div ref={tabContentRef} className="scroll-mt-28 lg:scroll-mt-20 pt-2 sm:pt-4 border-t border-slate-200 dark:border-[#242424]">
         {activeTab === "overview" && (
-          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-2xl space-y-4 sm:space-y-5">
-            <h3 className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-3">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-6 shadow-xs">
+            <h3 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-3 mb-4 sm:mb-5">
               Index Session Snapshot
             </h3>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
               {[
-                { label: "Open Level", value: fmtIdxNum(quoteData.open), icon: Compass, iconColor: "text-blue-600 dark:text-blue-500", boxBg: "bg-blue-600/10 border-blue-600/20" },
-                { label: "Previous Close", value: fmtIdxNum(quoteData.previousClose), icon: Layers, iconColor: "text-amber-500 dark:text-amber-400", boxBg: "bg-amber-500/10 border-amber-500/20" },
-                { label: "Day High", value: fmtIdxNum(quoteData.dayHigh), icon: TrendingUp, iconColor: "text-emerald-500 dark:text-emerald-400", boxBg: "bg-emerald-500/10 border-emerald-500/20" },
-                { label: "Day Low", value: fmtIdxNum(quoteData.dayLow), icon: Activity, iconColor: "text-rose-500 dark:text-rose-400", boxBg: "bg-rose-500/10 border-rose-500/20" },
-                { label: "52-Week High", value: fmtIdxNum(quoteData.fiftyTwoWeekHigh), icon: TrendingUp, iconColor: "text-emerald-500 dark:text-emerald-400", boxBg: "bg-emerald-500/10 border-emerald-500/20" },
-                { label: "52-Week Low", value: fmtIdxNum(quoteData.fiftyTwoWeekLow), icon: Activity, iconColor: "text-rose-500 dark:text-rose-400", boxBg: "bg-rose-500/10 border-rose-500/20" },
-                { label: "Trading Volume", value: quoteData.volume ? quoteData.volume.toLocaleString() : "N/A", icon: Briefcase, iconColor: "text-blue-600 dark:text-blue-500", boxBg: "bg-blue-600/10 border-blue-600/20" },
-                { label: "Region / Currency", value: `${assetExchange} · ${quoteData.currency || "USD"}`, icon: Globe, iconColor: "text-emerald-500 dark:text-emerald-400", boxBg: "bg-emerald-500/10 border-emerald-500/20" },
+                { label: "Open Level", value: fmtIdxNum(quoteData.open), mono: true },
+                { label: "Previous Close", value: fmtIdxNum(quoteData.previousClose), mono: true },
+                { label: "Day High", value: fmtIdxNum(quoteData.dayHigh), mono: true },
+                { label: "Day Low", value: fmtIdxNum(quoteData.dayLow), mono: true },
+                { label: "52-Week High", value: fmtIdxNum(quoteData.fiftyTwoWeekHigh), mono: true },
+                { label: "52-Week Low", value: fmtIdxNum(quoteData.fiftyTwoWeekLow), mono: true },
+                { label: "Trading Volume", value: fmtIdxVolume(quoteData.volume), mono: true },
+                { label: "Region / Currency", value: `${assetExchange} · ${quoteData.currency || "USD"}`, mono: false },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 hover:border-slate-300 dark:hover:border-slate-800/50 transition-all"
+                  className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-3.5 min-w-0"
                 >
-                  <div className={`hidden sm:flex p-2.5 rounded-lg border shrink-0 ${stat.boxBg} ${stat.iconColor}`}>
-                    <stat.icon className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-black truncate">{stat.label}</span>
-                    <span className="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-200 mt-0.5 block truncate">{stat.value}</span>
-                  </div>
+                  <span className="text-[10px] text-slate-500 dark:text-neutral-400 uppercase tracking-wider block font-bold truncate">{stat.label}</span>
+                  <span className={`text-xs sm:text-sm font-bold ${stat.mono ? "font-mono" : "font-sans"} text-slate-900 dark:text-slate-100 mt-1 block truncate`}>{stat.value}</span>
                 </div>
               ))}
             </div>
@@ -621,44 +615,52 @@ function IndexDetails({ symbol }: { symbol: string }) {
         {activeTab === "ai_analysis" && (
           <AISummaryCard
             symbol={symbol}
-            support={quoteData.dayLow || quoteData.price * 0.98}
-            resistance={quoteData.dayHigh || quoteData.price * 1.02}
+            displayName={assetName}
+            support={aiScore?.support || quoteData.dayLow || quoteData.price * 0.98}
+            resistance={aiScore?.resistance || quoteData.dayHigh || quoteData.price * 1.02}
             recommendation={(aiScore?.recommendation || aiScore?.verdict || technicals?.verdict || "HOLD") as any}
-            trend={aiScore?.trend || "Neutral"}
-            momentum={aiScore?.momentum || "Neutral Momentum"}
+            trend={aiScore?.trend || technicals?.trend || "Neutral"}
+            momentum={aiScore?.momentum || technicals?.momentum || "Neutral Momentum"}
+            risk={aiScore?.risk || "Medium"}
+            volatility={aiScore?.volatility || "Medium"}
+            summary={aiScore?.summary}
+            keyPoints={aiScore?.keyPoints || technicals?.reasons}
             score={aiScore?.aiScore || aiScore?.score || technicals?.confidence || 65}
             isIndex={true}
           />
         )}
 
         {activeTab === "performance" && (
-          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-2xl space-y-5">
-            <h3 className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-3">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-6 shadow-xs">
+            <h3 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-3 mb-4 sm:mb-5">
               Index Trailing Returns
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
               {["1D", "1W", "3M", "6M", "YTD", "1Y", "5Y", "All Time"].map((period) => {
-                const val = period === "1D" ? quoteData.changePercent : quoteData.performance?.[period];
-                const hasVal = val !== undefined && val !== null && !Number.isNaN(Number(val));
-                const pos = Number(val) >= 0;
+                const rawVal = period === "1D" ? quoteData.changePercent : quoteData.performance?.[period];
+                const numVal = Number(rawVal);
+                const hasVal = rawVal !== undefined && rawVal !== null && !Number.isNaN(numVal);
+                const isFlat = hasVal && Math.abs(numVal) < 0.005;
+                const pos = numVal > 0;
                 return (
                   <div
                     key={period}
-                    className="bg-slate-50 dark:bg-[#141414]/50 border border-slate-200/80 dark:border-[#242424] rounded-xl p-4 text-center"
+                    className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-3.5 text-center"
                   >
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 block">
                       {period}
                     </span>
                     <span
-                      className={`text-base font-black font-mono block mt-1.5 ${
-                        !hasVal
-                          ? "text-slate-400 dark:text-slate-500"
-                          : pos
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-rose-600 dark:text-rose-400"
-                      }`}
+                      className={`text-sm sm:text-base font-extrabold font-mono block mt-1 ${!hasVal
+                          ? "text-slate-400 dark:text-neutral-500"
+                          : isFlat
+                            ? "text-slate-700 dark:text-neutral-300"
+                            : pos
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                        }`}
                     >
-                      {hasVal ? `${pos ? "+" : ""}${Number(val).toFixed(2)}%` : "N/A"}
+                      {hasVal ? `${isFlat ? "" : pos ? "+" : ""}${numVal.toFixed(2)}%` : "N/A"}
                     </span>
                   </div>
                 );
@@ -790,10 +792,10 @@ function EtfDetails({ symbol, data, meta }: { symbol: string; data: any; meta: a
                     <div
                       key={idx}
                       className={`p-4 rounded-2xl border transition-all duration-300 flex flex-col justify-between h-28 relative overflow-hidden group ${hasVal
-                          ? isPositive
-                            ? "bg-emerald-500/[0.02] border-emerald-950/60 hover:border-emerald-500/30 hover:bg-emerald-500/[0.04]"
-                            : "bg-rose-500/[0.02] border-rose-950/60 hover:border-rose-500/30 hover:bg-rose-500/[0.04]"
-                          : "bg-slate-950/30 border-[#242424] text-slate-655"
+                        ? isPositive
+                          ? "bg-emerald-500/[0.02] border-emerald-950/60 hover:border-emerald-500/30 hover:bg-emerald-500/[0.04]"
+                          : "bg-rose-500/[0.02] border-rose-950/60 hover:border-rose-500/30 hover:bg-rose-500/[0.04]"
+                        : "bg-slate-950/30 border-[#242424] text-slate-655"
                         }`}
                     >
                       <div className="flex justify-between items-center z-10">
@@ -1359,67 +1361,66 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
             {/* OVERVIEW TAB */}
             {activeTab === "overview" && data && (
               <div className="space-y-4 sm:space-y-6">
-                <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-2xl backdrop-blur-xl">
-                  <h3 className="text-xs font-black uppercase text-slate-500 dark:text-slate-300 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-3 mb-4 sm:mb-5">
+                <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-6 shadow-xs">
+                  <h3 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-3 mb-4 sm:mb-5">
                     Company Profile
                   </h3>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                    {/* Sector */}
-                    <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 hover:border-slate-300 dark:hover:border-slate-800/50 transition-all">
-                      <div className="hidden sm:flex p-2.5 rounded-lg bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/15 shrink-0">
-                        <Compass className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-black">Sector</span>
-                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 block truncate" title={data.profile.sector}>{data.profile.sector}</span>
-                      </div>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+                    <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-3.5 min-w-0">
+                      <span className="text-[10px] text-slate-500 dark:text-neutral-400 uppercase tracking-wider block font-bold">
+                        Sector
+                      </span>
+                      <span
+                        className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 mt-1 block truncate"
+                        title={data.profile.sector}
+                      >
+                        {data.profile.sector}
+                      </span>
                     </div>
-                    {/* Industry */}
-                    <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 hover:border-slate-300 dark:hover:border-slate-800/50 transition-all">
-                      <div className="hidden sm:flex p-2.5 rounded-lg bg-purple-500/10 text-purple-500 dark:text-purple-400 border border-purple-500/15 shrink-0">
-                        <Layers className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-black">Industry</span>
-                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 block truncate" title={data.profile.industry}>{data.profile.industry}</span>
-                      </div>
+
+                    <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-3.5 min-w-0">
+                      <span className="text-[10px] text-slate-500 dark:text-neutral-400 uppercase tracking-wider block font-bold">
+                        Industry
+                      </span>
+                      <span
+                        className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 mt-1 block truncate"
+                        title={data.profile.industry}
+                      >
+                        {data.profile.industry}
+                      </span>
                     </div>
-                    {/* Country */}
-                    <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 hover:border-slate-300 dark:hover:border-slate-800/50 transition-all">
-                      <div className="hidden sm:flex p-2.5 rounded-lg bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 border border-emerald-500/15 shrink-0">
-                        <Globe className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-black">Country</span>
-                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 block truncate">{data.profile.country}</span>
-                      </div>
+
+                    <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-3.5 min-w-0">
+                      <span className="text-[10px] text-slate-500 dark:text-neutral-400 uppercase tracking-wider block font-bold">
+                        Country
+                      </span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 mt-1 block truncate">
+                        {data.profile.country}
+                      </span>
                     </div>
-                    {/* Website */}
-                    <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 hover:border-slate-300 dark:hover:border-slate-800/50 transition-all">
-                      <div className="hidden sm:flex p-2.5 rounded-lg bg-amber-500/10 text-amber-500 dark:text-amber-400 border border-amber-500/15 shrink-0">
-                        <ExternalLink className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-black">Website</span>
-                        {data.profile.website !== "Not Available" && data.profile.website !== "N/A" ? (
-                          <a
-                            href={data.profile.website}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 transition-colors inline-flex items-center gap-1 mt-0.5 truncate"
-                          >
-                            <span>Visit Website</span>
-                            <ExternalLink size={12} className="shrink-0" />
-                          </a>
-                        ) : (
-                          <span className="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-300 mt-0.5 block">N/A</span>
-                        )}
-                      </div>
+
+                    <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-3 sm:p-3.5 min-w-0">
+                      <span className="text-[10px] text-slate-500 dark:text-neutral-400 uppercase tracking-wider block font-bold">
+                        Website
+                      </span>
+                      {data.profile.website !== "Not Available" && data.profile.website !== "N/A" ? (
+                        <a
+                          href={data.profile.website}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 transition-colors inline-flex items-center gap-1 mt-1 truncate max-w-full"
+                        >
+                          <span className="truncate">Visit Website</span>
+                          <ExternalLink size={12} className="shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-300 mt-1 block">N/A</span>
+                      )}
                     </div>
                   </div>
 
-                  <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-slate-100 dark:border-[#242424]">
+                  <div className="mt-4 sm:mt-6 pt-4 sm:pt-5 border-t border-slate-100 dark:border-[#242424]">
                     <ExpandableDescription
                       description={data.profile.description}
                       maxSentences={5}
@@ -1431,339 +1432,153 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                   {/* Statistics Grid */}
-                  <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-2xl backdrop-blur-xl space-y-4">
-                    <h4 className="text-xs font-black uppercase text-slate-500 dark:text-slate-300 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-2.5 mb-2">
-                      Key Ratios & Statistics
+                  <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-6 shadow-xs space-y-4">
+                    <h4 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-2.5">
+                      Key Ratios &amp; Statistics
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs font-mono">
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><TrendingUp size={12} className="text-blue-500 dark:text-blue-400" /> Market Cap</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.marketCap, true)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Layers size={12} className="text-indigo-500 dark:text-indigo-400" /> EV</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.enterpriseValue, true)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Users size={12} className="text-purple-500 dark:text-purple-400" /> Shares Out.</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.sharesOutstanding)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><DollarSign size={12} className="text-emerald-500 dark:text-emerald-400" /> Price to Book</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.priceToBook)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Activity size={12} className="text-blue-600 dark:text-blue-500" /> Forward PE</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.forwardPe)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Activity size={12} className="text-teal-500 dark:text-teal-400" /> Enterprise / EBITDA</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.enterpriseToEbitda)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Activity size={12} className="text-pink-500 dark:text-pink-400" /> Beta</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.beta)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><DollarSign size={12} className="text-yellow-600 dark:text-yellow-500" /> Price to Sales</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.statistics.priceToSales)}</span>
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 text-xs font-mono">
+                      {[
+                        { label: "Market Cap", value: formatVal(data.statistics.marketCap, true) },
+                        { label: "EV", value: formatVal(data.statistics.enterpriseValue, true) },
+                        { label: "Shares Out.", value: formatVal(data.statistics.sharesOutstanding) },
+                        { label: "Price to Book", value: formatVal(data.statistics.priceToBook) },
+                        { label: "Forward PE", value: formatVal(data.statistics.forwardPe) },
+                        { label: "Enterprise / EBITDA", value: formatVal(data.statistics.enterpriseToEbitda) },
+                        { label: "Beta", value: formatVal(data.statistics.beta) },
+                        { label: "Price to Sales", value: formatVal(data.statistics.priceToSales) },
+                      ].map((row) => (
+                        <div
+                          key={row.label}
+                          className="flex justify-between items-center py-2.5 border-b border-slate-100 dark:border-[#242424]/70"
+                        >
+                          <span className="text-slate-500 dark:text-slate-400 font-sans">{row.label}</span>
+                          <span className="text-slate-900 dark:text-slate-100 font-bold">{row.value}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
                   {/* Financial Health Grid */}
-                  <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-2xl backdrop-blur-xl space-y-4">
-                    <h4 className="text-xs font-black uppercase text-slate-500 dark:text-slate-350 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-2.5 mb-2">
+                  <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-6 shadow-xs space-y-4">
+                    <h4 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-[#242424] pb-2.5">
                       Financial Condition
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs font-mono">
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><DollarSign size={12} className="text-emerald-500 dark:text-emerald-400" /> Total Cash</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.financialHealth.cash, true)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Briefcase size={12} className="text-rose-500 dark:text-rose-400" /> Total Debt</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.financialHealth.debt, true)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><TrendingUp size={12} className="text-blue-500 dark:text-blue-400" /> Revenue</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.financialHealth.revenue, true)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Activity size={12} className="text-indigo-500 dark:text-indigo-400" /> EBITDA</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.financialHealth.ebitda, true)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Activity size={12} className="text-yellow-600 dark:text-yellow-500" /> Oper. Margin</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.financialHealth.operatingMargin * 100, false, true)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-[#242424]/60 hover:bg-slate-50 dark:hover:bg-slate-800/15 px-2 rounded-lg transition-all">
-                        <span className="text-slate-500 font-sans flex items-center gap-2"><Activity size={12} className="text-pink-500 dark:text-pink-400" /> Prof. Margin</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-bold">{formatVal(data.financialHealth.profitMargin * 100, false, true)}</span>
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 text-xs font-mono">
+                      {[
+                        { label: "Total Cash", value: formatVal(data.financialHealth.cash, true) },
+                        { label: "Total Debt", value: formatVal(data.financialHealth.debt, true) },
+                        { label: "Revenue", value: formatVal(data.financialHealth.revenue, true) },
+                        { label: "EBITDA", value: formatVal(data.financialHealth.ebitda, true) },
+                        { label: "Oper. Margin", value: formatVal(data.financialHealth.operatingMargin * 100, false, true) },
+                        { label: "Prof. Margin", value: formatVal(data.financialHealth.profitMargin * 100, false, true) },
+                      ].map((row) => (
+                        <div
+                          key={row.label}
+                          className="flex justify-between items-center py-2.5 border-b border-slate-100 dark:border-[#242424]/70"
+                        >
+                          <span className="text-slate-500 dark:text-slate-400 font-sans">{row.label}</span>
+                          <span className="text-slate-900 dark:text-slate-100 font-bold">{row.value}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
               </div>
             )}
 
-
-
             {/* ANALYST TARGETS */}
             {activeTab === "analysts" && data && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* Panel 1: Rating Metrics & Consensus Gauge */}
-                  <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-md relative overflow-hidden">
-                    <h4 className="text-xs font-black uppercase text-slate-500 dark:text-slate-350 border-b border-slate-100 dark:border-[#242424] pb-2 mb-6 tracking-wider">
-                      Analyst Recommendation Rating
-                    </h4>
-
-                    <div className="flex items-center justify-between mb-8">
-                      <div>
-                        <span className="text-[10px] text-slate-500 uppercase tracking-widest font-black block">Consensus Rating</span>
-                        <span className="text-3xl font-black text-slate-900 dark:text-white mt-1 block capitalize font-sans">
-                          {data.analysts.recommendationKey && data.analysts.recommendationKey.toLowerCase() !== "none" ? data.analysts.recommendationKey : "N/A"}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] text-slate-500 uppercase tracking-widest font-black block">Mean Score (1-5)</span>
-                        <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block font-mono">
-                          {typeof data.analysts.recommendationMean === 'number' && data.analysts.recommendationMean > 0
-                            ? data.analysts.recommendationMean.toFixed(2)
-                            : "N/A"}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Consensus Gauge Track */}
-                    {typeof data.analysts.recommendationMean === 'number' && data.analysts.recommendationMean > 0 && (
-                      <div className="space-y-4 mb-6">
-                        <div className="consensus-gauge-track relative h-2.5 bg-gradient-to-r from-emerald-500 via-yellow-400 to-rose-500 rounded-full w-full shadow-inner border border-black/10 dark:border-white/10">
-                          {/* Glowing Pointer */}
-                          <div
-                            className="absolute -top-1.5 -ml-2.5 w-5 h-5 bg-white border-2 border-[#242424] dark:border-slate-950 rounded-full shadow-lg shadow-black/30 flex items-center justify-center transition-all duration-500 z-10"
-                            style={{ left: `${Math.max(0, Math.min(100, ((data.analysts.recommendationMean - 1) / 4) * 100))}%` }}
-                          >
-                            <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
-                          </div>
-                        </div>
-                        <div className="flex justify-between text-[9px] text-slate-500 font-black uppercase tracking-wider">
-                          <span>Strong Buy (1.0)</span>
-                          <span>Hold (3.0)</span>
-                          <span>Strong Sell (5.0)</span>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="bg-slate-50 dark:bg-[#141414] p-4 rounded-xl border border-slate-200/80 dark:border-[#242424] flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider block">Coverage Pool</span>
-                        <span className="text-slate-600 dark:text-slate-300 text-xs mt-0.5 block font-sans">Based on professional analyst evaluations</span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">{data.analysts.numberOfAnalysts || 0}</span>
-                        <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider block">Analysts</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Panel 2: Price Targets Spectrum */}
-                  {(() => {
-                    const low = Number(data.analysts.targetLow);
-                    const high = Number(data.analysts.targetHigh);
-                    const current = Number(data.statistics.price);
-                    const median = Number(data.analysts.targetMedian);
-                    const mean = Number(data.analysts.targetMeanPrice);
-                    const refTarget = mean > 0 ? mean : median;
-                    const impliedPct = current > 0 && refTarget > 0 ? ((refTarget - current) / current) * 100 : null;
-
-                    const hasSpectrum = !isNaN(low) && !isNaN(high) && !isNaN(current) && low > 0 && high >= low;
-                    let currentPct = 50, lowPct = 15, medianPct = 50, highPct = 85;
-                    if (hasSpectrum) {
-                      const rawMin = Math.min(low, current > 0 ? current : low);
-                      const rawMax = Math.max(high, current > 0 ? current : high);
-                      const span = rawMax - rawMin || rawMax * 0.1 || 1;
-                      const pad = span * 0.08;
-                      const minVal = rawMin - pad;
-                      const range = rawMax + pad - minVal || 1;
-                      const getPct = (val: number) => Math.max(2, Math.min(98, ((val - minVal) / range) * 100));
-                      currentPct = current > 0 ? getPct(current) : 50;
-                      lowPct = getPct(low);
-                      medianPct = median > 0 ? getPct(median) : (lowPct + highPct) / 2;
-                      highPct = getPct(high);
-                    }
-
-                    return (
-                      <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-md space-y-5">
-                        <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-[#242424] pb-3">
-                          <h4 className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider">
-                            Price Target Thresholds
-                          </h4>
-                          {impliedPct !== null && (
-                            <span
-                              className={`text-[11px] font-bold font-mono px-2 py-0.5 rounded-md border ${
-                                impliedPct >= 0
-                                  ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
-                                  : "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20"
-                              }`}
-                            >
-                              {impliedPct >= 0 ? "+" : ""}{impliedPct.toFixed(1)}% vs {mean > 0 ? "Mean" : "Median"}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Price Targets Grid */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                          {[
-                            { label: "Low", value: formatVal(data.analysts.targetLow, true) },
-                            { label: "Median", value: formatVal(data.analysts.targetMedian, true) },
-                            { label: "Mean", value: formatVal(data.analysts.targetMeanPrice, true) },
-                            { label: "High", value: formatVal(data.analysts.targetHigh, true) },
-                          ].map((item) => (
-                            <div
-                              key={item.label}
-                              className="bg-slate-50 dark:bg-[#141414] p-3 sm:p-3.5 rounded-xl border border-slate-200/80 dark:border-[#242424] text-left sm:text-center"
-                            >
-                              <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider block">
-                                {item.label}
-                              </span>
-                              <span className="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white block mt-1">
-                                {item.value}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Price Target spectrum visualization */}
-                        {hasSpectrum && (
-                          <div className="pt-4 border-t border-slate-100 dark:border-[#242424] space-y-3">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              {current > 0 && (
-                                <span className="target-current-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold font-mono">
-                                  <span className="ownership-bar-inst w-2 h-2 rounded-full shrink-0" />
-                                  <span>Current: {formatVal(current, true)}</span>
-                                </span>
-                              )}
-                              {current > 0 && (
-                                <span
-                                  className={`text-[11px] font-semibold ${
-                                    current < low
-                                      ? "text-rose-600 dark:text-rose-400"
-                                      : current > high
-                                        ? "text-emerald-600 dark:text-emerald-400"
-                                        : "text-slate-500 dark:text-slate-400"
-                                  }`}
-                                >
-                                  {current < low
-                                    ? `${(((low - current) / low) * 100).toFixed(1)}% below low target`
-                                    : current > high
-                                      ? `${(((current - high) / high) * 100).toFixed(1)}% above high target`
-                                      : "Within analyst target range"}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="relative h-6 flex items-center">
-                              <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden" />
-                              <div
-                                className="target-range-track absolute h-2 rounded-full pointer-events-none"
-                                style={{
-                                  left: `${lowPct}%`,
-                                  width: `${Math.max(2, highPct - lowPct)}%`,
-                                }}
-                              />
-                              {current > 0 && (
-                                <div
-                                  className="target-current-dot absolute w-4 h-4 rounded-full -translate-x-1/2 z-10 transition-all duration-300"
-                                  style={{ left: `${currentPct}%` }}
-                                  title={`Current: ${formatVal(current, true)}`}
-                                />
-                              )}
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-400">
-                              <div className="text-left">
-                                <span className="text-[9px] font-sans font-bold uppercase text-slate-400 block">Low</span>
-                                <span className="font-bold text-slate-800 dark:text-slate-200">{formatVal(low, true)}</span>
-                              </div>
-                              {median > 0 && Math.abs(high - low) >= 0.01 * median && (
-                                <div className="text-center">
-                                  <span className="text-[9px] font-sans font-bold uppercase text-slate-400 block">Median</span>
-                                  <span className="font-bold text-slate-800 dark:text-slate-200">{formatVal(median, true)}</span>
-                                </div>
-                              )}
-                              <div className="text-right">
-                                <span className="text-[9px] font-sans font-bold uppercase text-emerald-600 dark:text-emerald-400 block">High</span>
-                                <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatVal(high, true)}</span>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
+              <AnalystTargetsPanel
+                analysts={data.analysts}
+                currentPrice={data.statistics?.price}
+                formatVal={formatVal}
+              />
             )}
 
             {/* MARKET SENTIMENT */}
             {activeTab === "sentiment" && data && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Sentiment Score Card */}
-                  <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-md flex flex-col items-center justify-center relative overflow-hidden">
+              <div className="rounded-xl border border-slate-200 dark:border-[#242424] p-4 sm:p-6 bg-white dark:bg-[#111111] shadow-xs transition-colors">
+                <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-[#242424] pb-3 mb-4 sm:mb-5">
+                  <h3 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+                    Market Sentiment &amp; Drivers
+                  </h3>
+                  {!sentimentLoading && (
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border font-mono shrink-0 ${sentiment.label === "Bullish"
+                          ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                          : sentiment.label === "Bearish"
+                            ? "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20"
+                            : "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20"
+                        }`}
+                    >
+                      {sentiment.label}
+                    </span>
+                  )}
+                </div>
 
-                    <span className="text-xs font-black uppercase text-slate-500 mt-2">Sentiment Score</span>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+                  {/* Sentiment Score Sub-Card */}
+                  <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-4 sm:p-5 flex flex-col items-center justify-center text-center min-h-[160px]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                      Sentiment Score
+                    </span>
 
                     {sentimentLoading ? (
-                      <div className="py-6 flex flex-col items-center gap-3">
-                        <Loader2 className="w-8 h-8 text-blue-600 dark:text-blue-600 animate-spin" />
-                        <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">Analyzing with AI...</span>
+                      <div className="py-5 flex flex-col items-center gap-2.5">
+                        <Loader2 className="w-6 h-6 text-blue-600 animate-spin" />
+                        <span className="text-xs text-slate-500 dark:text-neutral-400 font-mono">Calculating...</span>
                       </div>
                     ) : (
                       <>
-                        <span className="text-5xl font-black text-slate-900 dark:text-white mt-4 font-mono">{sentiment.score}%</span>
-                        <div className="flex items-center gap-2 mt-3">
-                          <span className={`text-sm font-black uppercase tracking-wide ${sentiment.label === "Bullish" ? "text-emerald-600 dark:text-emerald-400" : sentiment.label === "Bearish" ? "text-rose-600 dark:text-rose-400" : "text-amber-500"
-                            }`}>
-                            {sentiment.label}
-                          </span>
-                        </div>
+                        <span className="text-4xl sm:text-5xl font-black text-slate-900 dark:text-white mt-3 font-mono tracking-tight">
+                          {sentiment.score}%
+                        </span>
+                        <span
+                          className={`text-xs font-bold uppercase tracking-wider mt-2.5 ${sentiment.label === "Bullish"
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : sentiment.label === "Bearish"
+                                ? "text-rose-600 dark:text-rose-400"
+                                : "text-amber-600 dark:text-amber-400"
+                            }`}
+                        >
+                          {sentiment.label}
+                        </span>
                       </>
                     )}
                   </div>
 
-                  {/* Sentiment Analysis Parameters */}
-                  <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-md md:col-span-2 space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#242424] pb-2">
-                      <h4 className="text-xs font-black uppercase text-slate-500 dark:text-slate-350 tracking-wider flex items-center gap-2">
-                        <Activity className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
-                        Sentiment Analysis Parameters
+                  {/* Key Sentiment Drivers Sub-Card */}
+                  <div className="bg-slate-50 dark:bg-[#141414] border border-slate-200/80 dark:border-[#242424] rounded-xl p-4 sm:p-5 md:col-span-2 flex flex-col justify-start space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-[#242424] pb-2.5">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Key Sentiment Drivers
                       </h4>
                       {sentimentLoading && (
-                        <span className="text-[10px] text-blue-600 dark:text-blue-600 font-mono flex items-center gap-1">
-                          <Loader2 className="w-3 h-3 animate-spin" /> Live AI Analysis
+                        <span className="text-[10px] text-slate-500 dark:text-neutral-400 font-mono flex items-center gap-1.5">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <span>Updating</span>
                         </span>
                       )}
                     </div>
 
                     {sentimentLoading ? (
-                      <div className="py-8 flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400 text-xs">
-                        <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-600" />
-                        <span>Querying real-time AI sentiment drivers for {symbol}...</span>
+                      <div className="py-8 flex items-center justify-center gap-2 text-slate-500 dark:text-neutral-400 text-xs">
+                        <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                        <span>Loading market sentiment signals for {symbol}...</span>
                       </div>
                     ) : (
-                      <ul className="space-y-3 text-xs text-slate-700 dark:text-slate-350">
+                      <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                         {sentiment.reasons && sentiment.reasons.length > 0 ? (
                           sentiment.reasons.map((reason: string, i: number) => (
-                            <li key={i} className="flex items-start gap-2.5 leading-relaxed bg-slate-50 dark:bg-[#141414] p-3 rounded-xl border border-slate-200/80 dark:border-[#242424]">
-                              <span className="ownership-bar-inst h-1.5 w-1.5 rounded-full mt-1.5 shrink-0" />
-                              <span className="text-slate-800 dark:text-slate-200">{reason}</span>
+                            <li key={i} className="flex items-start gap-2.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-neutral-500 shrink-0 mt-1.5" />
+                              <span>{reason}</span>
                             </li>
                           ))
                         ) : (
-                          <li className="text-slate-500 italic py-2">No key sentiment drivers detected for this asset currently.</li>
+                          <li className="text-slate-500 dark:text-neutral-400 italic py-1">
+                            No directional sentiment drivers detected for this asset currently.
+                          </li>
                         )}
                       </ul>
                     )}
@@ -1953,13 +1768,13 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
                     if (price > R1) {
                       keyVerdict = "Bullish";
-                      verdictBadgeColor = "text-emerald-450 bg-emerald-500/10 border-emerald-500/20";
+                      verdictBadgeColor = "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
                     } else if (price < S1) {
                       keyVerdict = "Bearish";
-                      verdictBadgeColor = "text-rose-455 bg-rose-500/10 border-rose-500/20";
+                      verdictBadgeColor = "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20";
                     } else {
                       keyVerdict = "Neutral";
-                      verdictBadgeColor = "text-amber-450 bg-amber-500/10 border-amber-500/20";
+                      verdictBadgeColor = "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20";
                     }
                   }
 
@@ -1985,22 +1800,22 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                   return (
                     <div className="space-y-6">
                       {/* Summary Banner */}
-                      <div className={`border rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm dark:shadow-md ${verdictColor}`}>
+                      <div className={`border rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs ${verdictColor}`}>
                         <div>
-                          <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider leading-none">Consensus Verdict</span>
+                          <span className="text-[10px] text-slate-500 dark:text-neutral-400 uppercase font-bold tracking-wider leading-none">Consensus Verdict</span>
                           <h4 className="text-2xl font-black mt-2 tracking-tight">{summaryVerdict}</h4>
                         </div>
                         <div className="flex items-center gap-6">
                           <div className="text-center">
-                            <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider">Buy</span>
+                            <span className="text-[9px] text-slate-500 dark:text-neutral-400 uppercase font-bold tracking-wider">Buy</span>
                             <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono block mt-0.5">{buyCount}</span>
                           </div>
                           <div className="text-center border-l border-slate-200 dark:border-[#242424] pl-6">
-                            <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider">Neutral</span>
-                            <span className="text-lg font-black text-slate-600 dark:text-slate-400 font-mono block mt-0.5">{neutralCount}</span>
+                            <span className="text-[9px] text-slate-500 dark:text-neutral-400 uppercase font-bold tracking-wider">Neutral</span>
+                            <span className="text-lg font-black text-slate-600 dark:text-neutral-400 font-mono block mt-0.5">{neutralCount}</span>
                           </div>
                           <div className="text-center border-l border-slate-200 dark:border-[#242424] pl-6">
-                            <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider">Sell</span>
+                            <span className="text-[9px] text-slate-500 dark:text-neutral-400 uppercase font-bold tracking-wider">Sell</span>
                             <span className="text-lg font-black text-rose-600 dark:text-rose-400 font-mono block mt-0.5">{sellCount}</span>
                           </div>
                         </div>
@@ -2009,8 +1824,8 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                       <div className="grid grid-cols-1 gap-6">
                         {/* Oscillators */}
                         <div className="w-full">
-                          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-md space-y-6">
-                            <h4 className="text-xs font-black uppercase text-slate-500 dark:text-slate-355 border-b border-slate-100 dark:border-[#242424] pb-3 tracking-wider">
+                          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-6 shadow-xs space-y-6">
+                            <h4 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-[#242424] pb-3 tracking-wider">
                               Oscillators
                             </h4>
 
@@ -2043,19 +1858,19 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                             {/* MACD */}
                             <div className="space-y-4 pt-2">
                               <div className="flex justify-between text-xs font-mono">
-                                <span className="text-slate-600 dark:text-slate-500 font-sans font-bold">MACD Crossover</span>
-                                <span className={`font-black ${macd > macdSignal ? "text-emerald-600 dark:text-emerald-450" : "text-rose-600 dark:text-rose-455"}`}>
+                                <span className="text-slate-600 dark:text-neutral-400 font-sans font-bold">MACD Crossover</span>
+                                <span className={`font-black ${macd > macdSignal ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                   {macd > macdSignal ? "Bullish Crossover" : "Bearish Crossover"}
                                 </span>
                               </div>
                               <div className="grid grid-cols-2 gap-3 sm:gap-4 text-center font-mono">
-                                <div className="bg-slate-50 dark:bg-[#0A0A0A] p-3 rounded-xl border border-slate-200/80 dark:border-[#242424]">
-                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-black tracking-wider block">Value</span>
-                                  <span className="text-sm font-black text-slate-800 dark:text-slate-200 block mt-1">{macd.toFixed(3)}</span>
+                                <div className="bg-slate-50 dark:bg-[#141414] p-3 rounded-lg border border-slate-200/80 dark:border-[#242424]">
+                                  <span className="text-[10px] text-slate-500 dark:text-neutral-400 uppercase font-bold tracking-wider block">Value</span>
+                                  <span className="text-sm font-black text-slate-900 dark:text-white block mt-1">{macd.toFixed(3)}</span>
                                 </div>
-                                <div className="bg-slate-50 dark:bg-[#0A0A0A] p-3 rounded-xl border border-slate-200/80 dark:border-[#242424]">
-                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-black tracking-wider block">Signal</span>
-                                  <span className="text-sm font-black text-slate-800 dark:text-slate-200 block mt-1">{macdSignal.toFixed(3)}</span>
+                                <div className="bg-slate-50 dark:bg-[#141414] p-3 rounded-lg border border-slate-200/80 dark:border-[#242424]">
+                                  <span className="text-[10px] text-slate-500 dark:text-neutral-400 uppercase font-bold tracking-wider block">Signal</span>
+                                  <span className="text-sm font-black text-slate-900 dark:text-white block mt-1">{macdSignal.toFixed(3)}</span>
                                 </div>
                               </div>
                             </div>
@@ -2065,44 +1880,47 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
                       {/* Major Key Levels (Structural Levels) - Rendered full-width below oscillators and MAs */}
                       {hasKeyLevels ? (
-                        <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-md space-y-4 w-full">
+                        <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-4 sm:p-6 shadow-xs space-y-4 w-full">
                           <div className="flex justify-between items-center border-b border-slate-100 dark:border-[#242424] pb-3">
-                            <h4 className="text-xs font-black uppercase text-slate-500 dark:text-slate-355 tracking-wider">
+                            <h4 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
                               Major Key Levels (Structural Levels)
                             </h4>
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase border ${verdictBadgeColor}`}>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border font-mono ${verdictBadgeColor}`}>
                               {keyVerdict}
                             </span>
                           </div>
 
-                                <div className="space-y-2 pt-2">
-                                  {[
-                                    { label: "R2 (Resistance 2)", value: R2, textClass: "text-rose-600 dark:text-rose-455", bgClass: "hover:bg-rose-500/5" },
-                                    { label: "R1 (Resistance 1)", value: R1, textClass: "text-rose-500 dark:text-rose-400", bgClass: "hover:bg-rose-500/5" },
-                                    { label: "PP (Pivot Point)", value: PP, textClass: "text-blue-600 dark:text-blue-400", bgClass: "bg-blue-500/5 border border-blue-500/10" },
-                                    { label: "S1 (Support 1)", value: S1, textClass: "text-emerald-600 dark:text-emerald-455", bgClass: "hover:bg-emerald-500/5" },
-                                    { label: "S2 (Support 2)", value: S2, textClass: "text-emerald-500 dark:text-emerald-400", bgClass: "hover:bg-emerald-500/5" },
-                                  ].map((lvl, idx) => {
-                                    const isAbove = price >= lvl.value;
-                                    return (
-                                      <div
-                                        key={idx}
-                                        className={`flex justify-between items-center px-3 py-1.5 rounded-xl transition-all duration-200 ${lvl.bgClass}`}
-                                      >
-                                        <span className={`font-sans font-bold text-xs ${lvl.textClass}`}>{lvl.label}</span>
-                                        <div className="flex items-center gap-3 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">
-                                          <span>{formatVal(lvl.value, true)}</span>
-                                          <span className={`text-[10px] font-sans px-2 py-0.5 rounded-full ${isAbove ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}`}>
-                                            {isAbove ? "Above" : "Below"}
-                                          </span>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
+                          <div className="space-y-1.5 pt-1">
+                            {[
+                              { label: "R2 (Resistance 2)", value: R2, textClass: "text-rose-600 dark:text-rose-400", dotClass: "bg-rose-500", bgClass: "hover:bg-rose-500/5" },
+                              { label: "R1 (Resistance 1)", value: R1, textClass: "text-rose-600 dark:text-rose-400", dotClass: "bg-rose-500", bgClass: "hover:bg-rose-500/5" },
+                              { label: "PP (Pivot Point)", value: PP, textClass: "text-slate-700 dark:text-neutral-300", dotClass: "bg-slate-400 dark:bg-neutral-400", bgClass: "bg-slate-100/80 dark:bg-[#1C1C1C]/70 border border-slate-200 dark:border-[#242424]" },
+                              { label: "S1 (Support 1)", value: S1, textClass: "text-emerald-600 dark:text-emerald-400", dotClass: "bg-emerald-500", bgClass: "hover:bg-emerald-500/5" },
+                              { label: "S2 (Support 2)", value: S2, textClass: "text-emerald-600 dark:text-emerald-400", dotClass: "bg-emerald-500", bgClass: "hover:bg-emerald-500/5" },
+                            ].map((lvl, idx) => {
+                              const isAbove = price >= lvl.value;
+                              return (
+                                <div
+                                  key={idx}
+                                  className={`flex justify-between items-center px-3 py-1.5 rounded-lg transition-colors ${lvl.bgClass}`}
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${lvl.dotClass}`} />
+                                    <span className={`font-mono text-xs font-medium truncate ${lvl.textClass}`}>{lvl.label}</span>
+                                  </div>
+                                  <div className="flex items-center gap-3 font-mono text-xs font-bold text-slate-900 dark:text-neutral-100">
+                                    <span>{formatVal(lvl.value, true)}</span>
+                                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${isAbove ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/10 text-rose-600 dark:text-rose-400"}`}>
+                                      {isAbove ? "Above" : "Below"}
+                                    </span>
+                                  </div>
                                 </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       ) : (
-                        <div className="bg-[#111111] border border-[#242424] rounded-2xl p-6 shadow-md text-center text-xs text-slate-500 py-8 w-full">
+                        <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl p-6 shadow-xs text-center text-xs text-slate-500 dark:text-neutral-400 py-8 w-full">
                           No price data available to compute pivot levels.
                         </div>
                       )}
@@ -2125,8 +1943,8 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
                   return (
                     <div className={`border rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm dark:shadow-md transition-all duration-300 ${primaryGrowth >= 0
-                        ? "bg-emerald-50/60 dark:bg-[#111111] border-emerald-200 dark:border-emerald-500/30"
-                        : "bg-rose-50/60 dark:bg-[#111111] border-rose-200 dark:border-rose-500/30"
+                      ? "bg-emerald-50/60 dark:bg-[#111111] border-emerald-200 dark:border-emerald-500/30"
+                      : "bg-rose-50/60 dark:bg-[#111111] border-rose-200 dark:border-rose-500/30"
                       }`}>
                       <div className="space-y-1">
                         <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider block">Return Analysis</span>
@@ -2180,10 +1998,10 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                       <div
                         key={idx}
                         className={`p-4 rounded-2xl border transition-all duration-300 flex flex-col justify-between h-28 relative overflow-hidden group shadow-sm dark:shadow-none ${hasVal
-                            ? isPositive
-                              ? "bg-emerald-50/40 dark:bg-emerald-500/[0.02] border-emerald-200 dark:border-emerald-950/60 hover:border-emerald-400 dark:hover:border-emerald-500/30 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/[0.04]"
-                              : "bg-rose-50/40 dark:bg-rose-500/[0.02] border-rose-200 dark:border-rose-950/60 hover:border-rose-400 dark:hover:border-rose-500/30 hover:bg-rose-50/70 dark:hover:bg-rose-500/[0.04]"
-                            : "bg-slate-50 dark:bg-[#0A0A0A]/30 border-slate-200 dark:border-[#242424] text-slate-400 dark:text-slate-655"
+                          ? isPositive
+                            ? "bg-emerald-50/40 dark:bg-emerald-500/[0.02] border-emerald-200 dark:border-emerald-950/60 hover:border-emerald-400 dark:hover:border-emerald-500/30 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/[0.04]"
+                            : "bg-rose-50/40 dark:bg-rose-500/[0.02] border-rose-200 dark:border-rose-950/60 hover:border-rose-400 dark:hover:border-rose-500/30 hover:bg-rose-50/70 dark:hover:bg-rose-500/[0.04]"
+                          : "bg-slate-50 dark:bg-[#0A0A0A]/30 border-slate-200 dark:border-[#242424] text-slate-400 dark:text-slate-655"
                           }`}
                       >
                         {/* Period label */}

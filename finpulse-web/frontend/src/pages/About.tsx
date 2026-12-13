@@ -1,4 +1,4 @@
-import { Globe, LineChart, Briefcase, ShieldCheck, ArrowUpRight, ArrowRight } from "lucide-react";
+import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function About() {
@@ -17,25 +17,25 @@ export default function About() {
 
   const pillars = [
     {
-      icon: Globe,
+      num: "01",
       title: "Global Market Coverage",
       description:
         "Follow equities, ETFs, currencies, digital assets, and major market indices across North America, Europe, and Asia-Pacific from one workspace.",
     },
     {
-      icon: LineChart,
+      num: "02",
       title: "Fundamentals & Charting",
       description:
         "Inspect interactive price charts, quarterly financial statements, valuation multiples, analyst estimates, and ownership breakdowns side by side.",
     },
     {
-      icon: Briefcase,
+      num: "03",
       title: "Multi-Currency Portfolios",
       description:
         "Monitor live holdings, realized P&L, and benchmark comparisons in your preferred currency, or test ideas in the paper trading sandbox.",
     },
     {
-      icon: ShieldCheck,
+      num: "04",
       title: "Session & Account Security",
       description:
         "Protected with JWT authentication, 6-digit device PIN verification, and per-device session controls you can revoke anytime.",
@@ -47,13 +47,13 @@ export default function About() {
       {/* Intro Header */}
       <section className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 sm:p-10 shadow-sm">
         <span className="inline-block text-[11px] font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">
-          About FinPulse
+          About FinPulse AI
         </span>
         <h1 className="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight max-w-3xl">
           A clear workspace for global market research and portfolio tracking.
         </h1>
         <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-neutral-400 leading-relaxed max-w-2xl">
-          FinPulse brings live quotes, financial statements, watchlists, and portfolio analytics together so investors anywhere in the world can research markets without noisy clutter.
+          FinPulse AI brings live quotes, financial statements, watchlists, and portfolio analytics together so investors anywhere in the world can research markets without noisy clutter.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -85,27 +85,24 @@ export default function About() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-          {pillars.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-5 sm:p-6 shadow-sm flex items-start gap-4"
-              >
-                <div className="p-2.5 rounded-lg bg-blue-50 dark:bg-[#161616] border border-blue-100 dark:border-[#242424] text-blue-600 dark:text-blue-400 shrink-0">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-neutral-400 leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
+          {pillars.map((item) => (
+            <div
+              key={item.title}
+              className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-5 sm:p-6 shadow-sm space-y-2"
+            >
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 shrink-0">
+                  {item.num}
+                </span>
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  {item.title}
+                </h3>
               </div>
-            );
-          })}
+              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-neutral-400 leading-relaxed pl-6">
+                {item.description}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -117,7 +114,7 @@ export default function About() {
               Creators
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mt-1">
-              Designed and built by the FinPulse engineering team.
+              Designed and built by the FinPulse AI engineering team.
             </p>
           </div>
           <a
