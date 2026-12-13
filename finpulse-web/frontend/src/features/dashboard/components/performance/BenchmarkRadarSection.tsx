@@ -93,7 +93,7 @@ export default function BenchmarkRadarSection() {
   // 1. Comparison Score Card details
   const comparisonDetails = useMemo(() => {
     if (!benchmarkData) return null;
-    
+
     const outperformed: string[] = [];
     const underperformed: string[] = [];
     let bestMetric: any = null;
@@ -108,7 +108,7 @@ export default function BenchmarkRadarSection() {
 
       if (isOutperformed) {
         outperformed.push(m.name);
-        
+
         // Calculate outperformance margin (percentage change basis)
         const diff = Math.abs(m.portfolioValue - m.benchmarkValue);
         if (diff > maxOutperformValue) {
@@ -159,7 +159,7 @@ export default function BenchmarkRadarSection() {
     if (!benchmarkData) return;
     const fileExt = isExcel ? "xls" : "csv";
     let csvContent = "\uFEFF"; // UTF-8 BOM
-    csvContent += `FinPulse Benchmark Radar Report - Comparing with ${selectedBenchmark}\n`;
+    csvContent += `FinPulse AI Benchmark Radar Report - Comparing with ${selectedBenchmark}\n`;
     csvContent += `Export Date,${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}\n`;
     csvContent += `Overall Score,${benchmarkData.overallScore}/100\n`;
     csvContent += `Rating,${benchmarkData.rating}\n\n`;
@@ -206,7 +206,7 @@ export default function BenchmarkRadarSection() {
       canvas.height = svgEl.clientHeight || 500;
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        // Draw deep slate background matching FinPulse dashboard
+        // Draw deep slate background matching FinPulse AI dashboard
         ctx.fillStyle = "#0d1527";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0);
@@ -270,7 +270,7 @@ export default function BenchmarkRadarSection() {
           </style>
         </head>
         <body>
-          <h1>FinPulse Benchmark Radar Report</h1>
+          <h1>FinPulse AI Benchmark Radar Report</h1>
           <div class="subtitle">Comparative Diagnostic Report | Generated on ${new Date().toLocaleDateString()}</div>
           
           <div class="scorecard">
@@ -335,7 +335,7 @@ export default function BenchmarkRadarSection() {
 
   return (
     <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-[#263247] dark:bg-[#0d1424]">
-      
+
       {/* 1. HEADER */}
       <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 sm:px-5 md:flex-row md:items-center md:justify-between md:gap-6 dark:border-[#263247]">
         <div>
@@ -351,7 +351,7 @@ export default function BenchmarkRadarSection() {
         {/* Dynamic Dropdown Select */}
         <div className="flex items-center gap-2 sm:gap-3 w-full md:w-auto">
           <span className="hidden text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 sm:inline">Benchmark</span>
-          
+
           <div className="relative w-full sm:w-auto" ref={dropdownRef}>
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -374,9 +374,8 @@ export default function BenchmarkRadarSection() {
                     <button
                       key={name}
                       onClick={() => handleBenchmarkChange(name)}
-                      className={`block w-full px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-[0.06em] transition-colors hover:bg-slate-50 dark:hover:bg-[#111a2b] ${
-                        selectedBenchmark === name ? "text-blue-600 dark:text-blue-600 bg-slate-100 dark:bg-slate-800/50" : "text-slate-700 dark:text-slate-300"
-                      }`}
+                      className={`block w-full px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-[0.06em] transition-colors hover:bg-slate-50 dark:hover:bg-[#111a2b] ${selectedBenchmark === name ? "text-blue-600 dark:text-blue-600 bg-slate-100 dark:bg-slate-800/50" : "text-slate-700 dark:text-slate-300"
+                        }`}
                     >
                       {name}
                     </button>
@@ -411,7 +410,7 @@ export default function BenchmarkRadarSection() {
         </div>
       ) : (
         <div className="grid grid-cols-1 items-stretch gap-3 px-3 py-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-4">
-          
+
           {/* LEFT: RADAR CHART CONTAINER */}
           <div className="flex min-h-[350px] sm:min-h-[420px] flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 dark:border-[#263247] dark:bg-[#080e19] sm:p-4">
             <div className="mb-1.5 flex flex-col gap-2 border-b border-slate-200/80 pb-2 sm:flex-row sm:items-center sm:justify-between dark:border-[#263247]">
@@ -419,27 +418,25 @@ export default function BenchmarkRadarSection() {
                 <span className="block text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Relative Alignment</span>
                 <span className="mt-0.5 block text-[9px] font-medium text-slate-400 dark:text-slate-500">Normalized 0-100 efficiency scale</span>
               </div>
-              
+
               {/* Interactive Legend with toggle options */}
               <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                 <button
                   onClick={() => setShowPortfolio(!showPortfolio)}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[9px] font-black uppercase transition-all whitespace-nowrap ${
-                    showPortfolio
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[9px] font-black uppercase transition-all whitespace-nowrap ${showPortfolio
                       ? "bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400"
                       : "bg-slate-100 dark:bg-[#141414] border-slate-200 dark:border-[#242424] text-slate-500"
-                  }`}
+                    }`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${showPortfolio ? "bg-blue-500" : "bg-slate-500"}`} />
                   Portfolio
                 </button>
                 <button
                   onClick={() => setShowBenchmark(!showBenchmark)}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[9px] font-black uppercase transition-all whitespace-nowrap ${
-                    showBenchmark
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[9px] font-black uppercase transition-all whitespace-nowrap ${showBenchmark
                       ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400"
                       : "bg-slate-100 dark:bg-[#141414] border-slate-200 dark:border-[#242424] text-slate-500"
-                  }`}
+                    }`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${showBenchmark ? "bg-indigo-500" : "bg-slate-500"}`} />
                   {selectedBenchmark}
@@ -462,7 +459,7 @@ export default function BenchmarkRadarSection() {
                     tick={{ fill: theme === "dark" ? "#64748b" : "#94a3b8", fontSize: 8 }}
                     axisLine={false}
                   />
-                  
+
                   {showPortfolio && (
                     <Radar
                       name="Portfolio"
@@ -515,7 +512,7 @@ export default function BenchmarkRadarSection() {
                 </RadarChart>
               </ResponsiveContainer>
             </div>
-            
+
             <div className="mt-2 flex items-start gap-1.5 text-[10px] font-medium leading-relaxed text-slate-500">
               <Info size={12} className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-600" />
               <span>Chart values are normalized to a standard 0-100 scale for comparison. Tooltips reflect raw actual figures.</span>
@@ -524,23 +521,23 @@ export default function BenchmarkRadarSection() {
 
           {/* RIGHT: COMPARISON STATS & SCORECARD */}
           <div className="flex flex-col gap-4">
-            
+
             {/* Benchmark Verdict Scorecard */}
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 shadow-sm dark:border-[#263247] dark:bg-[#080e19]">
               <div className="flex items-start justify-between gap-4">
                 <div className="text-left">
-                <span className="block text-[9px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Benchmark Verdict</span>
-                <span className="mt-1 block text-lg font-black uppercase tracking-tight text-emerald-600 dark:text-emerald-400">
-                  {benchmarkData.rating}
-                </span>
-                <span className="mt-0.5 block text-[10px] font-medium text-slate-500 dark:text-slate-400">vs {selectedBenchmark}</span>
+                  <span className="block text-[9px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Benchmark Verdict</span>
+                  <span className="mt-1 block text-lg font-black uppercase tracking-tight text-emerald-600 dark:text-emerald-400">
+                    {benchmarkData.rating}
+                  </span>
+                  <span className="mt-0.5 block text-[10px] font-medium text-slate-500 dark:text-slate-400">vs {selectedBenchmark}</span>
                 </div>
                 <div className="text-right">
-                <span className="block text-[9px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Comparison Score</span>
-                <span className="mt-1 block font-mono text-xl font-black text-blue-600 dark:text-blue-600">
-                  {benchmarkData.overallScore}
-                  <span className="text-sm text-slate-400 dark:text-slate-500 font-normal">/100</span>
-                </span>
+                  <span className="block text-[9px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Comparison Score</span>
+                  <span className="mt-1 block font-mono text-xl font-black text-blue-600 dark:text-blue-600">
+                    {benchmarkData.overallScore}
+                    <span className="text-sm text-slate-400 dark:text-slate-500 font-normal">/100</span>
+                  </span>
                 </div>
               </div>
             </div>
@@ -549,7 +546,7 @@ export default function BenchmarkRadarSection() {
             {comparisonDetails && (
               <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#263247] dark:bg-[#080e19]">
                 <span className="block border-b border-slate-200 pb-2 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:border-[#263247] dark:text-slate-400">Comparison Ledger</span>
-                
+
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] px-2 py-2.5 text-center">
                     <span className="block text-[9px] font-black uppercase tracking-[0.08em] text-emerald-600 dark:text-emerald-400">Outperformed</span>
@@ -597,7 +594,7 @@ export default function BenchmarkRadarSection() {
             {/* Export Engine Panel */}
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#263247] dark:bg-[#080e19]">
               <span className="mb-3 block border-b border-slate-200 pb-2 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:border-[#263247] dark:text-slate-400">Export Comparison Report</span>
-              
+
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={exportPNG}
@@ -635,7 +632,7 @@ export default function BenchmarkRadarSection() {
       )}      {/* 2. AI BENCHMARK INSIGHTS SECTION */}
       {benchmarkData && !loading && (
         <div className="grid grid-cols-1 gap-3 border-t border-slate-200 px-4 pb-4 pt-4 sm:px-5 md:grid-cols-3 dark:border-[#263247]">
-          
+
           {/* Strengths */}
           <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#263247] dark:bg-[#080e19]">
             <div>

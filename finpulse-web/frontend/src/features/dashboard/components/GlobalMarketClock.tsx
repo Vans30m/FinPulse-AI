@@ -1,5 +1,5 @@
 import { useEffect, useState, memo } from "react";
-import { Clock, Globe, CheckCircle } from "lucide-react";
+import { Globe } from "lucide-react";
 
 interface MarketClock {
   name: string;
@@ -128,29 +128,43 @@ export const GlobalMarketClock = memo(function GlobalMarketClock() {
     }
   };
 
+  const marketStatuses = MARKETS_CONFIG.map((config) => ({
+    config,
+    status: getMarketStatus(config),
+  }));
+  const openCount = marketStatuses.filter((item) => item.status.isOpen).length;
+
   return (
-    <div className="bg-white/70 dark:bg-white/[0.02] backdrop-blur-sm p-4 sm:p-5 rounded-2xl border border-slate-200/60 dark:border-white/[0.06] shadow-sm transition-all duration-300 space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100/80 dark:border-white/[0.05]">
-        <div className="flex items-center gap-3">
-          <div>
-            <h3 className="text-sm cool-heading uppercase">
-              Global Market Clock
-            </h3>
-            <p className="text-[10px] text-slate-550 dark:text-slate-455 mt-0.5">Live exchange status — updates every second</p>
+    <div className="bg-white dark:bg-[#111111] p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-[#242424] shadow-xs transition-colors space-y-4">
+      <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-[#242424]">
+        <div className="min-w-0">
+          <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Global Market Clock
+          </h3>
+          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 mt-0.5">Live exchange status — updates every second</p>
+        </div>
+        {openCount > 0 ? (
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 shrink-0">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+              {openCount} of {MARKETS_CONFIG.length} Open
+            </span>
           </div>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Live</span>
-        </div>
+        ) : (
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#171717] border border-slate-200 dark:border-[#242424] shrink-0">
+            <span className="h-2 w-2 rounded-full bg-slate-400 dark:bg-neutral-500" />
+            <span className="text-[10px] font-bold text-slate-600 dark:text-neutral-400 uppercase tracking-wider">
+              Markets Closed
+            </span>
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {MARKETS_CONFIG.map((config) => {
-          const status = getMarketStatus(config);
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+        {marketStatuses.map(({ config, status }) => {
 
           // Flag Mapping
           const getMarketFlag = (city: string) => {
@@ -176,38 +190,39 @@ export const GlobalMarketClock = memo(function GlobalMarketClock() {
             );
           };
 
+          const detailLabel = status.isWeekend ? "Weekend" : status.countdownStr;
+
           return (
             <div
               key={config.name}
-              className={`p-3 sm:p-3.5 rounded-xl border transition-all duration-300 ${status.isOpen
-                  ? "border-emerald-500/25 bg-emerald-50/50 dark:bg-emerald-500/[0.03]"
-                  : "border-slate-200/40 dark:border-[#242424] bg-slate-50/50 dark:bg-[#141414] hover:bg-slate-50 dark:hover:bg-slate-800/40"
+              className={`p-3 sm:p-3.5 rounded-lg border transition-colors ${status.isOpen
+                  ? "border-emerald-500/25 bg-emerald-500/[0.04]"
+                  : "border-slate-200 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414] hover:bg-slate-100/70 dark:hover:bg-[#181818]"
                 }`}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-start gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-start gap-2.5 min-w-0">
                   <span className="flex-shrink-0 mt-0.5 select-none">
                     {getMarketFlag(config.city)}
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-baseline gap-1.5">
-                      <span className="text-xs font-black text-slate-800 dark:text-slate-200">{config.name}</span>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wide">{config.city}</span>
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-neutral-100 truncate">{config.name}</span>
+                      <span className="text-[10px] text-slate-400 dark:text-neutral-500 font-semibold uppercase tracking-wide shrink-0">{config.city}</span>
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-xs font-mono font-black text-slate-900 dark:text-white">
+                      <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
                         {status.timeStr}
                       </span>
-                      <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium">
+                      <span className="text-[10px] text-slate-400 dark:text-neutral-500 font-mono">
                         ({config.openTime} - {config.closeTime})
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-1">
+                <div className="flex flex-col items-end gap-0.5 shrink-0">
                   <div className="flex items-center gap-1.5">
-                    {/* Pulsing neon status dot */}
                     {status.isOpen ? (
                       <span className="relative flex h-2 w-2">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -219,32 +234,30 @@ export const GlobalMarketClock = memo(function GlobalMarketClock() {
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
                       </span>
                     ) : (
-                      <span className="relative flex h-2 w-2">
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-                      </span>
+                      <span className="h-2 w-2 rounded-full bg-rose-500" />
                     )}
 
-                    <span className={`text-[9px] font-black uppercase tracking-wider ${status.isOpen
+                    <span className={`text-[10px] font-bold uppercase tracking-wider ${status.isOpen
                       ? "text-emerald-600 dark:text-emerald-400"
                       : status.isLunch
                         ? "text-amber-600 dark:text-amber-400"
-                        : "text-rose-600 dark:text-rose-455"
+                        : "text-rose-600 dark:text-rose-400"
                       }`}>
                       {status.isOpen ? "Open" : status.isLunch ? "Lunch" : "Closed"}
                     </span>
                   </div>
 
-                  <span className="text-[9.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wide">
-                    {status.countdownStr}
+                  <span className="text-[10px] font-semibold text-slate-500 dark:text-neutral-400 uppercase tracking-wide">
+                    {detailLabel}
                   </span>
                 </div>
               </div>
 
               {/* Session Progress bar (only visible when open) */}
               {status.isOpen && (
-                <div className="w-full bg-slate-100 dark:bg-slate-800/80 rounded-full h-1 mt-2.5 overflow-hidden">
+                <div className="w-full bg-slate-200 dark:bg-[#222222] rounded-full h-1 mt-2.5 overflow-hidden">
                   <div
-                    className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-1000"
+                    className="bg-emerald-500 h-full rounded-full transition-all duration-1000"
                     style={{ width: `${status.progressPercent}%` }}
                   />
                 </div>

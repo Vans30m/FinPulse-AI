@@ -1,6 +1,3 @@
-import React from "react";
-import { Compass, Shield, Target, Award, Info, Brain } from "lucide-react";
-
 export default function MarketCompass() {
   const sentimentZones = [
     {
@@ -41,26 +38,27 @@ export default function MarketCompass() {
   ];
 
   return (
-    <div className="hidden md:flex w-full h-full bg-white/70 dark:bg-white/[0.02] p-5 sm:p-6 rounded-2xl border border-slate-200/60 dark:border-white/[0.06] shadow-sm flex-col gap-5">
+    <div className="hidden md:flex w-full h-full bg-white dark:bg-[#111111] p-5 sm:p-6 rounded-xl border border-slate-200 dark:border-[#242424] shadow-xs flex-col gap-5">
 
-      {/* Top Header Controls (Fear & Greed Style) */}
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-3">
-        <div className="flex items-center gap-3">
-          <div>
-            <h3 className="text-xs sm:text-sm cool-heading uppercase">
-              Market Sentiment Scale
-            </h3>
-          </div>
+      {/* Top Header */}
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#242424] pb-3.5">
+        <div>
+          <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Market Sentiment Scale
+          </h3>
+          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+            Reference bands for interpreting Fear &amp; Greed levels
+          </p>
         </div>
       </div>
 
       <div className="flex flex-col gap-4">
 
         {/* Sentiment Spectrum bar */}
-        <div className="space-y-2.5 mb-3">
-          <div className="flex justify-between items-center text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+        <div className="space-y-2.5 mb-1">
+          <div className="flex justify-between items-center text-[10px] font-bold uppercase text-slate-500 dark:text-neutral-400 tracking-wider">
             <span>Sentiment Spectrum</span>
-            <span className="flex items-center gap-1">Reference Guide</span>
+            <span>0 — 100 Index</span>
           </div>
 
           {/* Color bar */}
@@ -73,7 +71,7 @@ export default function MarketCompass() {
           </div>
 
           {/* Labels under the bar */}
-          <div className="grid grid-cols-5 gap-1 text-[10px] font-bold text-center text-slate-500 dark:text-slate-400">
+          <div className="grid grid-cols-5 gap-1 text-[10px] font-bold text-center text-slate-500 dark:text-neutral-400">
             <div>Fear</div>
             <div>Caution</div>
             <div>Neutral</div>
@@ -83,11 +81,11 @@ export default function MarketCompass() {
         </div>
 
         {/* Detailed Psychology Guide */}
-        <div className="mb-2">
-          <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider mb-2">
+        <div>
+          <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-neutral-400 tracking-wider mb-2">
             Psychology Zone Guide
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-5 rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50/60 dark:bg-[#141414] divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-[#242424]">
+          <div className="grid grid-cols-1 sm:grid-cols-5 rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414] divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-[#242424]">
             {sentimentZones.map((zone, idx) => (
               <div key={idx} className="p-3 flex flex-col justify-between gap-2">
                 <div>
@@ -97,11 +95,11 @@ export default function MarketCompass() {
                       {zone.label}
                     </span>
                   </div>
-                  <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+                  <p className="text-[11px] leading-snug text-slate-600 dark:text-neutral-300">
                     {zone.description}
                   </p>
                 </div>
-                <span className="text-[10px] font-mono font-semibold text-slate-400 dark:text-slate-500">
+                <span className="text-[10px] font-mono font-semibold text-slate-400 dark:text-neutral-500">
                   Score {zone.range}
                 </span>
               </div>
@@ -111,25 +109,25 @@ export default function MarketCompass() {
       </div>
 
       {/* Strategic pillars at the bottom */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-200 dark:border-[#242424] pt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-100 dark:border-[#242424] pt-4">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 block mb-1">Capital Guard</span>
-          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-            Preserve core assets in high-risk volatility cycles; allocate cash to dips.
+          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+            Preserve core assets in high-risk volatility cycles; allocate cash selectively on pullbacks.
           </p>
         </div>
 
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block mb-1">Asset Allocation</span>
-          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-            Rebalance regularly; diversify across uncorrelated sectors and commodities.
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-800 dark:text-neutral-200 block mb-1">Asset Allocation</span>
+          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+            Rebalance regularly and diversify across uncorrelated sectors and asset classes.
           </p>
         </div>
 
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block mb-1">Cycle Trading</span>
-          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-            Accumulate slowly in Extreme Fear zones; take profits during Greed peaks.
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block mb-1">Cycle Discipline</span>
+          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+            Accumulate gradually during fear regimes; trim extended winners during euphoria.
           </p>
         </div>
       </div>

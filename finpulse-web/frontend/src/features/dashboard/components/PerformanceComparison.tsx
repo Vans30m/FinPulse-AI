@@ -530,17 +530,15 @@ export default function PerformanceComparison() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`performance-analytics-tab flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer shrink-0 border ${
-                  isActive
+                className={`performance-analytics-tab flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer shrink-0 border ${isActive
                     ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-600/20 dark:text-blue-500 dark:border-blue-600/40"
                     : "performance-tab-inactive bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:hover:text-white dark:border-[#242424]"
-                }`}
+                  }`}
               >
-                <Icon className={`h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 ${
-                  isActive
+                <Icon className={`h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 ${isActive
                     ? "text-white dark:text-blue-500"
                     : "text-slate-500 dark:text-neutral-400"
-                }`} />
+                  }`} />
                 <span className="tracking-wider">{tab.label}</span>
               </button>
             );
@@ -617,13 +615,12 @@ export default function PerformanceComparison() {
                   <p className="text-[8px] sm:text-[10px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-slate-500 dark:text-slate-400 truncate">
                     {card.label}
                   </p>
-                  <h3 className={`text-sm sm:text-xl md:text-2xl font-black tracking-tight truncate ${
-                    card.iconKey === "yield"
+                  <h3 className={`text-sm sm:text-xl md:text-2xl font-black tracking-tight truncate ${card.iconKey === "yield"
                       ? (card.isPositive ? "text-blue-700 dark:text-blue-500" : "text-rose-600 dark:text-rose-400")
                       : card.iconKey === "pnl"
                         ? (card.isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")
                         : "text-slate-900 dark:text-white"
-                  }`}>
+                    }`}>
                     {card.val}
                   </h3>
                   <span className="text-[9px] sm:text-[10px] font-medium text-slate-400 dark:text-slate-500 block truncate pt-0.5">
@@ -672,11 +669,10 @@ export default function PerformanceComparison() {
                     <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                       {hasComparisonStats && comparisonData?.stats && (
                         <div
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider max-w-full ${
-                            comparisonData.stats.portfolioReturn >= comparisonData.stats.benchmarkReturn
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider max-w-full ${comparisonData.stats.portfolioReturn >= comparisonData.stats.benchmarkReturn
                               ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
                               : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400"
-                          }`}
+                            }`}
                         >
                           {comparisonData.stats.portfolioReturn >= comparisonData.stats.benchmarkReturn ? (
                             <CheckCircle2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
@@ -698,11 +694,10 @@ export default function PerformanceComparison() {
                             key={tf}
                             type="button"
                             onClick={() => setBenchmarkTimeframe(tf)}
-                            className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
-                              benchmarkTimeframe === tf
+                            className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer ${benchmarkTimeframe === tf
                                 ? "bg-blue-600 dark:bg-blue-600 text-white shadow-xs"
                                 : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                            }`}
+                              }`}
                           >
                             {tf}
                           </button>
