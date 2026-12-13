@@ -4,7 +4,7 @@ export default function Privacy() {
       num: "01",
       title: "Information We Collect",
       intro:
-        "We collect only the information needed to run your FinPulse-AI workspace and keep your account secure:",
+        "We collect only the information needed to run your FinPulse AI workspace and keep your account secure:",
       points: [
         "Account details such as your name, email address, and Google OAuth profile identifier if you sign in with Google.",
         "Security credentials including your hashed password, hashed 6-digit device PIN, and active session metadata (device label, browser, and last active timestamp).",
@@ -28,7 +28,7 @@ export default function Privacy() {
       num: "03",
       title: "Third-Party Services & External Links",
       intro:
-        "FinPulse-AI connects with external market data feeds, public financial news RSS sources, and Google Identity services:",
+        "FinPulse AI connects with external market data feeds, public financial news RSS sources, and Google Identity services:",
       points: [
         "Market quotes, financial statements, and news headlines are fetched from third-party data providers.",
         "Clicking an external news article or creator link opens a third-party site governed by its own privacy policy.",
@@ -61,7 +61,7 @@ export default function Privacy() {
           Last updated: August 15, 2026
         </p>
         <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-neutral-400 leading-relaxed max-w-2xl">
-          This policy explains what data FinPulse-AI collects, how it is used to power your research and portfolio workspace, and how you can manage or delete it.
+          This policy explains what data FinPulse AI collects, how it is used to power your research and portfolio workspace, and how you can manage or delete it.
         </p>
       </section>
 

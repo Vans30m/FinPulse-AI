@@ -4,7 +4,7 @@ export default function Terms() {
       num: "01",
       title: "Scope of Service",
       points: [
-        "FinPulse-AI provides global market quotes, interactive charts, financial statement views, stock screening, news aggregation, and portfolio tracking tools.",
+        "FinPulse AI provides global market quotes, interactive charts, financial statement views, stock screening, news aggregation, and portfolio tracking tools.",
         "All figures, comparisons, and analytics on the platform are provided for informational and educational purposes only.",
         "By accessing the web application or API endpoints, you agree to follow these Terms of Service.",
       ],
@@ -31,7 +31,7 @@ export default function Terms() {
       num: "04",
       title: "Intellectual Property & Third-Party Data",
       points: [
-        "The FinPulse-AI interface, layout, exported report templates, and application code are the property of FinPulse-AI.",
+        "The FinPulse AI interface, layout, exported report templates, and application code are the property of FinPulse AI.",
         "Underlying market prices, company fundamentals, and third-party news articles remain the property of their respective exchanges and publishers.",
       ],
     },
@@ -59,7 +59,7 @@ export default function Terms() {
           Last updated: June 26, 2026
         </p>
         <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-neutral-400 leading-relaxed max-w-2xl">
-          Rules and guidelines governing use of the FinPulse-AI web platform, portfolio tools, and REST API.
+          Rules and guidelines governing use of the FinPulse AI web platform, portfolio tools, and REST API.
         </p>
       </section>
 

@@ -4,8 +4,8 @@ export default function RiskDisclosure() {
       num: "01",
       title: "Informational & Educational Purpose Only",
       points: [
-        "FinPulse-AI provides market quotes, charts, financial statements, news summaries, and portfolio tracking tools solely for informational and educational use.",
-        "FinPulse-AI is not a registered investment advisor, broker-dealer, or tax/legal advisor in any jurisdiction.",
+        "FinPulse AI provides market quotes, charts, financial statements, news summaries, and portfolio tracking tools solely for informational and educational use.",
+        "FinPulse AI is not a registered investment advisor, broker-dealer, or tax/legal advisor in any jurisdiction.",
         "Nothing displayed on this platform constitutes a recommendation, solicitation, or offer to buy or sell any financial instrument.",
       ],
     },
@@ -56,7 +56,7 @@ export default function RiskDisclosure() {
           Please read carefully before acting on market information
         </p>
         <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-neutral-400 leading-relaxed max-w-2xl">
-          Important disclosures regarding market risk, third-party data limitations, and the educational nature of FinPulse-AI tools.
+          Important disclosures regarding market risk, third-party data limitations, and the educational nature of FinPulse AI tools.
         </p>
       </section>
 

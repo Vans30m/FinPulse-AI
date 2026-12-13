@@ -1,30 +1,8 @@
 import { useState, useEffect } from "react";
-import { 
-  TrendingUp, 
-  Coins, 
-  BarChart, 
-  Layers, 
-  Bell, 
-  Cpu,
-  DollarSign,
-  IndianRupee,
-  Euro,
-  PoundSterling,
-  Activity,
-  Bookmark,
-  Shield,
-  Palette,
-  FileDown,
-  Link,
-  Laptop,
-  CheckCircle,
+import {
   AlertTriangle,
   X,
   User as UserIcon,
-  Briefcase,
-  Globe,
-  Clock,
-  Unlock,
   LogOut,
   FileText,
   FileSpreadsheet,
@@ -173,7 +151,7 @@ export default function Profile() {
     try {
       const data = await profileService.getProfile();
       setProfileData(data);
-      
+
       // Sync global user context with database details
       setUser({
         name: data.name || user.name,
@@ -181,7 +159,7 @@ export default function Profile() {
         avatar: data.avatar,
         currency: data.currency || user.currency
       });
-      
+
       // Seed forms
       setEditForm({
         name: data.name || "",
@@ -214,7 +192,7 @@ export default function Profile() {
         if (prefs.compactMode !== undefined) setCompactMode(prefs.compactMode);
         if (prefs.animationsEnabled !== undefined) setAnimationsEnabled(prefs.animationsEnabled);
         if (prefs.tableDensity) setTableDensity(prefs.tableDensity);
-        
+
         if (prefs.publicProfile !== undefined) setPublicProfile(prefs.publicProfile);
         if (prefs.analyticsConsent !== undefined) setAnalyticsConsent(prefs.analyticsConsent);
         if (prefs.marketingEmails !== undefined) setMarketingEmails(prefs.marketingEmails);
@@ -249,7 +227,7 @@ export default function Profile() {
       setSessions(fetchedSessions);
       setWatchlistSummary(fetchedWatchlist);
       setProfileStats(fetchedStats);
-      
+
       if (fetchedSessions.length > 0) {
         setCurrentSessionId(fetchedSessions[0].id); // First session is usually active
       }
@@ -319,8 +297,8 @@ export default function Profile() {
   };
 
   const handleToggleMarket = async (id: string) => {
-    const updated = selectedMarkets.includes(id) 
-      ? selectedMarkets.filter((m) => m !== id) 
+    const updated = selectedMarkets.includes(id)
+      ? selectedMarkets.filter((m) => m !== id)
       : [...selectedMarkets, id];
     setSelectedMarkets(updated);
     await handleUpdatePreferences({ selectedMarkets: updated });
@@ -475,7 +453,7 @@ export default function Profile() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `FinPulse-AI_data_export.${format}`;
+      a.download = `FinPulse_AI_data_export.${format}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -514,52 +492,46 @@ export default function Profile() {
     return `${val >= 0 ? '+' : '-'}${cSymbol}${absFormatted}`;
   };
 
-  const renderCurrencyIcon = () => {
-    if (cSymbol === '₹') return <IndianRupee className="h-5 w-5" />;
-    if (cSymbol === '€') return <Euro className="h-5 w-5" />;
-    if (cSymbol === '£') return <PoundSterling className="h-5 w-5" />;
-    if (cSymbol === '$') return <DollarSign className="h-5 w-5" />;
-    return <Coins className="h-5 w-5" />;
-  };
-
   // Stats Grid Definition
   const stats = [
-    { 
-      title: "Portfolio Value", 
-      value: formatSummaryCurrency(profileStats?.portfolioValue, false), 
-      change: undefined, 
-      isPositive: true, 
-      icon: renderCurrencyIcon() 
+    {
+      title: "Portfolio Value",
+      value: formatSummaryCurrency(profileStats?.portfolioValue, false),
+      change: undefined,
+      isPositive: true,
     },
-    { 
-      title: "Today's Profit/Loss", 
-      value: formatSummaryCurrency(profileStats?.todayProfitLoss, true), 
-      change: profileStats && profileStats.holdingsCount > 0 && typeof profileStats.todayProfitLossPercent === 'number' ? `${profileStats.todayProfitLossPercent >= 0 ? '+' : ''}${profileStats.todayProfitLossPercent.toFixed(2)}%` : undefined, 
-      isPositive: profileStats ? profileStats.todayProfitLoss >= 0 : true, 
-      icon: <TrendingUp className="h-5 w-5" /> 
+    {
+      title: "Today's Profit/Loss",
+      value: formatSummaryCurrency(profileStats?.todayProfitLoss, true),
+      change: profileStats && profileStats.holdingsCount > 0 && typeof profileStats.todayProfitLossPercent === 'number' ? `${profileStats.todayProfitLossPercent >= 0 ? '+' : ''}${profileStats.todayProfitLossPercent.toFixed(2)}%` : undefined,
+      isPositive: profileStats ? profileStats.todayProfitLoss >= 0 : true,
     },
-    { 
-      title: "Total Return", 
-      value: formatSummaryCurrency(profileStats?.totalReturn, true), 
-      change: profileStats && profileStats.holdingsCount > 0 && typeof profileStats.totalReturnPercent === 'number' ? `${profileStats.totalReturnPercent >= 0 ? '+' : ''}${profileStats.totalReturnPercent.toFixed(2)}%` : undefined, 
-      isPositive: profileStats ? profileStats.totalReturn >= 0 : true, 
-      icon: <Activity className="h-5 w-5" /> 
+    {
+      title: "Total Return",
+      value: formatSummaryCurrency(profileStats?.totalReturn, true),
+      change: profileStats && profileStats.holdingsCount > 0 && typeof profileStats.totalReturnPercent === 'number' ? `${profileStats.totalReturnPercent >= 0 ? '+' : ''}${profileStats.totalReturnPercent.toFixed(2)}%` : undefined,
+      isPositive: profileStats ? profileStats.totalReturn >= 0 : true,
     },
-    { title: "Total Holdings", value: profileStats && typeof profileStats.holdingsCount === 'number' ? `${profileStats.holdingsCount} ${profileStats.holdingsCount === 1 ? 'Position' : 'Positions'}` : "0 Positions", icon: <Layers className="h-5 w-5" /> }
+    {
+      title: "Total Holdings",
+      value: profileStats && typeof profileStats.holdingsCount === 'number' ? `${profileStats.holdingsCount} ${profileStats.holdingsCount === 1 ? 'Position' : 'Positions'}` : "0 Positions",
+      change: undefined,
+      isPositive: true,
+    }
   ];
 
   if (isLoading) {
     return (
-      <PageLoader 
-        title="Loading Profile" 
-        message="Syncing user profile hub, portfolio stats, and account settings..." 
+      <PageLoader
+        title="Loading Profile"
+        message="Syncing user profile hub, portfolio stats, and account settings..."
       />
     );
   }
 
   return (
-    <div className={`mx-auto max-w-7xl space-y-8 p-4 md:p-8 text-slate-900 dark:text-slate-100 transition-colors ${compactMode ? 'text-xs' : 'text-sm'}`}>
-      
+    <div className={`mx-auto max-w-7xl space-y-5 sm:space-y-7 px-0 sm:px-2 md:px-1 text-slate-900 dark:text-slate-100 transition-colors ${compactMode ? 'text-xs' : 'text-sm'}`}>
+
       {/* SECTION 1 - User Header Profile Info */}
       <ProfileHeaderCard
         name={profileData?.name || user.name}
@@ -575,9 +547,9 @@ export default function Profile() {
       />
 
       {/* SECTION 2 - Investment Statistics Grid */}
-      <div className="profile-summary-section space-y-4">
-        <h3 className="text-xs font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-wider">Investment Summary Dashboard</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="profile-summary-section space-y-3 sm:space-y-4">
+        <h3 className="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-wider">Investment Summary</h3>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {stats.map((stat, idx) => (
             <StatisticCard
               key={idx}
@@ -585,7 +557,6 @@ export default function Profile() {
               value={stat.value}
               change={stat.change}
               isPositive={stat.isPositive}
-              icon={stat.icon}
               delayIndex={idx}
             />
           ))}
@@ -593,32 +564,34 @@ export default function Profile() {
       </div>
 
       {/* 2-Column Desktop Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-        
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-7 items-start">
+
         {/* Left Hand Column */}
-        <div className="space-y-8">
-          
+        <div className="space-y-5 sm:space-y-7">
+
           {/* Watchlist Summary Section */}
-          <div className="profile-section-card profile-watchlist-section rounded-lg border border-slate-200/60 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-lg space-y-5">
+          <div className="profile-section-card profile-watchlist-section rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
             <div>
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <Bookmark className="profile-accent-text h-5 w-5 text-blue-600 dark:text-blue-500" /> Watchlist Summary
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                Watchlist Summary
               </h3>
-              <p className="text-xs text-slate-400 dark:text-neutral-400 mt-1">Real-time asset breakdowns currently saved to your watchlists.</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+                Real-time asset breakdowns saved across your watchlists.
+              </p>
             </div>
 
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <div className="profile-inner-card p-2.5 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-neutral-400">Total Lists</span>
-                <p className="profile-accent-text text-sm sm:text-lg font-black text-blue-600 dark:text-blue-500 mt-1">{watchlistSummary?.totalWatchlists || 0}</p>
+              <div className="profile-inner-card p-2.5 sm:p-3.5 bg-slate-50/70 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-lg text-center">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 block">Total Lists</span>
+                <p className="text-base sm:text-lg font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">{watchlistSummary?.totalWatchlists || 0}</p>
               </div>
-              <div className="profile-inner-card p-2.5 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-neutral-400">Total Assets</span>
-                <p className="profile-accent-text text-sm sm:text-lg font-black text-blue-600 dark:text-blue-500 mt-1">{watchlistSummary?.totalAssets || 0}</p>
+              <div className="profile-inner-card p-2.5 sm:p-3.5 bg-slate-50/70 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-lg text-center">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 block">Total Assets</span>
+                <p className="text-base sm:text-lg font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">{watchlistSummary?.totalAssets || 0}</p>
               </div>
-              <div className="profile-inner-card p-2.5 sm:p-3 bg-slate-50 dark:bg-[#161616] border border-slate-200/50 dark:border-[#242424] rounded-xl text-center">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-neutral-400">Stocks / ETFs</span>
-                <p className="profile-accent-text text-sm sm:text-lg font-black text-blue-600 dark:text-blue-500 mt-1">{(watchlistSummary?.stocks || 0) + (watchlistSummary?.etfs || 0)}</p>
+              <div className="profile-inner-card p-2.5 sm:p-3.5 bg-slate-50/70 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-lg text-center">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 block">Stocks / ETFs</span>
+                <p className="text-base sm:text-lg font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">{(watchlistSummary?.stocks || 0) + (watchlistSummary?.etfs || 0)}</p>
               </div>
             </div>
           </div>
@@ -635,113 +608,103 @@ export default function Profile() {
         </div>
 
         {/* Right Hand Column */}
-        <div className="space-y-8">
-          
+        <div className="space-y-5 sm:space-y-7">
+
           {/* Appearance Customizer Section */}
-          <div className="profile-section-card profile-appearance-section rounded-lg border border-slate-200/60 dark:border-[#242424] bg-white dark:bg-[#111111] p-4 sm:p-6 shadow-lg space-y-5 sm:space-y-6">
+          <div className="profile-section-card profile-appearance-section rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
             <div>
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <Palette className="profile-accent-text h-5 w-5 text-blue-600 dark:text-blue-500" /> UI Appearance settings
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                Appearance
               </h3>
-              <p className="text-xs text-slate-400 dark:text-neutral-400 mt-1">Configure layout densities, color options and rendering styles.</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+                Choose how FinPulse AI looks across light and dark mode.
+              </p>
             </div>
 
-            <div className="space-y-5">
-              <div className="space-y-2">
-                <span className="text-[10px] font-black uppercase text-slate-400 dark:text-neutral-400">Theme mode</span>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["light", "dark", "system"] as const).map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => {
-                        setTheme(t);
-                        if (profileData) {
-                          setProfileData({
-                            ...profileData,
-                            preferences: { ...(profileData.preferences || {}), theme: t } as any
-                          });
-                        }
-                      }}
-                      className={`py-2 rounded-xl text-xs font-black uppercase border capitalize transition-all ${
-                        theme === t
-                          ? "profile-theme-active bg-blue-600 dark:bg-blue-600 border-blue-600 dark:border-blue-600 text-white shadow-md shadow-blue-600/25"
-                          : "profile-inner-card border-slate-200 dark:border-[#242424] text-slate-600 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-[#1a1a1a]"
+            <div className="space-y-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 block">Theme Mode</span>
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg bg-slate-100 dark:bg-[#161616] border border-slate-200 dark:border-[#242424]">
+                {(["light", "dark", "system"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setTheme(t);
+                      if (profileData) {
+                        setProfileData({
+                          ...profileData,
+                          preferences: { ...(profileData.preferences || {}), theme: t } as any
+                        });
+                      }
+                    }}
+                    className={`py-2 rounded-md text-xs font-semibold capitalize transition-colors cursor-pointer ${theme === t
+                        ? "profile-theme-active bg-blue-600 text-white shadow-xs"
+                        : "text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white"
                       }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
 
 
           {/* Data Export Options Section */}
-          <div className="profile-section-card profile-export-section rounded-lg border border-slate-200/60 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-lg space-y-5">
+          <div className="profile-section-card profile-export-section rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
             <div>
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <FileDown className="profile-accent-text h-5 w-5 text-blue-600 dark:text-blue-500" /> Personal Data Export Hub
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                Data Export
               </h3>
-              <p className="text-xs text-slate-400 dark:text-neutral-400 mt-1">Download a full breakdown archive of alerts, portfolios, and transaction records.</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+                Download an archive of your portfolio, alerts, and watchlist records.
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
               {/* PDF Card */}
               <button
+                type="button"
                 onClick={() => handleExportData('pdf')}
-                className="profile-inner-card group flex flex-col justify-between p-5 rounded-xl border border-slate-200 dark:border-[#242424] hover:border-blue-500/40 dark:hover:border-blue-500/40 bg-slate-50/50 dark:bg-[#161616] text-left transition-all duration-200 cursor-pointer"
+                className="profile-inner-card group flex flex-col justify-between p-3.5 sm:p-4 rounded-lg border border-slate-200 dark:border-[#242424] hover:border-blue-500/40 dark:hover:border-blue-500/40 bg-slate-50/70 dark:bg-[#141414] text-left transition-colors cursor-pointer"
               >
-                <div className="space-y-3.5 w-full">
-                  <div className="flex justify-between items-start">
-                    <div className="profile-accent-chip p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-transparent">
-                      <FileText className="h-5 w-5" />
-                    </div>
-                    <span className="profile-accent-chip text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-transparent px-2.5 py-0.5 rounded-full">
-                      PDF
-                    </span>
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wide">
-                      PDF Format
+                <div>
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                      PDF Report
                     </h4>
-                    <p className="text-[10px] text-slate-400 dark:text-neutral-400 mt-1 leading-relaxed">
-                      A clean, readable export of your portfolio, alerts, and watchlist activity for sharing and archiving.
-                    </p>
                   </div>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-1.5 leading-relaxed">
+                    Readable archive of your portfolio, alerts, and watchlist activity.
+                  </p>
                 </div>
-                <div className="profile-accent-text flex items-center gap-1.5 text-[10px] font-black text-blue-600 dark:text-blue-400 mt-4 pt-3 border-t border-slate-200/70 dark:border-[#242424] w-full transition-colors">
+                <div className="profile-accent-text flex items-center justify-between text-[11px] font-semibold text-blue-600 dark:text-blue-400 mt-3 pt-2.5 border-t border-slate-200/70 dark:border-[#242424] w-full">
                   <span>Download PDF</span>
-                  <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </button>
 
               {/* DOCX Card */}
               <button
+                type="button"
                 onClick={() => handleExportData('docx')}
-                className="profile-inner-card group flex flex-col justify-between p-5 rounded-xl border border-slate-200 dark:border-[#242424] hover:border-emerald-500/40 dark:hover:border-emerald-500/40 bg-slate-50/50 dark:bg-[#161616] text-left transition-all duration-200 cursor-pointer"
+                className="profile-inner-card group flex flex-col justify-between p-3.5 sm:p-4 rounded-lg border border-slate-200 dark:border-[#242424] hover:border-emerald-500/40 dark:hover:border-emerald-500/40 bg-slate-50/70 dark:bg-[#141414] text-left transition-colors cursor-pointer"
               >
-                <div className="space-y-3.5 w-full">
-                  <div className="flex justify-between items-start">
-                    <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 dark:text-emerald-400">
-                      <FileSpreadsheet className="h-5 w-5" />
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">
-                      DOCX
-                    </span>
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wide">
-                      DOCX File
+                <div>
+                  <div className="flex items-center gap-2">
+                    <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                      Word Document (DOCX)
                     </h4>
-                    <p className="text-[10px] text-slate-400 dark:text-neutral-400 mt-1 leading-relaxed">
-                      A Word-compatible document containing only your portfolio and watchlist data for review and sharing.
-                    </p>
                   </div>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-1.5 leading-relaxed">
+                    Editable document containing your portfolio and watchlist summary.
+                  </p>
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-black text-emerald-600 dark:text-emerald-400 mt-4 pt-3 border-t border-slate-200/70 dark:border-[#242424] w-full transition-colors">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-3 pt-2.5 border-t border-slate-200/70 dark:border-[#242424] w-full">
                   <span>Download DOCX</span>
-                  <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </button>
             </div>
@@ -755,37 +718,39 @@ export default function Profile() {
       {/* ========================================================
           MODAL INTERFACES (REPLACES BROWSER PROMPTS/ALERTS/CONFIRMS)
           ======================================================== */}
-      
+
       {/* 1. Edit Profile Modal */}
       {isEditProfileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-            <div className="flex justify-between items-center p-6 border-b border-slate-100 dark:border-[#242424]">
-              <h4 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <UserIcon className="h-5 w-5 text-indigo-500" /> Edit Profile Details
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-center p-4 sm:p-6 border-b border-slate-100 dark:border-[#242424]">
+              <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <UserIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" /> Edit Profile Details
               </h4>
-              <button 
+              <button
+                type="button"
                 onClick={() => setIsEditProfileOpen(false)}
-                className="text-slate-450 hover:text-slate-600 dark:hover:text-white"
+                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                aria-label="Close modal"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            
-            <form 
-              onSubmit={handleEditProfileSubmit} 
+
+            <form
+              onSubmit={handleEditProfileSubmit}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   handleEditProfileSubmit(e);
                 }
               }}
-              className="p-6 space-y-4"
+              className="p-4 sm:p-6 space-y-4"
             >
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Profile Picture / Avatar</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">Profile Picture / Avatar</label>
                 <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-blue-700 to-blue-600 flex items-center justify-center text-white font-black text-sm overflow-hidden shrink-0">
+                  <div className="h-12 w-12 rounded-xl bg-gradient-to-tr from-blue-700 to-blue-600 flex items-center justify-center text-white font-black text-sm overflow-hidden shrink-0">
                     {editForm.avatar ? (
                       <img src={editForm.avatar} alt="Preview" className="h-full w-full object-cover" />
                     ) : (
@@ -799,33 +764,33 @@ export default function Profile() {
                       })()
                     )}
                   </div>
-                  <input 
-                    type="file" 
+                  <input
+                    type="file"
                     accept="image/*"
                     onChange={handleAvatarChange}
-                    className="text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-indigo-500/10 file:text-indigo-500 hover:file:bg-indigo-500/20"
+                    className="min-w-0 flex-1 text-xs text-slate-500 dark:text-neutral-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-500/10 file:text-blue-600 dark:file:text-blue-400 hover:file:bg-blue-500/20"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Display Name</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">Display Name</label>
                 <input
                   type="text"
                   required
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Country</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">Country</label>
                   <select
                     value={editForm.country}
                     onChange={(e) => handleCountryChange(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+                    className="w-full px-3 py-2 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-blue-500 cursor-pointer"
                   >
                     {MODAL_COUNTRIES_MAPPING.map(c => (
                       <option key={c.name} value={c.name} className="bg-white dark:bg-[#111111] text-slate-800 dark:text-white">
@@ -836,11 +801,11 @@ export default function Profile() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Preferred Currency (Auto-Mapped)</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">Preferred Currency</label>
                   <select
                     value={editForm.currency}
                     onChange={(e) => setEditForm({ ...editForm, currency: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-blue-500"
                   >
                     <option value="INR (₹)" className="bg-white dark:bg-[#111111] text-slate-800 dark:text-white">INR (₹)</option>
                     <option value="USD ($)" className="bg-white dark:bg-[#111111] text-slate-800 dark:text-white">USD ($)</option>
@@ -850,19 +815,19 @@ export default function Profile() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-[#242424]">
+              <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-[#242424]">
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={() => setIsEditProfileOpen(false)}
-                  className="px-4 py-2.5 rounded-lg border border-slate-200 dark:border-[#242424] text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1a1a1a] hover:text-slate-900 dark:hover:text-white transition-all shadow-sm disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-[#242424] text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-50 dark:hover:bg-[#1a1a1a] transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase transition-all disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                 >
                   {isSaving ? (
                     <>
@@ -879,40 +844,38 @@ export default function Profile() {
 
       {/* 2. Change Password Modal */}
       {isChangePasswordOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in duration-200">
             {/* Header */}
-            <div className="flex justify-between items-center px-6 py-5 border-b border-slate-100 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414]">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-indigo-500/10 dark:bg-blue-600/10 text-indigo-600 dark:text-blue-600">
-                  <KeyRound className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="text-base font-black text-slate-900 dark:text-white">
+            <div className="flex justify-between items-center px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-100 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <KeyRound className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                <div className="min-w-0">
+                  <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
                     Change Account Password
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Ensure your account is using a strong password
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">
+                    Ensure your account uses a strong password
                   </p>
                 </div>
               </div>
-              <button 
+              <button
                 type="button"
                 onClick={() => {
                   setIsChangePasswordOpen(false);
                   setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
                 }}
                 disabled={isUpdatingPassword}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors disabled:opacity-50"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            
-            <form onSubmit={handleChangePasswordSubmit} className="p-6 space-y-4">
+
+            <form onSubmit={handleChangePasswordSubmit} className="p-4 sm:p-6 space-y-4">
               {/* Current Password Field */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-400">
                   Current Password
                 </label>
                 <div className="relative">
@@ -923,13 +886,13 @@ export default function Profile() {
                     placeholder="Enter current password"
                     value={passwordForm.currentPassword}
                     onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-[#1a1a1a] rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:focus:ring-blue-600/30 focus:border-indigo-500 dark:focus:border-blue-600 transition-all disabled:opacity-60"
+                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-60"
                   />
                   <button
                     type="button"
                     tabIndex={-1}
                     onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer"
                   >
                     {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -938,7 +901,7 @@ export default function Profile() {
 
               {/* New Password Field */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-400">
                   New Password
                 </label>
                 <div className="relative">
@@ -950,13 +913,13 @@ export default function Profile() {
                     placeholder="At least 6 characters"
                     value={passwordForm.newPassword}
                     onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-[#1a1a1a] rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:focus:ring-blue-600/30 focus:border-indigo-500 dark:focus:border-blue-600 transition-all disabled:opacity-60"
+                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-60"
                   />
                   <button
                     type="button"
                     tabIndex={-1}
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer"
                   >
                     {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -965,7 +928,7 @@ export default function Profile() {
 
               {/* Confirm New Password Field */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-400">
                   Confirm New Password
                 </label>
                 <div className="relative">
@@ -977,13 +940,13 @@ export default function Profile() {
                     placeholder="Re-enter new password"
                     value={passwordForm.confirmPassword}
                     onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-[#1a1a1a] rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:focus:ring-blue-600/30 focus:border-indigo-500 dark:focus:border-blue-600 transition-all disabled:opacity-60"
+                    className="w-full pl-3.5 pr-10 py-2.5 border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] rounded-lg text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-60"
                   />
                   <button
                     type="button"
                     tabIndex={-1}
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer"
                   >
                     {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -991,7 +954,7 @@ export default function Profile() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-150 dark:border-white/10">
+              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200 dark:border-[#242424]">
                 <button
                   type="button"
                   disabled={isUpdatingPassword}
@@ -999,14 +962,14 @@ export default function Profile() {
                     setIsChangePasswordOpen(false);
                     setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
                   }}
-                  className="profile-modal-btn-secondary px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="profile-modal-btn-secondary px-4 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isUpdatingPassword}
-                  className="profile-modal-btn-primary px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                  className="profile-modal-btn-primary px-5 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isUpdatingPassword ? (
                     <>
@@ -1025,56 +988,52 @@ export default function Profile() {
 
       {/* 3. Confirm Logout Modal (Unified Choice) */}
       {isLogoutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-sm overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in duration-200">
             {/* Modal Header */}
-            <div className="flex justify-between items-center px-6 py-5 border-b border-slate-100 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414]">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-amber-500/10 dark:bg-amber-400/10 text-amber-600 dark:text-amber-400">
-                  <LogOut className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="text-base font-black text-slate-900 dark:text-white">
-                    Sign Out of FinPulse-AI
+            <div className="flex justify-between items-center px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-100 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <LogOut className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <div className="min-w-0">
+                  <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                    Sign Out of FinPulse AI
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Choose your logout preference below
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">
+                    Choose your logout scope
                   </p>
                 </div>
               </div>
-              <button 
+              <button
                 type="button"
                 onClick={() => setIsLogoutOpen(false)}
                 disabled={isLoggingOut}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors disabled:opacity-50"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4">
               {/* Selection Options */}
               <div className="space-y-2.5 text-left">
                 <button
                   type="button"
                   disabled={isLoggingOut}
                   onClick={() => setLogoutScope('current')}
-                  className={`w-full p-3.5 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
-                    logoutScope === 'current'
-                      ? 'border-blue-600 bg-blue-50/70 dark:border-blue-600 dark:bg-blue-950/30 text-blue-900 dark:text-blue-500 font-extrabold shadow-sm'
-                      : 'border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-white/[0.01] hover:bg-slate-100/70 dark:hover:bg-white/[0.03] text-slate-700 dark:text-slate-300'
-                  }`}
+                  className={`w-full p-3.5 rounded-xl border text-left flex items-start gap-3 transition-colors cursor-pointer ${logoutScope === 'current'
+                      ? 'border-blue-600 bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/30 text-blue-900 dark:text-blue-400 font-semibold shadow-sm'
+                      : 'border-slate-200 dark:border-[#242424] bg-slate-50/50 dark:bg-[#161616] hover:bg-slate-100/70 dark:hover:bg-[#1a1a1a] text-slate-700 dark:text-neutral-300'
+                    }`}
                 >
-                  <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                    logoutScope === 'current' 
-                      ? 'border-blue-600 dark:border-blue-600' 
-                      : 'border-slate-400 dark:border-slate-600'
-                  }`}>
-                    {logoutScope === 'current' && <div className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-600" />}
+                  <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${logoutScope === 'current'
+                      ? 'border-blue-600 dark:border-blue-500'
+                      : 'border-slate-400 dark:border-neutral-600'
+                    }`}>
+                    {logoutScope === 'current' && <div className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-500" />}
                   </div>
                   <div className="min-w-0">
-                    <span className="text-xs font-black block uppercase tracking-wide">This Device Only</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5 leading-snug">
+                    <span className="text-xs font-bold block">This Device Only</span>
+                    <span className="text-[11px] text-slate-500 dark:text-neutral-400 block mt-0.5 leading-snug font-normal">
                       Sign out of this browser session only. Other devices remain logged in.
                     </span>
                   </div>
@@ -1084,34 +1043,32 @@ export default function Profile() {
                   type="button"
                   disabled={isLoggingOut}
                   onClick={() => setLogoutScope('all')}
-                  className={`w-full p-3.5 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
-                    logoutScope === 'all'
-                      ? 'border-rose-500 bg-rose-50/70 dark:border-rose-400 dark:bg-rose-950/20 text-rose-900 dark:text-rose-300 font-extrabold shadow-sm'
-                      : 'border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-white/[0.01] hover:bg-slate-100/70 dark:hover:bg-white/[0.03] text-slate-700 dark:text-slate-300'
-                  }`}
+                  className={`w-full p-3.5 rounded-xl border text-left flex items-start gap-3 transition-colors cursor-pointer ${logoutScope === 'all'
+                      ? 'border-rose-500 bg-rose-50/70 dark:border-rose-400 dark:bg-rose-950/20 text-rose-900 dark:text-rose-300 font-semibold shadow-sm'
+                      : 'border-slate-200 dark:border-[#242424] bg-slate-50/50 dark:bg-[#161616] hover:bg-slate-100/70 dark:hover:bg-[#1a1a1a] text-slate-700 dark:text-neutral-300'
+                    }`}
                 >
-                  <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                    logoutScope === 'all' 
-                      ? 'border-rose-500 dark:border-rose-400' 
-                      : 'border-slate-400 dark:border-slate-600'
-                  }`}>
+                  <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${logoutScope === 'all'
+                      ? 'border-rose-500 dark:border-rose-400'
+                      : 'border-slate-400 dark:border-neutral-600'
+                    }`}>
                     {logoutScope === 'all' && <div className="w-2 h-2 rounded-full bg-rose-500 dark:bg-rose-400" />}
                   </div>
                   <div className="min-w-0">
-                    <span className="text-xs font-black block uppercase tracking-wide">All Active Devices</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5 leading-snug">
+                    <span className="text-xs font-bold block">All Active Devices</span>
+                    <span className="text-[11px] text-slate-500 dark:text-neutral-400 block mt-0.5 leading-snug font-normal">
                       Sign out from this and all other connected browsers and mobile devices.
                     </span>
                   </div>
                 </button>
               </div>
 
-              <div className="flex gap-3 pt-3 border-t border-slate-150 dark:border-white/10">
+              <div className="flex gap-2.5 pt-3 border-t border-slate-200 dark:border-[#242424]">
                 <button
                   type="button"
                   disabled={isLoggingOut}
                   onClick={() => setIsLogoutOpen(false)}
-                  className="profile-modal-btn-secondary flex-1 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="profile-modal-btn-secondary flex-1 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1119,11 +1076,10 @@ export default function Profile() {
                   type="button"
                   disabled={isLoggingOut}
                   onClick={handleCombinedLogout}
-                  className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
-                    logoutScope === 'all'
+                  className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${logoutScope === 'all'
                       ? 'profile-modal-btn-danger'
                       : 'profile-modal-btn-primary'
-                  }`}
+                    }`}
                 >
                   {isLoggingOut ? (
                     <>
@@ -1142,23 +1098,23 @@ export default function Profile() {
 
       {/* 5. Delete Account Permanently Modal */}
       {isDeleteAccountOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-sm overflow-hidden shadow-2xl p-6 text-center space-y-4 animate-in fade-in zoom-in duration-200">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
-              <AlertTriangle className="h-6 w-6" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+          <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-6 text-center space-y-4 animate-in fade-in zoom-in duration-200">
+            <div className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
+              <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
-              <h4 className="text-base font-extrabold text-slate-900 dark:text-white">Delete Profile permanently</h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-                WARNING: This soft-deletes your user profile, watchlist settings, and portfolio details. This cannot be undone.
+              <h4 className="text-base font-extrabold text-slate-900 dark:text-white">Delete Account Permanently</h4>
+              <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1.5 leading-relaxed">
+                This deletes your user profile, watchlists, and portfolio history. This action cannot be undone.
               </p>
             </div>
-            <div className="flex gap-3 pt-2 border-t border-slate-150 dark:border-white/10">
+            <div className="flex gap-2.5 pt-2 border-t border-slate-200 dark:border-[#242424]">
               <button
                 type="button"
                 disabled={isDeletingAccount}
                 onClick={() => setIsDeleteAccountOpen(false)}
-                className="profile-modal-btn-secondary flex-1 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                className="profile-modal-btn-secondary flex-1 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -1166,7 +1122,7 @@ export default function Profile() {
                 type="button"
                 disabled={isDeletingAccount}
                 onClick={handleDeleteAccount}
-                className="profile-modal-btn-danger flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                className="profile-modal-btn-danger flex-1 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isDeletingAccount ? (
                   <>

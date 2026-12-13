@@ -10,7 +10,7 @@ export default function SystemStatus() {
           <Activity className="h-7 w-7 text-blue-600 dark:text-blue-600" />
           <div>
             <h1 className="text-3xl font-black text-slate-900 dark:text-white">System Status</h1>
-            <p className="mt-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">FinPulse-AI services</p>
+            <p className="mt-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">FinPulse AI services</p>
           </div>
         </div>
       </div>

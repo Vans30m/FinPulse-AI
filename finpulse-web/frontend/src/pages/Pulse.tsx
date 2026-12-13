@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import { fetchGlobalMarkets } from "../services/marketService";
 
 import AIMarketSentiment from "../features/dashboard/components/AIMarketSentiment";
-import AIBulletSummary from "../features/dashboard/components/AIBulletSummary";
 import { GlobalMarketClock } from "../features/dashboard/components/GlobalMarketClock";
 import FearGreedIndex from "../features/dashboard/components/FearGreedIndex";
 import AIPickOfTheDay from "../features/dashboard/components/AIPickOfTheDay";
@@ -12,42 +11,6 @@ import MarketScreeners from "../features/dashboard/components/MarketScreeners";
 import InvestmentCalculator from "../features/dashboard/components/InvestmentCalculator";
 import AlertsTimeline from "../features/dashboard/components/AlertsTimeline";
 import MarketCompass from "../features/dashboard/components/MarketCompass";
-import {
-  TrendingUp,
-  Globe,
-  Shield,
-  Clock,
-  Newspaper,
-  Calculator,
-  Activity,
-  Brain,
-  Compass,
-} from "lucide-react";
-
-/** Consistent section header used across all Pulse sections */
-function SectionHeader({
-  icon,
-  label,
-  description,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  description?: string;
-}) {
-  return (
-    <div className="mb-4 sm:mb-5">
-      <div className="section-overline">
-        {icon}
-        <span>{label}</span>
-      </div>
-      {description && (
-        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-          {description}
-        </p>
-      )}
-    </div>
-  );
-}
 
 export default function Pulse() {
   const queryClient = useQueryClient();
@@ -66,10 +29,20 @@ export default function Pulse() {
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.2 }}
     >
-      <div className="space-y-10 sm:space-y-12">
+      <div className="space-y-5 sm:space-y-8 w-full max-w-7xl mx-auto px-0 sm:px-2 md:px-1 relative animate-fadeIn">
 
-        {/* ── 1. AI MARKET BRIEF (Hero) ── */}
-        <section aria-label="AI Market Brief">
+        {/* Page Header (Aligned with Watchlists, Portfolio, Performance, Compare, News) */}
+        <div className="flex flex-col gap-1 border-b border-slate-100 dark:border-[#242424] pb-3 sm:pb-4">
+          <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white font-display">
+            Market Pulse
+          </h1>
+          <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-neutral-400">
+            Global market sentiment, sector momentum, top movers, and live macro indicators.
+          </p>
+        </div>
+
+        {/* ── 1. MARKET SUMMARY & GLOBAL PULSE (Merged Hero) ── */}
+        <section aria-label="Market Summary">
           <AIMarketSentiment />
         </section>
 
@@ -78,44 +51,28 @@ export default function Pulse() {
           <MarketScreeners />
         </section>
 
-        {/* ── 3. GLOBAL MARKET PULSE ── */}
-        <section aria-label="Global Market Pulse">
-          <AIBulletSummary />
-        </section>
-
-        {/* ── 5. RISK & PSYCHOLOGY ── */}
-        <section aria-label="Risk and Market Psychology">
-          {/* Top row: Fear & Greed full width */}
-          <div>
-            <FearGreedIndex />
-          </div>
-          {/* Middle row: Market Compass full width */}
-          <div className="mt-8 hidden md:block">
+        {/* ── 3. RISK & PSYCHOLOGY ── */}
+        <section aria-label="Risk and Market Psychology" className="space-y-5 sm:space-y-8">
+          <FearGreedIndex />
+          <div className="hidden md:block">
             <MarketCompass />
           </div>
-          {/* Bottom row: AI Pick of the Day full width */}
-          <div className="mt-8">
-            <AIPickOfTheDay />
-          </div>
+          <AIPickOfTheDay />
         </section>
 
-        {/* ── 6. GLOBAL MARKET CLOCK ── */}
+        {/* ── 4. GLOBAL MARKET CLOCK ── */}
         <section aria-label="Global Market Clock">
           <GlobalMarketClock />
         </section>
 
-        {/* ── 7. NEWS & CALCULATOR ── */}
+        {/* ── 5. NEWS & CALCULATOR ── */}
         <section aria-label="News and Wealth Calculator">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
-            <div>
-              <div className="h-auto lg:h-[600px]">
-                <AlertsTimeline fullPage={true} linkToNewsPage={true} />
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+            <div className="h-auto lg:h-[600px]">
+              <AlertsTimeline fullPage={true} linkToNewsPage={true} />
             </div>
-            <div>
-              <div className="h-auto lg:h-[600px]">
-                <InvestmentCalculator />
-              </div>
+            <div className="h-auto lg:h-[600px]">
+              <InvestmentCalculator />
             </div>
           </div>
         </section>
