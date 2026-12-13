@@ -533,7 +533,7 @@ input.bg-transparent:focus {
 
 /* Profile Workspace Accent & Surface Tokens */
 .dark .profile-hero-banner {
-  background-image: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #4338ca 100%);
+  background-image: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #2563eb 100%);
 }
 
 .dark .profile-info-grid {
@@ -638,13 +638,13 @@ html:not(.dark) .profile-info-grid {
 }
 
 .portfolio-action-btn-sandbox {
-  background-color: #9333ea;
-  border-color: #a855f7;
+  background-color: #2563eb;
+  border-color: #2563eb;
   color: #ffffff;
 }
 
 .portfolio-action-btn-sandbox:hover {
-  background-color: #a855f7;
+  background-color: #1d4ed8;
   color: #ffffff;
 }
 
@@ -654,7 +654,7 @@ html:not(.dark) .profile-info-grid {
 }
 
 .portfolio-fab-btn-sandbox {
-  background-color: #9333ea;
+  background-color: #2563eb;
   color: #ffffff;
 }
 
@@ -727,7 +727,12 @@ html:not(.dark) .profile-info-grid {
 
 /* Asset Telemetry, Ownership Bars & Price Target Spectrum */
 .consensus-gauge-track {
-  background-image: linear-gradient(to right, #10b981, #facc15, #f43f5e);
+  background: linear-gradient(
+    to right,
+    rgba(16, 185, 129, 0.28),
+    rgba(148, 163, 184, 0.22),
+    rgba(244, 63, 94, 0.28)
+  );
 }
 
 .ownership-bar-inst { background-color: #2563eb; }
@@ -748,19 +753,19 @@ html:not(.dark) .profile-info-grid {
 }
 
 .target-range-track {
-  background: linear-gradient(90deg, #3b82f6 0%, #6366f1 50%, #10b981 100%);
+  background-color: #2563eb;
 }
 
 .target-current-dot {
   background-color: #2563eb;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 .dark .target-current-dot {
   background-color: #3b82f6;
-  border: 2.5px solid #0d0d0d;
-  box-shadow: 0 0 0 2px #3b82f6;
+  border: 2px solid #111111;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 }
 
 .target-current-chip {

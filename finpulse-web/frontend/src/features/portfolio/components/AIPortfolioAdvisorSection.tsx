@@ -163,7 +163,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
     if (!advisor) return;
 
     let csvContent = "data:text/csv;charset=utf-8,";
-    csvContent += "FinPulse Portfolio Advisor Report\n";
+    csvContent += "FinPulse AI Portfolio Advisor Report\n";
     csvContent += `Calculated At,${new Date(advisor.generatedAt).toLocaleString()}\n`;
     csvContent += `Health Score,${advisor.healthScore}/100\n`;
     csvContent += `Diversification Score,${advisor.diversification.score}/100\n`;
@@ -713,166 +713,166 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                 >
                   {/* Sticky Header with visible Close Button & Actions */}
                   <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 dark:border-[#242424] bg-white/95 dark:bg-[#111111]/95 px-4 py-3 sm:px-6 sm:py-4 backdrop-blur-md">
-                <div>
-                  <h3 id="report-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                    Detailed Portfolio Audit
-                  </h3>
-                  <p className="text-[10px] sm:text-xs text-slate-500 dark:text-neutral-400">
-                    Comprehensive portfolio diagnostics & asset audit
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <button
-                    onClick={handlePrint}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#181818] text-[11px] sm:text-xs font-bold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-[#222222] hover:text-blue-600 dark:hover:text-blue-500 transition-all active:scale-95 shadow-2xs cursor-pointer"
-                  >
-                    <Printer className="h-3.5 w-3.5 text-blue-600 dark:text-blue-600" />
-                    <span>Print PDF</span>
-                  </button>
-
-                  <button
-                    onClick={handleCloseModal}
-                    aria-label="Close detailed portfolio audit"
-                    className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-[#1C1C1C] dark:hover:bg-[#262626] transition-all focus:outline-none"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Scrollable Printable Body Content */}
-              <div className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6 md:px-8 md:py-8 custom-scrollbar">
-                <div id="detailed-report-print-area" className="space-y-6 text-slate-700 dark:text-neutral-300 text-xs md:text-sm leading-relaxed">
-
-                  {/* Executive Summary */}
-                  <div className="space-y-2.5">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
-                      I. Executive Summary
-                    </h4>
-                    <p className="bg-slate-50/80 dark:bg-[#161616] p-3.5 sm:p-4 rounded-xl border border-slate-200/80 dark:border-[#242424] text-slate-700 dark:text-neutral-300">
-                      This comprehensive portfolio audit evaluates asset diversification, volatility, and concentration parameters based on real-time market quotes synced via Yahoo Finance. Current portfolio health grade is determined as <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.healthGrade}</span> with a final score of <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.healthScore}/100</span>. Confidence index stands at <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.diversification.confidence}%</span>.
-                    </p>
-                  </div>
-
-                  {/* Portfolio Overview */}
-                  <div className="space-y-2.5">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
-                      II. Allocation & Diversification Audit
-                    </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-2">
-                      <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424]">
-                        <span className="block font-black text-slate-400 dark:text-neutral-500 mb-1.5 uppercase text-[9px] sm:text-[10px] tracking-wider">Sector & Regional Exposure</span>
-                        <p className="text-slate-900 dark:text-neutral-100 font-semibold">{advisor.diversification.sectorExposure}</p>
-                      </div>
-                      <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424]">
-                        <span className="block font-black text-slate-400 dark:text-neutral-500 mb-1.5 uppercase text-[9px] sm:text-[10px] tracking-wider">Suggested Allocation Mix</span>
-                        <p className="text-slate-900 dark:text-neutral-100 font-semibold">{advisor.diversification.suggestedAllocation}</p>
-                      </div>
+                    <div>
+                      <h3 id="report-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                        Detailed Portfolio Audit
+                      </h3>
+                      <p className="text-[10px] sm:text-xs text-slate-500 dark:text-neutral-400">
+                        Comprehensive portfolio diagnostics & asset audit
+                      </p>
                     </div>
-                    <p className="text-slate-600 dark:text-neutral-400 pl-1">{advisor.diversification.reason}</p>
-                  </div>
 
-                  {/* Risk Analysis */}
-                  <div className="space-y-2.5">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
-                      III. Volatility & Risk Analysis
-                    </h4>
-                    <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424] space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm">
-                        <span className="text-slate-600 dark:text-neutral-400">Risk Rating</span>
-                        <span className="font-mono font-extrabold text-rose-600 dark:text-rose-400 uppercase tracking-wider bg-rose-50 dark:bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-500/20">{advisor.riskAnalysis.risk} (Score: {advisor.riskAnalysis.score})</span>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm border-t border-slate-200/70 dark:border-[#242424] pt-2.5">
-                        <span className="text-slate-600 dark:text-neutral-400">Mitigation Protocol</span>
-                        <span className="font-bold text-slate-900 dark:text-white">{advisor.riskAnalysis.suggestedAction}</span>
-                      </div>
-                      <p className="text-slate-600 dark:text-neutral-400 border-t border-slate-200/70 dark:border-[#242424] pt-2.5">{advisor.riskAnalysis.reason}</p>
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <button
+                        onClick={handlePrint}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#181818] text-[11px] sm:text-xs font-bold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-[#222222] hover:text-blue-600 dark:hover:text-blue-500 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5 text-blue-600 dark:text-blue-600" />
+                        <span>Print PDF</span>
+                      </button>
+
+                      <button
+                        onClick={handleCloseModal}
+                        aria-label="Close detailed portfolio audit"
+                        className="rounded-xl p-1.5 text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-[#1C1C1C] dark:hover:bg-[#262626] transition-all focus:outline-none"
+                      >
+                        <X className="h-5 w-5" />
+                      </button>
                     </div>
                   </div>
 
-                  {/* Core Strengths & Weaknesses */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 pt-2">
-                    <div className="space-y-2.5">
-                      <h5 className="font-black text-emerald-600 dark:text-emerald-400 uppercase border-b border-slate-200 dark:border-[#242424] pb-1.5 mb-2 tracking-wide text-xs">Strengths</h5>
-                      <ul className="space-y-2">
-                        {advisor.portfolioHealth.strengths.map((s, idx) => (
-                          <li key={idx} className="flex items-start gap-2.5 bg-emerald-50/70 dark:bg-emerald-500/[0.04] border border-emerald-200/70 dark:border-emerald-500/15 p-3 rounded-xl text-xs">
-                            <span className="text-emerald-600 dark:text-emerald-400 font-black mt-0.5">•</span>
-                            <span className="text-slate-700 dark:text-neutral-300">{s}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="space-y-2.5">
-                      <h5 className="font-black text-rose-600 dark:text-rose-400 uppercase border-b border-slate-200 dark:border-[#242424] pb-1.5 mb-2 tracking-wide text-xs">Weaknesses & Drawdowns</h5>
-                      <ul className="space-y-2">
-                        {advisor.portfolioHealth.weaknesses.map((w, idx) => (
-                          <li key={idx} className="flex items-start gap-2.5 bg-rose-50/70 dark:bg-rose-500/[0.04] border border-rose-200/70 dark:border-rose-500/15 p-3 rounded-xl text-xs">
-                            <span className="text-rose-600 dark:text-rose-400 font-black mt-0.5">•</span>
-                            <span className="text-slate-700 dark:text-neutral-300">{w}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
+                  {/* Scrollable Printable Body Content */}
+                  <div className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6 md:px-8 md:py-8 custom-scrollbar">
+                    <div id="detailed-report-print-area" className="space-y-6 text-slate-700 dark:text-neutral-300 text-xs md:text-sm leading-relaxed">
 
-                  {/* Best Market Opportunity */}
-                  {advisor.bestOpportunity.symbol !== "N/A" && (
-                    <div className="space-y-2.5 pt-2">
-                      <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
-                        IV. Recommended Opportunity & Capital Deployment
-                      </h4>
-                      <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-[#161616] border border-blue-200/80 dark:border-[#242424] space-y-3">
-                        <p className="text-slate-700 dark:text-neutral-300">
-                          Portfolio screening identified <strong className="font-mono text-slate-950 dark:text-white">{advisor.bestOpportunity.symbol}</strong> ({advisor.bestOpportunity.company}) as the top candidate matching your risk profile.
+                      {/* Executive Summary */}
+                      <div className="space-y-2.5">
+                        <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
+                          I. Executive Summary
+                        </h4>
+                        <p className="bg-slate-50/80 dark:bg-[#161616] p-3.5 sm:p-4 rounded-xl border border-slate-200/80 dark:border-[#242424] text-slate-700 dark:text-neutral-300">
+                          This comprehensive portfolio audit evaluates asset diversification, volatility, and concentration parameters based on real-time market quotes synced via Yahoo Finance. Current portfolio health grade is determined as <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.healthGrade}</span> with a final score of <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.healthScore}/100</span>. Confidence index stands at <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.diversification.confidence}%</span>.
                         </p>
-                        <div className="grid grid-cols-2 gap-4 border-t border-slate-200/80 dark:border-[#242424] pt-3">
-                          <div>
-                            <span className="block text-[10px] text-slate-500 dark:text-neutral-400 uppercase font-black tracking-wider mb-0.5">Target Upside</span>
-                            <span className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">+{advisor.bestOpportunity.expectedUpside}%</span>
+                      </div>
+
+                      {/* Portfolio Overview */}
+                      <div className="space-y-2.5">
+                        <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
+                          II. Allocation & Diversification Audit
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-2">
+                          <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424]">
+                            <span className="block font-black text-slate-400 dark:text-neutral-500 mb-1.5 uppercase text-[9px] sm:text-[10px] tracking-wider">Sector & Regional Exposure</span>
+                            <p className="text-slate-900 dark:text-neutral-100 font-semibold">{advisor.diversification.sectorExposure}</p>
                           </div>
-                          <div>
-                            <span className="block text-[10px] text-slate-500 dark:text-neutral-400 uppercase font-black tracking-wider mb-0.5">Target Valuation</span>
-                            <span className="text-lg font-black font-mono text-slate-900 dark:text-white">{formatOpportunityPrice(advisor.bestOpportunity.targetPrice)} <span className="text-xs text-slate-500 dark:text-neutral-400 font-normal">(vs {formatOpportunityPrice(advisor.bestOpportunity.currentPrice)})</span></span>
+                          <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424]">
+                            <span className="block font-black text-slate-400 dark:text-neutral-500 mb-1.5 uppercase text-[9px] sm:text-[10px] tracking-wider">Suggested Allocation Mix</span>
+                            <p className="text-slate-900 dark:text-neutral-100 font-semibold">{advisor.diversification.suggestedAllocation}</p>
                           </div>
                         </div>
-                        <p className="border-t border-slate-200/80 dark:border-[#242424] pt-3 text-slate-600 dark:text-neutral-400"><strong>Rationale:</strong> {advisor.bestOpportunity.reason}</p>
+                        <p className="text-slate-600 dark:text-neutral-400 pl-1">{advisor.diversification.reason}</p>
+                      </div>
+
+                      {/* Risk Analysis */}
+                      <div className="space-y-2.5">
+                        <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
+                          III. Volatility & Risk Analysis
+                        </h4>
+                        <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424] space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm">
+                            <span className="text-slate-600 dark:text-neutral-400">Risk Rating</span>
+                            <span className="font-mono font-extrabold text-rose-600 dark:text-rose-400 uppercase tracking-wider bg-rose-50 dark:bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-500/20">{advisor.riskAnalysis.risk} (Score: {advisor.riskAnalysis.score})</span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm border-t border-slate-200/70 dark:border-[#242424] pt-2.5">
+                            <span className="text-slate-600 dark:text-neutral-400">Mitigation Protocol</span>
+                            <span className="font-bold text-slate-900 dark:text-white">{advisor.riskAnalysis.suggestedAction}</span>
+                          </div>
+                          <p className="text-slate-600 dark:text-neutral-400 border-t border-slate-200/70 dark:border-[#242424] pt-2.5">{advisor.riskAnalysis.reason}</p>
+                        </div>
+                      </div>
+
+                      {/* Core Strengths & Weaknesses */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 pt-2">
+                        <div className="space-y-2.5">
+                          <h5 className="font-black text-emerald-600 dark:text-emerald-400 uppercase border-b border-slate-200 dark:border-[#242424] pb-1.5 mb-2 tracking-wide text-xs">Strengths</h5>
+                          <ul className="space-y-2">
+                            {advisor.portfolioHealth.strengths.map((s, idx) => (
+                              <li key={idx} className="flex items-start gap-2.5 bg-emerald-50/70 dark:bg-emerald-500/[0.04] border border-emerald-200/70 dark:border-emerald-500/15 p-3 rounded-xl text-xs">
+                                <span className="text-emerald-600 dark:text-emerald-400 font-black mt-0.5">•</span>
+                                <span className="text-slate-700 dark:text-neutral-300">{s}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div className="space-y-2.5">
+                          <h5 className="font-black text-rose-600 dark:text-rose-400 uppercase border-b border-slate-200 dark:border-[#242424] pb-1.5 mb-2 tracking-wide text-xs">Weaknesses & Drawdowns</h5>
+                          <ul className="space-y-2">
+                            {advisor.portfolioHealth.weaknesses.map((w, idx) => (
+                              <li key={idx} className="flex items-start gap-2.5 bg-rose-50/70 dark:bg-rose-500/[0.04] border border-rose-200/70 dark:border-rose-500/15 p-3 rounded-xl text-xs">
+                                <span className="text-rose-600 dark:text-rose-400 font-black mt-0.5">•</span>
+                                <span className="text-slate-700 dark:text-neutral-300">{w}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      {/* Best Market Opportunity */}
+                      {advisor.bestOpportunity.symbol !== "N/A" && (
+                        <div className="space-y-2.5 pt-2">
+                          <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
+                            IV. Recommended Opportunity & Capital Deployment
+                          </h4>
+                          <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-[#161616] border border-blue-200/80 dark:border-[#242424] space-y-3">
+                            <p className="text-slate-700 dark:text-neutral-300">
+                              Portfolio screening identified <strong className="font-mono text-slate-950 dark:text-white">{advisor.bestOpportunity.symbol}</strong> ({advisor.bestOpportunity.company}) as the top candidate matching your risk profile.
+                            </p>
+                            <div className="grid grid-cols-2 gap-4 border-t border-slate-200/80 dark:border-[#242424] pt-3">
+                              <div>
+                                <span className="block text-[10px] text-slate-500 dark:text-neutral-400 uppercase font-black tracking-wider mb-0.5">Target Upside</span>
+                                <span className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">+{advisor.bestOpportunity.expectedUpside}%</span>
+                              </div>
+                              <div>
+                                <span className="block text-[10px] text-slate-500 dark:text-neutral-400 uppercase font-black tracking-wider mb-0.5">Target Valuation</span>
+                                <span className="text-lg font-black font-mono text-slate-900 dark:text-white">{formatOpportunityPrice(advisor.bestOpportunity.targetPrice)} <span className="text-xs text-slate-500 dark:text-neutral-400 font-normal">(vs {formatOpportunityPrice(advisor.bestOpportunity.currentPrice)})</span></span>
+                              </div>
+                            </div>
+                            <p className="border-t border-slate-200/80 dark:border-[#242424] pt-3 text-slate-600 dark:text-neutral-400"><strong>Rationale:</strong> {advisor.bestOpportunity.reason}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Long-term Strategy */}
+                      <div className="space-y-2.5 pt-2">
+                        <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
+                          {advisor.bestOpportunity.symbol !== "N/A" ? "V." : "IV."} Strategic Long-term Outlook
+                        </h4>
+                        <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424] space-y-3">
+                          <p className="text-slate-700 dark:text-neutral-300"><strong>Outlook Posture:</strong> <span className="font-extrabold text-blue-600 dark:text-blue-600 uppercase">{advisor.portfolioHealth.outlook}</span></p>
+                          <ul className="space-y-2 border-t border-slate-200/80 dark:border-[#242424] pt-3">
+                            {advisor.portfolioHealth.recommendations.map((rec, idx) => (
+                              <li key={idx} className="flex items-start gap-2 text-xs">
+                                <span className="text-blue-600 dark:text-blue-600 font-bold">•</span>
+                                <span className="text-slate-700 dark:text-neutral-300">{rec}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-slate-200 dark:border-[#242424] pt-4 flex justify-between text-[10px] text-slate-400 dark:text-neutral-500 font-mono">
+                        <span>FinPulse AI Portfolio Audit Report</span>
+                        <span>Calculated: {formattedDate}</span>
                       </div>
                     </div>
-                  )}
-
-                  {/* Long-term Strategy */}
-                  <div className="space-y-2.5 pt-2">
-                    <h4 className="text-xs sm:text-sm font-extrabold pb-2 mb-3 text-slate-950 dark:text-white border-b border-slate-200 dark:border-[#242424] uppercase tracking-wider">
-                      {advisor.bestOpportunity.symbol !== "N/A" ? "V." : "IV."} Strategic Long-term Outlook
-                    </h4>
-                    <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424] space-y-3">
-                      <p className="text-slate-700 dark:text-neutral-300"><strong>Outlook Posture:</strong> <span className="font-extrabold text-blue-600 dark:text-blue-600 uppercase">{advisor.portfolioHealth.outlook}</span></p>
-                      <ul className="space-y-2 border-t border-slate-200/80 dark:border-[#242424] pt-3">
-                        {advisor.portfolioHealth.recommendations.map((rec, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-xs">
-                            <span className="text-blue-600 dark:text-blue-600 font-bold">•</span>
-                            <span className="text-slate-700 dark:text-neutral-300">{rec}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
                   </div>
-
-                  <div className="border-t border-slate-200 dark:border-[#242424] pt-4 flex justify-between text-[10px] text-slate-400 dark:text-neutral-500 font-mono">
-                    <span>FinPulse Portfolio Audit Report</span>
-                    <span>Calculated: {formattedDate}</span>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+                </motion.div>
+              )}
+            </div>
           )}
-        </div>
+        </AnimatePresence>,
+        document.body
       )}
-    </AnimatePresence>,
-    document.body
-  )}
     </section>
   );
 }

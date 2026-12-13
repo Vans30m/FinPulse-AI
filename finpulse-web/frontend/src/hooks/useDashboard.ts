@@ -66,6 +66,22 @@ export function useDeleteWatchlist() {
   });
 }
 
+export function useRenameWatchlist() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      dashboardService.renameWatchlist(id, name),
+    onSuccess: (updated, variables) => {
+      queryClient.setQueryData(['watchlists'], (old: any[] | undefined) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((w) => (w.id === variables.id ? { ...w, name: updated?.name || variables.name } : w));
+      });
+      queryClient.invalidateQueries({ queryKey: ['watchlists'] });
+      toast.success('Watchlist renamed');
+    }
+  });
+}
+
 export function useAddWatchlistItem() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -136,9 +152,22 @@ export function useUpdateWatchlistItem() {
   return useMutation({
     mutationFn: ({ itemId, data }: { itemId: string; data: any }) =>
       dashboardService.updateWatchlistItem(itemId, data),
-    onSuccess: () => {
+    onSuccess: (updatedItem, variables) => {
+      queryClient.setQueryData(['watchlists'], (old: any[] | undefined) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((list) => ({
+          ...list,
+          items: Array.isArray(list.items)
+            ? list.items.map((item: any) =>
+                item.id === variables.itemId
+                  ? { ...item, notes: updatedItem?.notes ?? variables.data?.notes ?? null }
+                  : item
+              )
+            : []
+        }));
+      });
       queryClient.invalidateQueries({ queryKey: ['watchlists'] });
-      toast.success('Watchlist item updated');
+      toast.success('Note updated');
     }
   });
 }

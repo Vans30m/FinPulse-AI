@@ -144,7 +144,7 @@ export default function PortfolioDashboard() {
 
   const [advisorData, setAdvisorData] = useState<any>(null);
   const [performanceData, setPerformanceData] = useState<{ month: string; value: number; invested: number; profit: number }[]>(() => {
-    const cached = sessionStorage.getItem("portfolioPerformanceData");
+    const cached = sessionStorage.getItem("portfolioPerformanceData:v3");
     return cached ? JSON.parse(cached) : [];
   });
   const [liveQuotes, setLiveQuotes] = useState<Record<string, { price: number; change: number; changePercent: number }>>(() => {
@@ -477,10 +477,10 @@ export default function PortfolioDashboard() {
             };
           });
           setPerformanceData(mapped);
-          sessionStorage.setItem("portfolioPerformanceData", JSON.stringify(mapped));
+          sessionStorage.setItem("portfolioPerformanceData:v3", JSON.stringify(mapped));
         } else {
           setPerformanceData([]);
-          sessionStorage.setItem("portfolioPerformanceData", JSON.stringify([]));
+          sessionStorage.setItem("portfolioPerformanceData:v3", JSON.stringify([]));
         }
       }
     } catch (err) {
@@ -1227,7 +1227,7 @@ export default function PortfolioDashboard() {
         const monthStr = `${monthName} '${year}`;
 
         const progress = (12 - i) / 12;
-        const stepInvested = totalInvested * (0.5 + 0.5 * progress);
+        const stepInvested = totalInvested;
         const stepValue = totalValue * (0.45 + 0.55 * progress);
         const stepProfit = stepValue - stepInvested;
 
@@ -1316,7 +1316,7 @@ export default function PortfolioDashboard() {
     holdings.sort((a, b) => {
       let aVal: any = a[holdingSortBy];
       let bVal: any = b[holdingSortBy];
-      
+
       if (holdingSortBy === 'gainPercent') {
         aVal = a.gainPercent;
         bVal = b.gainPercent;
@@ -1349,7 +1349,7 @@ export default function PortfolioDashboard() {
     let csvContent = "\uFEFF"; // UTF-8 BOM
 
     // Title & Metadata
-    csvContent += "FinPulse Portfolio Holdings Report\n";
+    csvContent += "FinPulse AI Portfolio Holdings Report\n";
     csvContent += `Export Date,${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}\n`;
     csvContent += `Market Filter,${activeMarket === 'all' ? 'All Assets' : activeMarket}\n\n`;
 
@@ -1371,7 +1371,7 @@ export default function PortfolioDashboard() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute("download", `finpulse_portfolio_stocks_${activeMarket}_${new Date().toISOString().slice(0, 10)}.${fileExt}`);
+    link.setAttribute("download", `FinPulse_AI_portfolio_stocks_${activeMarket}_${new Date().toISOString().slice(0, 10)}.${fileExt}`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1406,7 +1406,7 @@ export default function PortfolioDashboard() {
     printWindow.document.write(`
       <html>
         <head>
-          <title>FinPulse Portfolio Holdings Report</title>
+          <title>FinPulse AI Portfolio Holdings Report</title>
           <style>
             body {
               font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -1479,7 +1479,7 @@ export default function PortfolioDashboard() {
         </head>
         <body>
           <div class="header">
-            <h1 class="title">FinPulse Portfolio Holdings</h1>
+            <h1 class="title">FinPulse AI Portfolio Holdings</h1>
             <div class="subtitle">Asset positions index | Generated on ${new Date().toLocaleDateString()} | Market Hub: ${activeMarket.toUpperCase()}</div>
           </div>
 
@@ -1532,45 +1532,66 @@ export default function PortfolioDashboard() {
     <div className="space-y-8 w-full max-w-7xl mx-auto px-1 relative">
       <div className="flex flex-col gap-4 border-b border-slate-100 dark:border-[#242424] pb-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <div className="flex items-center gap-2 sm:gap-3 flex-nowrap">
-              <h1 className="text-xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display whitespace-nowrap">
-                {isSandboxMode ? 'Paper Trading' : 'Portfolio'}
-              </h1>
-              <button
-                onClick={() => setIsSandboxMode(!isSandboxMode)}
-                className={`inline-flex items-center justify-center rounded-full px-1.5 py-0.5 sm:px-2.5 sm:py-1 text-[8px] sm:text-[10px] font-black uppercase tracking-wider transition-all duration-300 shadow-sm whitespace-nowrap ${isSandboxMode
-                  ? 'bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white border-transparent'
-                  : 'bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-400 text-white border-transparent'
-                  }`}
-              >
-                <span className="hidden sm:inline">{isSandboxMode ? 'Switch to Portfolio' : 'Switch to Paper Trading'}</span>
-                <span className="inline sm:hidden">{isSandboxMode ? 'Portfolio' : 'Paper Trade'}</span>
-              </button>
-            </div>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white font-display">
+              {isSandboxMode ? 'Paper Trading' : 'Portfolio'}
+            </h1>
+            <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-neutral-400 mt-1">
               {isSandboxMode ? 'Practice trades using a $100k virtual balance.' : 'Track your holdings, allocation, and realized P&L.'}
             </p>
           </div>
 
-          <div className="hidden md:flex items-center gap-3">
-            {isSandboxMode ? (
+          <div className="flex items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
+            <div
+              role="tablist"
+              aria-label="Portfolio mode"
+              className="grid grid-cols-2 sm:inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-[#161616] border border-slate-200 dark:border-[#242424] w-full sm:w-auto"
+            >
               <button
-                onClick={() => setIsSandboxOpen(true)}
-                className="portfolio-action-btn-sandbox flex items-center justify-center gap-2 rounded-2xl bg-purple-600 px-4 sm:px-5 py-2.5 text-xs font-black text-white shadow-lg transition-all duration-300 min-h-[44px]"
+                type="button"
+                role="tab"
+                aria-selected={!isSandboxMode}
+                onClick={() => setIsSandboxMode(false)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer text-center ${!isSandboxMode
+                  ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-white shadow-xs border border-slate-200/70 dark:border-[#323232]'
+                  : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
+                  }`}
               >
-                <Plus className="h-4 w-4 stroke-[3]" />
-                <span>Place Paper Trade</span>
+                Portfolio
               </button>
-            ) : (
               <button
-                onClick={() => setIsModalOpen(true)}
-                className="portfolio-action-btn flex items-center justify-center gap-2 rounded-2xl bg-blue-600 hover:bg-blue-700 px-4 sm:px-5 py-2.5 text-xs font-black text-white shadow-lg shadow-blue-600/30 transition-all duration-300 min-h-[44px]"
+                type="button"
+                role="tab"
+                aria-selected={isSandboxMode}
+                onClick={() => setIsSandboxMode(true)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer text-center ${isSandboxMode
+                  ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-white shadow-xs border border-slate-200/70 dark:border-[#323232]'
+                  : 'text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
+                  }`}
               >
-                <Plus className="h-4 w-4 stroke-[3]" />
-                <span>Add Asset Position</span>
+                Paper Trading
               </button>
-            )}
+            </div>
+
+            <div className="hidden md:flex items-center shrink-0">
+              {isSandboxMode ? (
+                <button
+                  onClick={() => setIsSandboxOpen(true)}
+                  className="portfolio-action-btn-sandbox inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition-colors min-h-[38px] whitespace-nowrap cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 stroke-[2.5]" />
+                  <span>Place Paper Trade</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => setIsModalOpen(true)}
+                  className="portfolio-action-btn inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition-colors min-h-[38px] whitespace-nowrap cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 stroke-[2.5]" />
+                  <span>Add Asset Position</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
