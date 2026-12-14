@@ -68,7 +68,7 @@ app.use(sqlInjectionSanitizer);
 // Root endpoint
 app.get('/', (req: Request, res: Response) => {
   res.status(200).json({
-    message: 'FinPulse-AI Backend API is running.',
+    message: 'FinPulse AI Backend API is running.',
     healthCheck: '/health',
     version: '1.0.0'
   });

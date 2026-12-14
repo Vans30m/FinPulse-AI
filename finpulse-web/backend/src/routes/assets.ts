@@ -437,15 +437,28 @@ router.get('/asset-details/:symbol', async (req: Request, res: Response) => {
     const reasons: string[] = [];
 
     const recMean = Number(result.analysts?.recommendationMean);
+    const fmtRecKey = (result.analysts?.recommendationKey || 'Buy')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (c: string) => c.toUpperCase());
+    const curPrefix =
+      result.quote?.currency === 'INR' ||
+      symbol.endsWith('.NS') ||
+      symbol.endsWith('.BO')
+        ? '₹'
+        : '$';
+
     if (recMean > 0) {
       if (recMean <= 2.2) {
-        dynScore += 18;
-        reasons.push(`Strong analyst consensus ${result.analysts?.recommendationKey || 'Buy'} rating with $${result.analysts?.targetMeanPrice || result.analysts?.targetHigh || 'higher'} average target`);
+        dynScore += 16;
+        const targetRef = result.analysts?.targetMeanPrice || result.analysts?.targetHigh;
+        reasons.push(
+          `Analyst consensus stands at ${fmtRecKey} (${recMean.toFixed(2)}/5)${targetRef ? ` with a ${curPrefix}${Number(targetRef).toFixed(0)} mean target` : ''}`
+        );
       } else if (recMean >= 3.5) {
-        dynScore -= 18;
-        reasons.push(`Cautious analyst consensus rating (${result.analysts?.recommendationKey || 'Hold/Underperform'})`);
+        dynScore -= 16;
+        reasons.push(`Cautious analyst stance (${fmtRecKey}, ${recMean.toFixed(2)}/5)`);
       } else {
-        reasons.push("Neutral analyst consensus holding pattern");
+        reasons.push(`Neutral analyst consensus (${fmtRecKey}, ${recMean.toFixed(2)}/5)`);
       }
     }
 
@@ -952,7 +965,7 @@ router.get('/global-indices', async (req: Request, res: Response) => {
 // Pure rule-based local sentiment — no LLM calls so Groq rate limits are never hit.
 router.get('/stock-sentiment/:symbol', async (req: Request, res: Response) => {
   const symbol = (typeof req.params.symbol === 'string' ? req.params.symbol : 'AAPL').toUpperCase();
-  const cacheKey = `stock-sentiment-${symbol}`;
+  const cacheKey = `stock-sentiment-v2-${symbol}`;
 
   try {
     const cached = await getCachedData(cacheKey);
@@ -970,139 +983,135 @@ router.get('/stock-sentiment/:symbol', async (req: Request, res: Response) => {
       ]);
     } catch { /* ignore */ }
 
-    const price        = quote?.regularMarketPrice || 0;
+    const price = quote?.regularMarketPrice || 0;
     const changePercent = quote?.regularMarketChangePercent || 0;
     const fiftyTwoWeekHigh = quote?.fiftyTwoWeekHigh || 0;
-    const fiftyTwoWeekLow  = quote?.fiftyTwoWeekLow  || 0;
-    const dma50  = summaryData?.defaultKeyStatistics?.fiftyDayAverage  || 0;
-    const dma200 = summaryData?.defaultKeyStatistics?.twoHundredDayAverage || 0;
-    const recMean = summaryData?.financialData?.recommendationMean || 3;
-    const recKey  = summaryData?.financialData?.recommendationKey  || 'hold';
-    const profitMargin  = summaryData?.financialData?.profitMargins || 0;
-    const targetMean    = summaryData?.financialData?.targetMeanPrice || 0;
+    const fiftyTwoWeekLow = quote?.fiftyTwoWeekLow || 0;
+    const dma50 = summaryData?.defaultKeyStatistics?.fiftyDayAverage || quote?.fiftyDayAverage || 0;
+    const dma200 = summaryData?.defaultKeyStatistics?.twoHundredDayAverage || quote?.twoHundredDayAverage || 0;
+    const recMean = summaryData?.financialData?.recommendationMean || 0;
+    const rawRecKey = summaryData?.financialData?.recommendationKey || 'hold';
+    const recLabel = rawRecKey
+      .replace(/_/g, ' ')
+      .trim()
+      .replace(/\b\w/g, (c: string) => c.toUpperCase());
+    const profitMargin = summaryData?.financialData?.profitMargins || 0;
+    const targetMean = summaryData?.financialData?.targetMeanPrice || 0;
     const instOwnership = summaryData?.majorHoldersBreakdown?.institutionsPercentHeld || 0;
+    const curPrefix =
+      quote?.currency === 'INR' || symbol.endsWith('.NS') || symbol.endsWith('.BO') ? '₹' : '$';
 
     let score = 50;
-    const reasons: string[] = [];
+    const drivers: Array<{ text: string; weight: number }> = [];
+    const addDriver = (delta: number, text: string) => {
+      score += delta;
+      drivers.push({ text, weight: delta });
+    };
 
     // 1. Day change
     if (changePercent > 2) {
-      score += 10;
-      reasons.push(`Strong intraday momentum: up ${changePercent.toFixed(2)}% today.`);
+      addDriver(10, `Strong intraday gain of +${changePercent.toFixed(2)}% today.`);
     } else if (changePercent > 0.5) {
-      score += 5;
-      reasons.push(`Positive price action: gaining ${changePercent.toFixed(2)}% on the day.`);
+      addDriver(5, `Modest daily advance of +${changePercent.toFixed(2)}%.`);
     } else if (changePercent < -2) {
-      score -= 10;
-      reasons.push(`Bearish intraday selling pressure: down ${Math.abs(changePercent).toFixed(2)}% today.`);
+      addDriver(-10, `Heavy intraday selling pressure (-${Math.abs(changePercent).toFixed(2)}% today).`);
     } else if (changePercent < -0.5) {
-      score -= 5;
-      reasons.push(`Mild intraday weakness: off ${Math.abs(changePercent).toFixed(2)}% on the day.`);
+      addDriver(-5, `Soft daily trading session (-${Math.abs(changePercent).toFixed(2)}%).`);
     }
 
     // 2. 52-week position
+    let pctFromHigh = 0;
+    let pctFromLow = 100;
     if (price > 0 && fiftyTwoWeekHigh > 0) {
-      const pctFromHigh = ((fiftyTwoWeekHigh - price) / fiftyTwoWeekHigh) * 100;
+      pctFromHigh = ((fiftyTwoWeekHigh - price) / fiftyTwoWeekHigh) * 100;
       if (pctFromHigh <= 5) {
-        score += 12;
-        reasons.push(`Trading near 52-week high — within ${pctFromHigh.toFixed(1)}% of peak.`);
+        addDriver(12, `Trading within ${pctFromHigh.toFixed(1)}% of its 52-week high.`);
       } else if (pctFromHigh >= 30) {
-        score -= 10;
-        reasons.push(`${pctFromHigh.toFixed(1)}% below 52-week high signals extended downtrend.`);
+        addDriver(-12, `Trading ${pctFromHigh.toFixed(1)}% below its 52-week high after an extended drawdown.`);
       }
     }
     if (price > 0 && fiftyTwoWeekLow > 0) {
-      const pctFromLow = ((price - fiftyTwoWeekLow) / fiftyTwoWeekLow) * 100;
-      if (pctFromLow <= 5) {
-        score -= 10;
-        reasons.push(`Trading near 52-week low — only ${pctFromLow.toFixed(1)}% above floor.`);
+      pctFromLow = ((price - fiftyTwoWeekLow) / fiftyTwoWeekLow) * 100;
+      if (pctFromLow <= 8) {
+        addDriver(-10, `Sitting only ${pctFromLow.toFixed(1)}% above its 52-week low.`);
       }
     }
 
     // 3. Moving averages
     if (price > 0 && dma200 > 0) {
       if (price > dma200) {
-        score += 10;
-        reasons.push(`Bullish long-term trend: price above 200-day moving average.`);
+        addDriver(10, 'Price holds above its 200-day moving average, keeping the long-term trend intact.');
       } else {
-        score -= 10;
-        reasons.push(`Bearish bias: price trading below the 200-day moving average.`);
+        addDriver(-10, 'Price remains below its 200-day moving average, pointing to longer-term weakness.');
       }
     }
     if (price > 0 && dma50 > 0) {
       if (price > dma50) {
-        score += 6;
-        reasons.push(`Short-term momentum intact: price above 50-day moving average.`);
+        addDriver(6, 'Short-term trend stays supportive above the 50-day moving average.');
       } else {
-        score -= 6;
-        reasons.push(`Short-term consolidation below the 50-day moving average.`);
+        addDriver(-6, 'Short-term trend sits below the 50-day moving average.');
       }
     }
 
     // 4. Analyst consensus
     if (recMean > 0 && recMean <= 2.0) {
-      score += 14;
-      reasons.push(`Strong analyst buy consensus (${recKey}) with mean rating ${recMean.toFixed(2)}/5.`);
-    } else if (recMean <= 2.5) {
-      score += 8;
-      reasons.push(`Positive analyst consensus: ${recKey} with ${recMean.toFixed(2)}/5 mean.`);
+      addDriver(12, `Analyst consensus rating is ${recLabel} (${recMean.toFixed(2)}/5 mean).`);
+    } else if (recMean > 0 && recMean <= 2.5) {
+      addDriver(8, `Constructive analyst consensus (${recLabel}, ${recMean.toFixed(2)}/5 mean).`);
     } else if (recMean >= 3.5) {
-      score -= 10;
-      reasons.push(`Cautious analyst consensus: ${recKey} rating (${recMean.toFixed(2)}/5).`);
+      addDriver(-10, `Cautious analyst consensus (${recLabel}, ${recMean.toFixed(2)}/5 mean).`);
     }
 
     // 5. Price vs analyst target
     if (price > 0 && targetMean > 0) {
       const upside = ((targetMean - price) / price) * 100;
       if (upside > 15) {
-        score += 8;
-        reasons.push(`Analyst mean target ₹${targetMean.toFixed(0)} implies ${upside.toFixed(1)}% upside.`);
+        addDriver(7, `Consensus mean target of ${curPrefix}${targetMean.toFixed(0)} implies +${upside.toFixed(1)}% upside.`);
       } else if (upside < -5) {
-        score -= 8;
-        reasons.push(`Price is ${Math.abs(upside).toFixed(1)}% above analyst mean target — stretched valuation.`);
+        addDriver(-8, `Trades ${Math.abs(upside).toFixed(1)}% above the analyst mean target (${curPrefix}${targetMean.toFixed(0)}).`);
       }
     }
 
     // 6. Profitability
     if (profitMargin > 0.20) {
-      score += 6;
-      reasons.push(`High-quality earnings: ${(profitMargin * 100).toFixed(1)}% net profit margin.`);
+      addDriver(6, `Strong profitability with a ${(profitMargin * 100).toFixed(1)}% net profit margin.`);
     } else if (profitMargin > 0.10) {
-      score += 3;
-      reasons.push(`Healthy profitability at ${(profitMargin * 100).toFixed(1)}% net margin.`);
+      addDriver(3, `Healthy ${(profitMargin * 100).toFixed(1)}% net profit margin.`);
     } else if (profitMargin < 0) {
-      score -= 8;
-      reasons.push(`Negative net margins indicate current profitability challenges.`);
+      addDriver(-8, 'Negative net margin weighs on near-term profitability.');
     }
 
     // 7. Institutional ownership
     if (instOwnership > 0.6) {
-      score += 5;
-      reasons.push(`High institutional confidence: ${(instOwnership * 100).toFixed(1)}% institutional ownership.`);
+      addDriver(5, `High institutional backing at ${(instOwnership * 100).toFixed(1)}% ownership.`);
     } else if (instOwnership > 0.3) {
-      score += 2;
-      reasons.push(`Moderate institutional backing at ${(instOwnership * 100).toFixed(1)}% ownership.`);
+      addDriver(2, `Moderate institutional participation at ${(instOwnership * 100).toFixed(1)}% ownership.`);
     }
 
-    // Clamp to 0-100
-    score = Math.max(0, Math.min(100, Math.round(score)));
+    // Guardrail: avoid calling a deep technical breakdown near 52W lows "Bullish" solely from static target/margin offsets
+    if (pctFromHigh >= 30 && pctFromLow <= 8 && (dma200 <= 0 || price < dma200)) {
+      score = Math.min(score, 58);
+    }
 
-    // Label
+    score = Math.max(0, Math.min(100, Math.round(score)));
     const label = score >= 61 ? 'Bullish' : score <= 40 ? 'Bearish' : 'Neutral';
 
-    // Ensure at least 2 reasons
+    // Surface highest-impact factors across both bullish & bearish forces so UI bullets match score
+    drivers.sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight));
+    const reasons = drivers.slice(0, 5).map((d) => d.text);
+
     if (reasons.length === 0) {
-      reasons.push(`Market activity for ${symbol} is tracking neutral across key technical indicators.`);
-      reasons.push('Balanced risk-reward profile based on current price action and volume trends.');
+      reasons.push(`Trading activity for ${symbol} reflects balanced sentiment across price and consensus inputs.`);
+      reasons.push('Insufficient directional divergence across recent price trends and analyst estimates.');
     } else if (reasons.length === 1) {
-      reasons.push('Overall risk-reward remains balanced relative to sector and market benchmarks.');
+      reasons.push('Overall risk-reward remains balanced relative to recent price range and sector peers.');
     }
 
     const safeResult = {
       symbol,
       score,
       label,
-      reasons: reasons.slice(0, 4),
+      reasons,
       generatedAt: new Date().toISOString()
     };
 

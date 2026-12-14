@@ -218,7 +218,7 @@ export async function getStockCandles(symbol: string, timeframe: string) {
   const config = TIMEFRAME_MAPPS[timeframe] || { range: "1y", interval: "1d" };
 
   const response = await fetch(
-    `${API_BASE_URL}/api/charts/${symbol}?range=${config.range}&interval=${config.interval}`
+    `${API_BASE_URL}/api/charts/${encodeURIComponent(symbol)}?range=${config.range}&interval=${config.interval}`
   );
 
   if (!response.ok) {

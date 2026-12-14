@@ -77,9 +77,9 @@ async function logSession(userId: string, req: AuthenticatedRequest) {
   if (existingSession) {
     await prisma.session.update({
       where: { id: existingSession.id },
-      data: { 
+      data: {
         updatedAt: new Date(),
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) 
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
       }
     });
   } else {
@@ -149,7 +149,7 @@ profileRoutes.get('/', protect, async (req, res) => {
 profileRoutes.put('/', protect, async (req, res) => {
   try {
     const user = await getOrCreateUser(req);
-    const { 
+    const {
       name, username, phone, country, timezone, currency, bio, occupation, avatar,
       riskProfile, investmentGoal, investmentHorizon, experienceLevel, preferredExchange, baseCurrency, taxCountry, connectedAccounts
     } = req.body;
@@ -445,7 +445,7 @@ profileRoutes.get('/export', protect, async (req, res) => {
     });
 
     const holdings = await prisma.holding.findMany({
-      where: { 
+      where: {
         userId: user.id,
         shares: { gt: 0 }
       }
@@ -457,7 +457,7 @@ profileRoutes.get('/export', protect, async (req, res) => {
     });
 
     const dateStr = new Date().toISOString().split('T')[0];
-    const fileNameBase = `finpulse_${user.username || 'user'}_${dateStr}`;
+    const fileNameBase = `FinPulse_AI_${user.username || 'user'}_${dateStr}`;
 
     const buildDocx = async () => {
       // Group holdings by marketId for display
@@ -476,7 +476,7 @@ profileRoutes.get('/export', protect, async (req, res) => {
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 children: [
-                  new TextRun({ text: 'FinPulse Data Export', bold: true, size: 32, color: '2563EB' }),
+                  new TextRun({ text: 'FinPulse AI Data Export', bold: true, size: 32, color: '2563EB' }),
                 ],
               }),
               new Paragraph({ text: '' }),
@@ -501,54 +501,54 @@ profileRoutes.get('/export', protect, async (req, res) => {
               new Paragraph({ text: '' }),
               ...(holdings.length > 0
                 ? Object.entries(holdingsByMarket).flatMap(([market, items]) => [
-                    new Paragraph({
-                      children: [new TextRun({ text: `Market: ${market.toUpperCase()}`, bold: true, size: 24 })],
-                    }),
-                    new Paragraph({ text: '' }),
-                    new Table({
-                      width: { size: 100, type: WidthType.PERCENTAGE },
-                      rows: [
-                        new TableRow({
+                  new Paragraph({
+                    children: [new TextRun({ text: `Market: ${market.toUpperCase()}`, bold: true, size: 24 })],
+                  }),
+                  new Paragraph({ text: '' }),
+                  new Table({
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    rows: [
+                      new TableRow({
+                        children: [
+                          'Symbol', 'Name', 'Shares', 'Avg Cost', 'Market', 'Current Price', 'Market Value'
+                        ].map((header) =>
+                          new TableCell({
+                            children: [new Paragraph({ children: [new TextRun({ text: header, bold: true, size: 18 })] })],
+                            shading: { fill: '2563EB' },
+                          })
+                        ),
+                      }),
+                      ...items.map((item) => {
+                        const shares = Number(item.shares);
+                        const avgCost = Number(item.avgCost);
+                        const currentPrice = typeof (item as any).currentPrice === 'number' ? (item as any).currentPrice : avgCost;
+                        const marketValue = shares * currentPrice;
+                        return new TableRow({
                           children: [
-                            'Symbol', 'Name', 'Shares', 'Avg Cost', 'Market', 'Current Price', 'Market Value'
-                          ].map((header) =>
+                            item.ticker,
+                            item.name,
+                            shares.toString(),
+                            avgCost.toFixed(2),
+                            item.marketId,
+                            currentPrice.toFixed(2),
+                            marketValue.toFixed(2),
+                          ].map((cell) =>
                             new TableCell({
-                              children: [new Paragraph({ children: [new TextRun({ text: header, bold: true, size: 18 })] })],
-                              shading: { fill: '2563EB' },
+                              children: [new Paragraph({ children: [new TextRun({ text: cell, size: 16 })] })],
                             })
                           ),
-                        }),
-                        ...items.map((item) => {
-                          const shares = Number(item.shares);
-                          const avgCost = Number(item.avgCost);
-                          const currentPrice = typeof (item as any).currentPrice === 'number' ? (item as any).currentPrice : avgCost;
-                          const marketValue = shares * currentPrice;
-                          return new TableRow({
-                            children: [
-                              item.ticker,
-                              item.name,
-                              shares.toString(),
-                              avgCost.toFixed(2),
-                              item.marketId,
-                              currentPrice.toFixed(2),
-                              marketValue.toFixed(2),
-                            ].map((cell) =>
-                              new TableCell({
-                                children: [new Paragraph({ children: [new TextRun({ text: cell, size: 16 })] })],
-                              })
-                            ),
-                          });
-                        }),
-                      ],
-                    }),
-                    new Paragraph({ text: '' }),
-                  ])
+                        });
+                      }),
+                    ],
+                  }),
+                  new Paragraph({ text: '' }),
+                ])
                 : [
-                    new Paragraph({
-                      children: [new TextRun({ text: 'No portfolio holdings found.', italics: true, size: 20 })],
-                    }),
-                    new Paragraph({ text: '' }),
-                  ]),
+                  new Paragraph({
+                    children: [new TextRun({ text: 'No portfolio holdings found.', italics: true, size: 20 })],
+                  }),
+                  new Paragraph({ text: '' }),
+                ]),
               new Paragraph({
                 children: [
                   new TextRun({ text: 'WATCHLISTS', bold: true, size: 26, color: '1E40AF' }),
@@ -557,43 +557,43 @@ profileRoutes.get('/export', protect, async (req, res) => {
               new Paragraph({ text: '' }),
               ...(watchlists.length > 0
                 ? watchlists.flatMap((watchlist) => [
-                    new Paragraph({
-                      children: [new TextRun({ text: `Watchlist: ${watchlist.name}`, bold: true, size: 24 })],
-                    }),
-                    new Paragraph({ text: '' }),
-                    new Table({
-                      width: { size: 100, type: WidthType.PERCENTAGE },
-                      rows: [
-                        new TableRow({
-                          children: ['Symbol', 'Notes'].map((header) =>
-                            new TableCell({
-                              children: [new Paragraph({ children: [new TextRun({ text: header, bold: true, size: 18 })] })],
-                              shading: { fill: '2563EB' },
-                            })
-                          ),
-                        }),
-                        ...watchlist.items.map((item) =>
-                          new TableRow({
-                            children: [
-                              item.symbol,
-                              item.notes || '',
-                            ].map((cell) =>
-                              new TableCell({
-                                children: [new Paragraph({ children: [new TextRun({ text: cell, size: 16 })] })],
-                              })
-                            ),
+                  new Paragraph({
+                    children: [new TextRun({ text: `Watchlist: ${watchlist.name}`, bold: true, size: 24 })],
+                  }),
+                  new Paragraph({ text: '' }),
+                  new Table({
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    rows: [
+                      new TableRow({
+                        children: ['Symbol', 'Notes'].map((header) =>
+                          new TableCell({
+                            children: [new Paragraph({ children: [new TextRun({ text: header, bold: true, size: 18 })] })],
+                            shading: { fill: '2563EB' },
                           })
                         ),
-                      ],
-                    }),
-                    new Paragraph({ text: '' }),
-                  ])
+                      }),
+                      ...watchlist.items.map((item) =>
+                        new TableRow({
+                          children: [
+                            item.symbol,
+                            item.notes || '',
+                          ].map((cell) =>
+                            new TableCell({
+                              children: [new Paragraph({ children: [new TextRun({ text: cell, size: 16 })] })],
+                            })
+                          ),
+                        })
+                      ),
+                    ],
+                  }),
+                  new Paragraph({ text: '' }),
+                ])
                 : [
-                    new Paragraph({
-                      children: [new TextRun({ text: 'No watchlists found.', italics: true, size: 20 })],
-                    }),
-                    new Paragraph({ text: '' }),
-                  ]),
+                  new Paragraph({
+                    children: [new TextRun({ text: 'No watchlists found.', italics: true, size: 20 })],
+                  }),
+                  new Paragraph({ text: '' }),
+                ]),
             ],
           },
         ],
@@ -620,7 +620,7 @@ profileRoutes.get('/export', protect, async (req, res) => {
         doc.on('error', reject);
 
         // Title
-        doc.fontSize(24).fillColor('#2563EB').text('FinPulse Data Export', { align: 'center' });
+        doc.fontSize(24).fillColor('#2563EB').text('FinPulse AI Data Export', { align: 'center' });
         doc.moveDown();
 
         // User info

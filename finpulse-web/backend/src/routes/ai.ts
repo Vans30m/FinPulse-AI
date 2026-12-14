@@ -415,7 +415,7 @@ router.get('/score/:symbol', async (req: Request, res: Response) => {
   const symbolParam = req.params.symbol;
   const symbol = Array.isArray(symbolParam) ? symbolParam[0] : symbolParam;
   const upperSymbol = symbol.toUpperCase();
-  const cacheKey = `ai:score:${upperSymbol}`;
+  const cacheKey = `ai:score:v3:${upperSymbol}`;
   const refresh = req.query.refresh === 'true' || req.query.force === 'true';
   if (!refresh) {
     const cached = getAiCache(cacheKey);
@@ -451,8 +451,22 @@ router.get('/score/:symbol', async (req: Request, res: Response) => {
         generatedAt: new Date().toISOString(),
       };
 
-      const prompt = `Ticker ${upperSymbol}: price=${q?.price ?? tech.price}, changePct=${q?.changePercent ?? 'N/A'}%, PE=${q?.trailingPE ?? 'N/A'}, RSI=${tech.rsi}, MACD=${tech.macd}, Signal=${tech.signal}, SMA50=${tech.sma50}, SMA200=${tech.sma200}, Support=${tech.support}, Resistance=${tech.resistance}, QuantScore=${tech.aiScore}, Verdict=${tech.verdict}.
-Return raw JSON ONLY (keep support=${tech.support}, resistance=${tech.resistance}):
+      const fmtPrice = (v: number | null | undefined) =>
+        typeof v === 'number' && Number.isFinite(v)
+          ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : 'N/A';
+
+      const formatTextNums = (text: string) =>
+        text.replace(/\b(\d{4,})(\.\d+)?\b/g, (match, intPart, decPart = '') => {
+          const n = Number(intPart);
+          if (!decPart && ((n >= 1900 && n <= 2099) || text.includes(`${intPart}-day`))) {
+            return match;
+          }
+          return `${n.toLocaleString('en-US')}${decPart}`;
+        });
+
+      const prompt = `Ticker ${upperSymbol}: price=${fmtPrice(q?.price ?? tech.price)}, changePct=${q?.changePercent ?? 'N/A'}%, PE=${q?.trailingPE ?? 'N/A'}, RSI=${tech.rsi}, MACD=${fmtPrice(tech.macd)}, Signal=${fmtPrice(tech.signal)}, SMA50=${fmtPrice(tech.sma50)}, SMA200=${fmtPrice(tech.sma200)}, Support=${fmtPrice(tech.support)}, Resistance=${fmtPrice(tech.resistance)}, QuantScore=${tech.aiScore}, Trend=${tech.trend}, Momentum=${tech.momentum}, Verdict=${tech.verdict}.
+Keep your summary strictly consistent with Trend=${tech.trend}, Momentum=${tech.momentum}, and Verdict=${tech.verdict}, and format all numeric levels >= 1,000 with commas. Return raw JSON ONLY (keep support=${tech.support}, resistance=${tech.resistance}):
 {
   "symbol": "${upperSymbol}",
   "recommendation": "${tech.verdict}",
@@ -474,8 +488,14 @@ Return raw JSON ONLY (keep support=${tech.support}, resistance=${tech.resistance
             ...quantBase,
             ...llmRes.data,
             symbol: upperSymbol,
+            recommendation: tech.verdict,
+            trend: tech.trend,
+            momentum: tech.momentum,
+            aiScore: tech.aiScore,
             support: tech.support,
             resistance: tech.resistance,
+            summary: formatTextNums(String(llmRes.data.summary)),
+            keyPoints: llmRes.data.keyPoints.map((kp: any) => formatTextNums(String(kp))),
             generatedAt: new Date().toISOString(),
             aiSource: llmRes.provider,
           }

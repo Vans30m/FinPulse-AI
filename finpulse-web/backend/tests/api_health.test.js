@@ -30,7 +30,7 @@ describe('5. API Health & Error Resilience Tests (api_health.test.js)', () => {
       const { request, close } = await createTestApp((app) => {
         app.get('/', (req, res) => {
           res.status(200).json({
-            message: 'FinPulse-AI Backend API is running.',
+            message: 'FinPulse AI Backend API is running.',
             healthCheck: '/health',
             version: '1.0.0'
           });

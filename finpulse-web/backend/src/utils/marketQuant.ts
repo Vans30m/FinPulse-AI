@@ -45,7 +45,7 @@ export interface ComputedTechnicals {
   volatility: 'Low' | 'Medium' | 'High';
   risk: 'Low' | 'Medium' | 'High';
   trend: 'Bullish' | 'Bearish' | 'Neutral';
-  momentum: 'Strong Momentum' | 'Weak Momentum' | 'Neutral Momentum';
+  momentum: 'Strong Momentum' | 'Recovering Momentum' | 'Weak Momentum' | 'Softening Momentum' | 'Neutral Momentum';
   verdict: 'STRONG BUY' | 'BUY' | 'HOLD' | 'SELL' | 'STRONG SELL';
   recommendation: string;
   aiScore: number;
@@ -305,7 +305,7 @@ function calcMACD(closes: number[]): { macd: number | null; signal: number | nul
  */
 export async function computeTechnicals(symbol: string): Promise<ComputedTechnicals> {
   const upper = symbol.toUpperCase();
-  const cacheKey = `quant:technical:${upper}`;
+  const cacheKey = `quant:technical:v2:${upper}`;
   const cached = getAiCache<ComputedTechnicals>(cacheKey);
   if (cached) return cached;
 
@@ -313,6 +313,8 @@ export async function computeTechnicals(symbol: string): Promise<ComputedTechnic
     const bars = await fetchDailyBars(upper);
     const closes = bars.map((b) => b.close);
     const price = closes.length > 0 ? Number(closes[closes.length - 1].toFixed(2)) : null;
+    const fmtNum = (n: number) =>
+      n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const rsi = calcWilderRSI(closes, 14);
     const { macd, signal, histogram } = calcMACD(closes);
@@ -359,84 +361,92 @@ export async function computeTechnicals(symbol: string): Promise<ComputedTechnic
     if (rsi !== null) {
       if (rsi >= 70) {
         score -= 6;
-        reasons.push(`RSI(14) at ${rsi} indicates overbought territory; short-term pullback risk.`);
+        reasons.push(`RSI(14) at ${rsi.toFixed(2)} is in overbought territory, signaling pullback risk.`);
       } else if (rsi >= 55) {
         score += 14;
-        reasons.push(`RSI(14) at ${rsi} signals healthy bullish continuation without overbought extremes.`);
+        reasons.push(`RSI(14) at ${rsi.toFixed(2)} reflects sustained bullish momentum.`);
       } else if (rsi >= 45) {
         score += 2;
-        reasons.push(`RSI(14) at ${rsi} reflects balanced, neutral price momentum.`);
+        reasons.push(`RSI(14) at ${rsi.toFixed(2)} reflects neutral, balanced momentum.`);
       } else if (rsi >= 30) {
         score -= 10;
-        reasons.push(`RSI(14) at ${rsi} shows softening momentum and seller control.`);
+        reasons.push(`RSI(14) at ${rsi.toFixed(2)} indicates softening momentum and seller control.`);
       } else {
         score -= 4;
-        reasons.push(`RSI(14) at ${rsi} is deeply oversold; potential technical bounce zone.`);
+        reasons.push(`RSI(14) at ${rsi.toFixed(2)} is oversold, watching for stabilization.`);
       }
     }
 
     if (macd !== null && signal !== null) {
       if (macd > signal && macd > 0) {
         score += 16;
-        reasons.push(`MACD (${macd}) is positive above Signal (${signal}), confirming upward trend strength.`);
+        reasons.push(`MACD (${fmtNum(macd)}) stands above Signal (${fmtNum(signal)}) in positive territory.`);
       } else if (macd > signal) {
         score += 10;
-        reasons.push(`MACD (${macd}) crossed above Signal (${signal}), indicating recovering momentum.`);
+        reasons.push(`MACD (${fmtNum(macd)}) sits above Signal (${fmtNum(signal)}) while remaining below zero.`);
       } else if (macd < signal && macd < 0) {
         score -= 16;
-        reasons.push(`MACD (${macd}) remains negative below Signal (${signal}), pointing to bearish momentum.`);
+        reasons.push(`MACD (${fmtNum(macd)}) remains negative below Signal (${fmtNum(signal)}), reinforcing downward pressure.`);
       } else {
         score -= 8;
-        reasons.push(`MACD (${macd}) slipped below Signal (${signal}), showing fading short-term trend.`);
+        reasons.push(`MACD (${fmtNum(macd)}) slipped below Signal (${fmtNum(signal)}), indicating fading upside.`);
       }
     }
 
     if (price !== null && sma50 !== null) {
       if (price > sma50) {
         score += 10;
-        reasons.push(`Price (${price}) trades above its 50-day SMA (${sma50}), supporting medium-term strength.`);
+        reasons.push(`Price (${fmtNum(price)}) holds above its 50-day SMA (${fmtNum(sma50)}) support.`);
       } else {
         score -= 10;
-        reasons.push(`Price (${price}) trades below its 50-day SMA (${sma50}), acting as overhead resistance.`);
+        reasons.push(`Price (${fmtNum(price)}) trades below its 50-day SMA (${fmtNum(sma50)}), acting as overhead resistance.`);
       }
     }
 
     if (price !== null && sma200 !== null) {
       if (price > sma200) {
         score += 10;
-        reasons.push(`Price remains above the 200-day SMA (${sma200}), maintaining a structural uptrend.`);
+        reasons.push(`Price holds above its 200-day SMA (${fmtNum(sma200)}), preserving a long-term uptrend.`);
       } else {
         score -= 10;
-        reasons.push(`Price sits below the 200-day SMA (${sma200}), indicating long-term bearish pressure.`);
+        reasons.push(`Price remains below its 200-day SMA (${fmtNum(sma200)}), reflecting longer-term weakness.`);
       }
     }
 
     score = Math.max(0, Math.min(100, Math.round(score)));
 
     let verdict: ComputedTechnicals['verdict'] = 'HOLD';
-    let recommendation = 'Neutral consolidation — await clearer breakout';
+    let recommendation = 'Neutral consolidation awaiting clearer direction';
     if (score >= 76) {
       verdict = 'STRONG BUY';
       recommendation = 'Strong multi-timeframe bullish alignment';
     } else if (score >= 60) {
       verdict = 'BUY';
-      recommendation = 'Bullish momentum holding above key trend averages';
+      recommendation = 'Constructive trend above key moving averages';
     } else if (score <= 26) {
       verdict = 'STRONG SELL';
       recommendation = 'Broad technical weakness across momentum & moving averages';
     } else if (score <= 42) {
       verdict = 'SELL';
-      recommendation = 'Bearish momentum below moving average support';
+      recommendation = 'Bearish pressure below key moving averages';
     }
 
     const trend: ComputedTechnicals['trend'] =
       score >= 60 ? 'Bullish' : score <= 42 ? 'Bearish' : 'Neutral';
-    const momentum: ComputedTechnicals['momentum'] =
-      macd !== null && signal !== null && Math.abs(macd - signal) > 0.1
-        ? macd > signal
-          ? 'Strong Momentum'
-          : 'Weak Momentum'
-        : 'Neutral Momentum';
+    const hasMacdPair = macd !== null && signal !== null;
+    let momentum: ComputedTechnicals['momentum'] = 'Neutral Momentum';
+    if (score >= 60 && (!hasMacdPair || macd > signal) && (rsi === null || rsi >= 50)) {
+      momentum = 'Strong Momentum';
+    } else if (score <= 42) {
+      momentum =
+        hasMacdPair && macd > signal && rsi !== null && rsi >= 48
+          ? 'Recovering Momentum'
+          : 'Weak Momentum';
+    } else if (hasMacdPair && macd > signal && Math.abs(macd - signal) > 0.1) {
+      momentum = macd > 0 ? 'Strong Momentum' : 'Recovering Momentum';
+    } else if (hasMacdPair && macd < signal && Math.abs(macd - signal) > 0.1) {
+      momentum = macd < 0 ? 'Weak Momentum' : 'Softening Momentum';
+    }
 
     const confidence = Math.min(92, Math.max(45, 50 + Math.abs(score - 50) + (bars.length >= 200 ? 8 : 0)));
 
@@ -446,7 +456,7 @@ export async function computeTechnicals(symbol: string): Promise<ComputedTechnic
 
     const summary =
       bars.length >= 15
-        ? `${upper} scores ${score}/100 (${verdict}) on live Yahoo OHLCV data${rsi !== null ? ` with RSI(14) at ${rsi}` : ''}${macd !== null && signal !== null ? ` and MACD ${macd} vs Signal ${signal}` : ''}.`
+        ? `${upper} carries a ${verdict} reading (${score}/100) from daily OHLCV signals${rsi !== null ? `, with RSI(14) at ${rsi.toFixed(2)}` : ''}${hasMacdPair ? ` and MACD ${fmtNum(macd!)} vs Signal ${fmtNum(signal!)}` : ''}.`
         : `Insufficient historical OHLCV bars (${bars.length}) from Yahoo Finance to compute full technicals for ${upper}.`;
 
     const computed: ComputedTechnicals = {

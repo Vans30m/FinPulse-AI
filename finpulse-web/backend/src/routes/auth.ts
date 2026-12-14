@@ -257,15 +257,15 @@ async function sendNewsletterWelcomeEmail(email: string) {
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 600px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff; color: #0f172a;">
       <div style="margin-bottom: 20px;">
-        <h1 style="font-size: 22px; font-weight: 800; color: #0284c7; margin: 0 0 8px 0;">FinPulse<span style="color: #0369a1;">.ai</span></h1>
-        <p style="font-size: 14px; color: #64748b; margin: 0;">Institutional Market Brief & Computational Sentiment</p>
+        <h1 style="font-size: 22px; font-weight: 800; color: #0284c7; margin: 0 0 8px 0;">FinPulse <span style="color: #0369a1;">AI</span></h1>
+        <p style="font-size: 14px; color: #64748b; margin: 0;">Global Market Brief &amp; Research Analytics</p>
       </div>
       <h2 style="font-size: 18px; font-weight: 700; color: #0f172a; margin-top: 24px;">You're on the list!</h2>
-      <p style="font-size: 14px; line-height: 1.6; color: #334155;">Thank you for subscribing to the FinPulse AI daily market brief. Each morning before the opening bell, you will receive our quantitative breakdown of global indices, high-sentiment momentum picks, and computational market driver insights.</p>
+      <p style="font-size: 14px; line-height: 1.6; color: #334155;">Thank you for subscribing to the FinPulse AI daily market brief. Each morning before the opening bell, you will receive our quantitative breakdown of global indices, momentum updates, and market drivers.</p>
       <div style="padding: 16px; background-color: #f0f9ff; border-radius: 8px; border-left: 4px solid #0284c7; margin: 24px 0;">
-        <p style="margin: 0; color: #0369a1; font-weight: 600; font-size: 13px;">Next intelligence brief scheduled: Tomorrow at 08:00 AM UTC</p>
+        <p style="margin: 0; color: #0369a1; font-weight: 600; font-size: 13px;">Next brief scheduled: Tomorrow at 08:00 AM UTC</p>
       </div>
-      <p style="font-size: 12px; color: #94a3b8; margin-top: 32px; border-top: 1px solid #f1f5f9; padding-top: 16px;">You received this email because ${email} was subscribed on finpulse.ai. If this was not you, you can ignore this notice.</p>
+      <p style="font-size: 12px; color: #94a3b8; margin-top: 32px; border-top: 1px solid #f1f5f9; padding-top: 16px;">You received this email because ${email} was subscribed on FinPulse AI. If this was not you, you can ignore this notice.</p>
     </div>
   `;
 
@@ -353,7 +353,7 @@ router.post('/subscribe', authLimiter, async (req: any, res: any) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Subscribed to FinPulse Market Brief successfully!',
+      message: 'Subscribed to FinPulse AI Market Brief successfully!',
       email: cleanEmail
     });
   } catch (error: any) {
@@ -532,7 +532,7 @@ router.post('/verify-pin', authLimiter, async (req: any, res: any) => {
     if (!user) {
       return res.status(400).json({ error: 'User not found' });
     }
-    
+
     // If user has no PIN set, tell the frontend to navigate to set-pin flow
     if (!user.devicePin) {
       return res.status(200).json({ needsPinSetup: true, email: user.email });
@@ -551,7 +551,7 @@ router.post('/verify-pin', authLimiter, async (req: any, res: any) => {
     } else {
       const hash = crypto.createHmac('sha256', JWT_SECRET).update(pin).digest('hex');
       isMatch = (hash === user.devicePin);
-      
+
       if (!isMatch) {
         // Fallback check for PINs hashed with the old fallback key
         const oldHash = crypto.createHmac('sha256', 'fallback_secret').update(pin).digest('hex');

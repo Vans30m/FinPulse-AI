@@ -519,16 +519,15 @@ router.get('/portfolio/rolling-cagr', protect, async (req: AuthenticatedRequest,
     }
 
     const usdToInr = await getLiveUsdToInrRate();
-    const totalInvested = dbHoldings.reduce((sum: number, h: any) => {
+    const toMonthKey = (date: Date) =>
+      `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+
+    const holdingCostUsd = (h: any) => {
       const val = Math.abs(h.shares) * h.avgCost;
-      const valUSD = isDomesticHolding(h) ? val / usdToInr : val;
-      return sum + valUSD;
-    }, 0);
-    const totalBookedPL = dbHoldings.reduce((sum: number, h: any) => {
-      const val = h.bookedPL || 0;
-      const valUSD = isDomesticHolding(h) ? val / usdToInr : val;
-      return sum + valUSD;
-    }, 0);
+      return isDomesticHolding(h) ? val / usdToInr : val;
+    };
+
+    const totalInvested = dbHoldings.reduce((sum: number, h: any) => sum + holdingCostUsd(h), 0);
 
     const tickers = dbHoldings.map((h: any) => h.ticker.toUpperCase());
     const quotes = await fetchMultipleQuotes(tickers);
@@ -540,48 +539,114 @@ router.get('/portfolio/rolling-cagr', protect, async (req: AuthenticatedRequest,
       return sum + valUSD;
     }, 0);
 
-    const finalValue = currentValuation + totalBookedPL;
-
     let portfolioValues: any[] = [];
     const now = new Date();
-    const period1 = new Date(now);
-    period1.setFullYear(period1.getFullYear() - 1);
+    const period1 = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), 1));
 
     try {
-      const pHistory = await getPortfolioHistory(userId, period1, now);
-      if (pHistory && pHistory.length > 0) {
-        // Map available daily dates to months
-        const monthMap = new Map<string, number>();
-        pHistory.forEach((pt: any) => {
-          const mKey = pt.date.slice(0, 7); // "YYYY-MM"
-          monthMap.set(mKey, pt.value);
+      // Fetch monthly end-of-month close per holding ticker so value and invested step together by createdAt
+      const holdingMonthlyMaps = await Promise.all(
+        dbHoldings.map(async (h: any) => {
+          const createdMonth = toMonthKey(h.createdAt ? new Date(h.createdAt) : now);
+          const monthlyClose = new Map<string, number>();
+          try {
+            const chartRes = await yahooFinance.chart(h.ticker, {
+              period1,
+              period2: now,
+              interval: '1d'
+            });
+            for (const q of (chartRes.quotes || []) as any[]) {
+              const close = Number(q.close ?? q.adjClose ?? 0);
+              if (!Number.isFinite(close) || close <= 0) continue;
+              const qDate = q.date instanceof Date ? q.date : new Date(q.date);
+              monthlyClose.set(toMonthKey(qDate), close);
+            }
+          } catch {
+            // Fall back to avgCost when historical series is unavailable
+          }
+          return { holding: h, createdMonth, monthlyClose };
+        })
+      );
+
+      if (holdingMonthlyMaps.length > 0) {
+        const currentMonthKey = toMonthKey(now);
+        const allWindowMonths: string[] = [];
+        for (let i = 11; i >= 0; i--) {
+          const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+          allWindowMonths.push(toMonthKey(d));
+        }
+
+        const earliestHoldingMonth = holdingMonthlyMaps
+          .map(item => item.createdMonth)
+          .sort()[0] || currentMonthKey;
+
+        const activeMonths = allWindowMonths.filter(m => m >= earliestHoldingMonth);
+
+        const lastKnownPrice = new Map<string, number>();
+        holdingMonthlyMaps.forEach(({ holding }) => {
+          lastKnownPrice.set(holding.id, holding.avgCost);
         });
 
-        // Build continuous 12 months up to current month
-        for (let i = 11; i >= 0; i--) {
-          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-          const mKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-          const progress = (12 - i) / 12;
-          
-          let val = monthMap.get(mKey);
-          if (i === 0) {
-            val = finalValue;
-          } else if (val === undefined) {
-            // If historical month was before position purchase, use purchase cost baseline
-            val = totalInvested * (0.85 + 0.15 * progress);
-          }
+        activeMonths.forEach((mKey, idx) => {
+          let monthInvested = 0;
+          let monthValue = 0;
 
-          const stepInvested = totalInvested * (0.75 + 0.25 * progress);
+          holdingMonthlyMaps.forEach(({ holding, createdMonth, monthlyClose }) => {
+            const quoteClose = monthlyClose.get(mKey);
+            if (quoteClose && quoteClose > 0) {
+              lastKnownPrice.set(holding.id, quoteClose);
+            }
+
+            if (createdMonth > mKey) return;
+
+            monthInvested += holdingCostUsd(holding);
+
+            if (idx === activeMonths.length - 1 && mKey === currentMonthKey) {
+              const liveQuote = quotes[holding.ticker.toUpperCase()];
+              const livePrice =
+                typeof liveQuote?.price === 'number' && !isNaN(liveQuote.price)
+                  ? liveQuote.price
+                  : (lastKnownPrice.get(holding.id) ?? holding.avgCost);
+              const rawVal = Math.abs(holding.shares) * livePrice;
+              monthValue += isDomesticHolding(holding) ? rawVal / usdToInr : rawVal;
+            } else {
+              const histPrice = lastKnownPrice.get(holding.id) ?? holding.avgCost;
+              const rawVal = Math.abs(holding.shares) * histPrice;
+              monthValue += isDomesticHolding(holding) ? rawVal / usdToInr : rawVal;
+            }
+          });
+
           portfolioValues.push({
             month: mKey,
-            value: Math.round(val * 100) / 100,
-            invested: Math.round(stepInvested * 100) / 100,
-            profit: Math.round((val - stepInvested) * 100) / 100
+            value: Math.round(monthValue * 100) / 100,
+            invested: Math.round(monthInvested * 100) / 100,
+            profit: Math.round((monthValue - monthInvested) * 100) / 100
           });
+        });
+
+        // Ensure at least 2 points when all holdings were added in the current month
+        if (portfolioValues.length === 1) {
+          const prevMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+          const roundedInvested = Math.round(totalInvested * 100) / 100;
+          const roundedVal = Math.round(currentValuation * 100) / 100;
+          portfolioValues = [
+            {
+              month: toMonthKey(prevMonth),
+              value: roundedInvested,
+              invested: roundedInvested,
+              profit: 0
+            },
+            {
+              month: currentMonthKey,
+              value: roundedVal,
+              invested: roundedInvested,
+              profit: Math.round((roundedVal - roundedInvested) * 100) / 100
+            }
+          ];
         }
       }
     } catch (histErr) {
-      console.warn("Could not calculate full daily portfolio history, falling back to realistic trajectory:", histErr);
+      console.warn("Could not calculate full daily portfolio history:", histErr);
     }
 
     if (portfolioValues.length === 0) {

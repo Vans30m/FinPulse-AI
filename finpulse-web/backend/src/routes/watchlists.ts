@@ -26,6 +26,21 @@ function fetchQuoteWithTimeout(symbol: string, timeoutMs = 2500): Promise<any> {
   ]);
 }
 
+function enrichWatchlistItem(item: any, quote: any) {
+  return {
+    ...item,
+    name: quote?.shortName || quote?.longName || 'Stock Asset',
+    price: quote?.regularMarketPrice ?? null,
+    change: quote?.regularMarketChange ?? null,
+    changePercent: quote?.regularMarketChangePercent ?? null,
+    dayLow: quote?.regularMarketDayLow ?? null,
+    dayHigh: quote?.regularMarketDayHigh ?? null,
+    fiftyTwoWeekLow: quote?.fiftyTwoWeekLow ?? null,
+    fiftyTwoWeekHigh: quote?.fiftyTwoWeekHigh ?? null,
+    exchange: quote?.exchange ?? 'GLOBAL',
+  };
+}
+
 // GET /api/watchlists
 router.get('/watchlists', protect, async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -72,17 +87,7 @@ router.get('/watchlists', protect, async (req: AuthenticatedRequest, res: Respon
     // Map watchlists with enriched items
     const enrichedWatchlists = watchlists.map(w => ({
       ...w,
-      items: w.items.map(i => {
-        const quote = quotesMap[i.symbol.toUpperCase()];
-        return {
-          ...i,
-          name: quote?.shortName || quote?.longName || 'Stock Asset',
-          price: quote?.regularMarketPrice ?? null,
-          change: quote?.regularMarketChange ?? null,
-          changePercent: quote?.regularMarketChangePercent ?? null,
-          exchange: quote?.exchange ?? 'GLOBAL'
-        };
-      })
+      items: w.items.map(i => enrichWatchlistItem(i, quotesMap[i.symbol.toUpperCase()]))
     }));
 
     res.json(enrichedWatchlists);
@@ -157,6 +162,42 @@ router.post('/watchlists', protect, async (req: AuthenticatedRequest, res: Respo
     res.status(201).json(newWatchlist);
   } catch (error: any) {
     console.error('Failed to create watchlist:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// PATCH /api/watchlists/:id
+router.patch('/watchlists/:id', protect, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.userId;
+    const id = String(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const rawName = req.body.name;
+    const trimmedName = typeof rawName === 'string' ? rawName.trim() : '';
+    if (!trimmedName || trimmedName.length > 100) {
+      return res.status(400).json({ error: 'Watchlist name must be between 1 and 100 characters' });
+    }
+
+    const watchlist = await prisma.watchlist.findFirst({
+      where: { id, userId }
+    });
+
+    if (!watchlist) {
+      return res.status(404).json({ error: 'Watchlist not found' });
+    }
+
+    const updated = await prisma.watchlist.update({
+      where: { id },
+      data: { name: trimmedName }
+    });
+
+    res.json(updated);
+  } catch (error: any) {
+    console.error('Failed to rename watchlist:', error.message);
     res.status(500).json({ error: error.message });
   }
 });
@@ -248,18 +289,50 @@ router.post('/watchlists/:listId/items', protect, async (req: AuthenticatedReque
       console.error('Failed to fetch quote for new watchlist item:', err.message);
     }
 
-    const enrichedItem = {
-      ...item,
-      name: quote?.shortName || quote?.longName || 'Stock Asset',
-      price: quote?.regularMarketPrice ?? null,
-      change: quote?.regularMarketChange ?? null,
-      changePercent: quote?.regularMarketChangePercent ?? null,
-      exchange: quote?.exchange ?? 'GLOBAL'
-    };
+    const enrichedItem = enrichWatchlistItem(item, quote);
 
     res.status(201).json(enrichedItem);
   } catch (error: any) {
     console.error('Failed to add watchlist item:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// PUT /api/watchlists/items/:itemId
+router.put('/watchlists/items/:itemId', protect, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.userId;
+    const itemId = String(req.params.itemId);
+    const { notes } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    if (notes !== undefined && notes !== null && (typeof notes !== 'string' || notes.length > 500)) {
+      return res.status(400).json({ error: 'Notes must be a string under 500 characters' });
+    }
+
+    const item = await prisma.watchlistItem.findUnique({
+      where: { id: itemId },
+      include: { watchlist: true }
+    });
+
+    if (!item || item.watchlist.userId !== userId) {
+      return res.status(404).json({ error: 'Watchlist item not found' });
+    }
+
+    const trimmedNotes = typeof notes === 'string' ? notes.trim() : '';
+    const updated = await prisma.watchlistItem.update({
+      where: { id: itemId },
+      data: {
+        notes: trimmedNotes ? trimmedNotes : null,
+      }
+    });
+
+    res.json(updated);
+  } catch (error: any) {
+    console.error('Failed to update watchlist item:', error.message);
     res.status(500).json({ error: error.message });
   }
 });
@@ -328,22 +401,27 @@ function computeQuantitativeRankings(
     if (!q) continue;
 
     let score = 55 + q.changePercent * 5;
-    let rangeNote = '';
+    let rangeLabel = '';
     if (q.fiftyTwoWeekHigh && q.fiftyTwoWeekLow && q.fiftyTwoWeekHigh > q.fiftyTwoWeekLow) {
       const pos = ((q.price - q.fiftyTwoWeekLow) / (q.fiftyTwoWeekHigh - q.fiftyTwoWeekLow)) * 100;
       score += (pos - 50) * 0.35;
-      rangeNote = `, ${pos.toFixed(0)}% of 52W range`;
+      rangeLabel = pos >= 70 ? ', trading near 52W high' : pos <= 30 ? ', trading near 52W low' : ', mid 52W range';
     }
     if (q.trailingPE && q.trailingPE > 0 && q.trailingPE < 25) {
       score += 5;
     }
 
     const clamped = Math.max(15, Math.min(96, Math.round(score)));
-    const pctText = `${q.changePercent >= 0 ? '+' : ''}${q.changePercent.toFixed(2)}%`;
+    const momentumLabel = q.changePercent > 0.75
+      ? 'Positive session momentum'
+      : q.changePercent < -0.75
+        ? 'Soft intraday momentum'
+        : 'Steady session action';
+    const peLabel = q.trailingPE ? `, P/E ${q.trailingPE.toFixed(1)}` : '';
     ranked.push({
       symbol: sym,
       score: clamped,
-      reason: `Live price ${q.price} (${pctText}${rangeNote}${q.trailingPE ? `, P/E ${q.trailingPE.toFixed(1)}` : ''}).`,
+      reason: `${momentumLabel}${rangeLabel}${peLabel}.`,
     });
   }
 
@@ -363,7 +441,7 @@ async function queryLLMForRankings(
 
   const rankingPrompt = `Rank these watchlist stocks by live strength and fundamentals:
 ${quoteLines.join(' | ')}
-Return ONLY a valid JSON array of objects: [{"symbol":"TICKER","score":0-100,"reason":"concise <14 words"}]. No markdown.`;
+Return ONLY a valid JSON array of objects: [{"symbol":"TICKER","score":0-100,"reason":"concise <14 words summarizing valuation, trend, or momentum without quoting stock prices or percentages"}]. No markdown.`;
 
   const llmRes = await callUnifiedLLM(rankingPrompt, {
     maxTokens: 700,
@@ -408,7 +486,7 @@ router.get('/watchlists/:id/ai-rankings', protect, async (req: AuthenticatedRequ
 
     const refresh = req.query.refresh === 'true';
     const symbolsKey = symbols.slice().sort().join(',');
-    const cacheKey = `ai:watchlist-rankings:${watchlistId}:${symbolsKey}`;
+    const cacheKey = `ai:watchlist-rankings:v2:${watchlistId}:${symbolsKey}`;
     if (!refresh) {
       const cached = getAiCache(cacheKey);
       if (cached) return res.json(cached);
