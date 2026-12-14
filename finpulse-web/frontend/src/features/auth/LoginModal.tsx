@@ -6,9 +6,9 @@ import API_BASE_URL, { apiFetch, ApiRequestError } from "../../config/api";
 import Logo from '../../assets/Logo.png';
 
 const LABEL_CLASS = 'block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400 mb-1.5';
-const INPUT_CLASS = 'w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-[#141414] focus:outline-none transition-colors';
-const PRIMARY_BTN_CLASS = 'w-full rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2';
-const ICON_BOX_CLASS = 'mb-5 flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#171717] text-blue-600 dark:text-blue-500';
+const INPUT_CLASS = 'w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-400 focus:bg-white dark:focus:bg-[#141414] focus:outline-none transition-colors';
+const PRIMARY_BTN_CLASS = 'w-full rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2';
+const ICON_BOX_CLASS = 'mb-5 flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#171717] text-blue-600 dark:text-blue-400';
 const ERROR_BOX_CLASS = 'mt-4 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 text-center';
 
 function SpinnerLabel({ label }: { label: string }) {
@@ -95,7 +95,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                     name: data.user.name || data.user.email.split('@')[0],
                   },
                 }),
-              }).catch(() => {});
+              }).catch(() => { });
             }
 
             if (data.hasPin) {
@@ -256,7 +256,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                   name: data.user.name || data.user.email.split('@')[0],
                 },
               }),
-            }).catch(() => {});
+            }).catch(() => { });
           }
           setStep('profile-setup');
         } else {
@@ -537,7 +537,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                       document.documentElement.classList.remove('dark');
                     }
                   }
-                } catch {}
+                } catch { }
               }
               sessionStorage.setItem('finpulse_pin_verified', 'true');
               setIsSuccess(true);
@@ -592,9 +592,9 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
         <div className="relative hidden md:flex md:w-[42%] flex-col justify-between bg-slate-50 dark:bg-[#0A0A0A] border-r border-slate-200 dark:border-[#242424] p-8 lg:p-9">
           <div>
             <div className="flex items-center gap-2 mb-6">
-              <img src={Logo} alt="FinPulse" className="h-8 w-8 shrink-0 object-contain" />
+              <img src={Logo} alt="FinPulse AI" className="h-8 w-8 shrink-0 object-contain" />
               <span className="font-bold text-base tracking-tight text-slate-900 dark:text-white">
-                FinPulse<span className="text-blue-600 dark:text-blue-500 font-extrabold">.ai</span>
+                FinPulse <span className="text-blue-600 dark:text-blue-400 font-extrabold">AI</span>
               </span>
             </div>
 
@@ -607,7 +607,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
           </div>
 
           <div className="my-6 space-y-3 border-t border-slate-200 dark:border-[#242424] pt-6">
-            <div className="border-l-2 border-blue-600 dark:border-blue-500 pl-3">
+            <div className="border-l-2 border-blue-600 dark:border-blue-400 pl-3">
               <p className="text-xs font-semibold text-slate-900 dark:text-white">Equities &amp; Market Feeds</p>
               <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">NSE, BSE &amp; US market quotes</p>
             </div>
@@ -646,13 +646,13 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
             {step === 'email' && (
               <div className="animate-in slide-in-from-right-4 fade-in duration-200">
                 <div className="mb-5 flex md:hidden items-center gap-2">
-                  <img src={Logo} alt="FinPulse" className="h-7 w-7 shrink-0 object-contain" />
+                  <img src={Logo} alt="FinPulse AI" className="h-7 w-7 shrink-0 object-contain" />
                   <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-white">
-                    FinPulse<span className="text-blue-600 dark:text-blue-500 font-extrabold">.ai</span>
+                    FinPulse <span className="text-blue-600 dark:text-blue-400 font-extrabold">AI</span>
                   </span>
                 </div>
                 <h2 className="mb-5 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  {isRegisterMode ? 'Create your account' : 'Sign in to FinPulse'}
+                  {isRegisterMode ? 'Create your account' : 'Sign in to FinPulse AI'}
                 </h2>
 
                 {/* Tab selector */}
@@ -661,7 +661,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                     type="button"
                     onClick={() => { setIsRegisterMode(false); setError(''); }}
                     className={`flex-1 pb-2.5 text-sm font-semibold border-b-2 transition-colors ${!isRegisterMode
-                      ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-500'
+                      ? 'border-blue-600 dark:border-blue-400 text-blue-600 dark:text-blue-400'
                       : 'border-transparent text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white'
                       }`}
                   >
@@ -671,7 +671,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                     type="button"
                     onClick={() => { setIsRegisterMode(true); setError(''); }}
                     className={`flex-1 pb-2.5 text-sm font-semibold border-b-2 transition-colors ${isRegisterMode
-                      ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-500'
+                      ? 'border-blue-600 dark:border-blue-400 text-blue-600 dark:text-blue-400'
                       : 'border-transparent text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white'
                       }`}
                   >
@@ -719,7 +719,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                       <button
                         type="button"
                         onClick={() => { setStep('forgot-password'); setError(''); }}
-                        className="text-xs font-medium text-blue-600 dark:text-blue-500 hover:underline focus:outline-none"
+                        className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline focus:outline-none"
                       >
                         Forgot password?
                       </button>
@@ -1109,15 +1109,14 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                           return (
                             <div
                               key={i}
-                              className={`flex h-12 flex-1 items-center justify-center rounded-lg border font-mono transition-colors duration-150 ${
-                                loading
+                              className={`flex h-12 flex-1 items-center justify-center rounded-lg border font-mono transition-colors duration-150 ${loading
                                   ? 'border-slate-200 dark:border-[#242424] bg-slate-100/60 dark:bg-[#171717] opacity-60'
                                   : isFocused
-                                  ? 'border-blue-600 dark:border-blue-500 bg-white dark:bg-[#171717] ring-2 ring-blue-600/15 dark:ring-blue-500/20'
-                                  : isFilled
-                                  ? 'border-slate-300 dark:border-[#333333] bg-slate-100/70 dark:bg-[#171717]'
-                                  : 'border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A]'
-                              }`}
+                                    ? 'border-blue-600 dark:border-blue-400 bg-white dark:bg-[#171717] ring-2 ring-blue-600/15 dark:ring-blue-400/20'
+                                    : isFilled
+                                      ? 'border-slate-300 dark:border-[#333333] bg-slate-100/70 dark:bg-[#171717]'
+                                      : 'border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A]'
+                                }`}
                             >
                               {isFilled ? (
                                 <span className="h-2 w-2 rounded-full bg-slate-900 dark:bg-white" />
@@ -1129,7 +1128,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
 
                       {loading && (
                         <div className="mt-4 flex items-center justify-center">
-                          <svg className="animate-spin h-4 w-4 text-blue-600 dark:text-blue-500" fill="none" viewBox="0 0 24 24">
+                          <svg className="animate-spin h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24">
                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                           </svg>
@@ -1145,7 +1144,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, onLogout }
                   <button
                     type="button"
                     onClick={handleForgotPinClick}
-                    className="mt-4 w-full text-center text-xs font-semibold text-blue-600 dark:text-blue-500 hover:underline"
+                    className="mt-4 w-full text-center text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                   >
                     Forgot PIN?
                   </button>

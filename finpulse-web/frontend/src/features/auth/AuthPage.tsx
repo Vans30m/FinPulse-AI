@@ -16,14 +16,14 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center bg-slate-50 dark:bg-[#0A0A0A] text-slate-900 dark:text-slate-200 transition-colors duration-300 relative overflow-hidden">
-      
+
       {/* Background Grid Layer */}
       <div className="absolute inset-0 pointer-events-none z-0 bg-grid opacity-60 dark:opacity-40" />
 
       {/* Top Navigation Bar (Minimal) */}
       <div className="absolute top-0 w-full p-6 z-20 flex justify-between items-center">
-        <Link 
-          to="/" 
+        <Link
+          to="/"
           className="flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -33,13 +33,13 @@ export default function AuthPage() {
 
       {/* Centered Auth Card */}
       <div className="relative z-10 w-full max-w-md mx-auto px-4 sm:px-0 animate-in fade-in zoom-in-95 duration-300">
-        
+
         {/* Brand Header */}
         <div className="flex flex-col items-center mb-7">
           <div className="flex items-center gap-2 mb-3">
-            <img src={Logo} alt="FinPulse" className="h-9 w-9 shrink-0 object-contain" />
+            <img src={Logo} alt="FinPulse AI" className="h-9 w-9 shrink-0 object-contain" />
             <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white">
-              FinPulse<span className="text-blue-600 dark:text-blue-500 font-extrabold">.ai</span>
+              FinPulse <span className="text-blue-600 dark:text-blue-400 font-extrabold">AI</span>
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400">
@@ -50,7 +50,7 @@ export default function AuthPage() {
         {/* Auth Form Card */}
         <div className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-7 sm:p-8 shadow-sm dark:shadow-none">
           <form onSubmit={handleSubmit} className="space-y-4">
-            
+
             {/* Email Input */}
             <div className="space-y-1.5">
               <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
@@ -61,7 +61,7 @@ export default function AuthPage() {
                 <input
                   type="email"
                   required
-                  className="w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A] pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-[#141414] focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A] pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-400 focus:bg-white dark:focus:bg-[#141414] focus:outline-none transition-colors"
                 />
               </div>
             </div>
@@ -73,7 +73,7 @@ export default function AuthPage() {
                   Password
                 </label>
                 {!isSignUp && (
-                  <a href="#" className="text-xs font-medium text-blue-600 dark:text-blue-500 hover:underline">
+                  <a href="#" className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">
                     Forgot password?
                   </a>
                 )}
@@ -83,7 +83,7 @@ export default function AuthPage() {
                 <input
                   type={showPassword ? "text" : "password"}
                   required
-                  className="w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A] pl-10 pr-10 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-[#141414] focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#0A0A0A] pl-10 pr-10 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-400 focus:bg-white dark:focus:bg-[#141414] focus:outline-none transition-colors"
                 />
                 <button
                   type="button"
@@ -98,7 +98,7 @@ export default function AuthPage() {
             {/* Submit Button */}
             <button
               type="submit"
-              className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 py-2.5 text-sm font-semibold text-white transition-colors mt-2"
+              className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 py-2.5 text-sm font-semibold text-white transition-colors mt-2"
             >
               {isSignUp ? 'Create Account' : 'Sign In'}
             </button>
@@ -128,9 +128,9 @@ export default function AuthPage() {
         {/* Toggle Sign Up / Login */}
         <div className="mt-6 text-center text-sm text-slate-500 dark:text-neutral-400">
           {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
-          <button 
+          <button
             onClick={() => setIsSignUp(!isSignUp)}
-            className="font-semibold text-blue-600 dark:text-blue-500 hover:underline"
+            className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
           >
             {isSignUp ? 'Sign In' : 'Create one'}
           </button>

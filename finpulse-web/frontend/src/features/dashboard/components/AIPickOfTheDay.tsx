@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { AlertCircle, RotateCcw, ShieldAlert, Calendar } from "lucide-react";
+import { AlertCircle, RotateCcw } from "lucide-react";
 import { getAIPickOfTheDay, type AIPickOfTheDayData } from "../../../services/marketService";
 import { useChart } from "../../../context/ChartContext";
 
@@ -63,24 +63,25 @@ export default function AIPickOfTheDay({ className = "" }: { className?: string 
   }, []);
   if (isLoading) {
     return (
-      <div className="bg-white dark:bg-[#111111] p-4 sm:p-5 rounded-lg border border-slate-200 dark:border-[#242424] shadow-sm flex items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#111111] p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-[#242424] shadow-xs flex items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white block">Market Pick of the Day</span>
+          <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight block">Market Pick of the Day</span>
           <p className="text-xs text-slate-500 dark:text-neutral-400">Loading daily highlight…</p>
         </div>
-        <div className="h-7 w-20 bg-slate-100 dark:bg-[#1C1C1C] rounded animate-pulse shrink-0" />
+        <div className="h-7 w-20 bg-slate-100 dark:bg-[#1C1C1C] rounded-md animate-pulse shrink-0" />
       </div>
     );
   }
 
   if (errorMsg && !data) {
     return (
-      <div className="bg-white dark:bg-[#111111] p-5 rounded-lg border border-rose-200 dark:border-rose-950 shadow-sm flex flex-col items-center justify-center text-center gap-3">
+      <div className="bg-white dark:bg-[#111111] p-5 rounded-xl border border-rose-200 dark:border-rose-950 shadow-xs flex flex-col items-center justify-center text-center gap-3">
         <AlertCircle className="h-8 w-8 text-rose-500" />
         <p className="text-xs text-slate-500 dark:text-neutral-400 font-semibold">{errorMsg}</p>
         <button
+          type="button"
           onClick={() => fetchPick(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-md text-xs font-bold transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
         >
           <RotateCcw className="h-3 w-3" /> Retry Scan
         </button>
@@ -99,54 +100,49 @@ export default function AIPickOfTheDay({ className = "" }: { className?: string 
   };
 
   const cSymbol = getCurrencySymbol(brief.symbol);
+  const basePrice = brief.currentPrice > 0 ? brief.currentPrice : brief.stopLoss;
+  const upsidePct = basePrice > 0 ? ((brief.target - basePrice) / basePrice) * 100 : 0;
 
   const getRecColors = (rec: string) => {
     const r = (rec || "").toLowerCase();
-    if (r.includes("strong buy") || r.includes("buy")) return "bg-emerald-500/10 text-emerald-500 border-emerald-500/30";
-    if (r.includes("hold")) return "bg-amber-500/10 text-amber-500 border-amber-500/30";
-    return "bg-rose-500/10 text-rose-500 border-rose-500/30";
+    if (r.includes("strong buy") || r.includes("buy")) return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25";
+    if (r.includes("hold")) return "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25";
+    return "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25";
   };
 
   const getRiskColors = (risk: string) => {
     const r = (risk || "").toLowerCase();
-    if (r === "low") return "text-emerald-500 bg-emerald-500/10 border border-emerald-500/25";
-    if (r === "high") return "text-rose-500 bg-rose-500/10 border border-rose-500/25";
-    return "text-amber-500 bg-amber-500/10 border border-amber-500/25";
+    if (r === "low") return "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20";
+    if (r === "high") return "text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20";
+    return "text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20";
   };
 
   return (
-    <div className={`bg-white dark:bg-[#111111] p-5 sm:p-6 rounded-lg border border-slate-200 dark:border-[#242424] transition-all duration-200 relative overflow-hidden ${className}`}>
-      {/* Main vertical layout container */}
-      <div className="flex flex-col justify-between h-full gap-4 z-10 w-full">
-        
+    <div className={`bg-white dark:bg-[#111111] p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-[#242424] shadow-xs transition-colors relative overflow-hidden ${className}`}>
+      <div className="flex flex-col justify-between h-full gap-3.5 sm:gap-4 z-10 w-full">
+
         {/* Top Header Controls */}
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#242424] pb-3">
-          <div className="flex items-center gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs sm:text-sm font-bold uppercase text-slate-900 dark:text-white">
-                  AI Pick of the Day
-                </h3>
-                <span className="px-2 py-0.5 bg-slate-100 dark:bg-[#1C1C1C] text-slate-700 dark:text-neutral-300 text-[10px] font-mono font-bold rounded border border-slate-200 dark:border-[#242424]">
-                  SCORE {brief.aiScore}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">
-                Daily equity selection based on quantitative analysis.
-              </p>
-            </div>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-[#242424] pb-3.5">
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Market Pick of the Day
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+              Daily equity spotlight selected from quantitative screeners
+            </p>
           </div>
           <button
+            type="button"
             onClick={() => fetchPick(true)}
-            className="p-1.5 rounded-md border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#171717] text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
+            className="p-1.5 rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#171717] text-slate-500 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white transition-colors shrink-0 cursor-pointer"
             title="Generate New Pick"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
-        
+
         {/* Stock Info Row */}
-        <div className="flex items-center justify-between mt-1">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() =>
@@ -159,52 +155,61 @@ export default function AIPickOfTheDay({ className = "" }: { className?: string 
                 price: brief.currentPrice,
               })
             }
-            className="flex items-baseline gap-2 text-left group cursor-pointer"
+            className="flex flex-wrap items-baseline gap-2 text-left group cursor-pointer min-w-0"
             title={`View ${brief.symbol} charts and details`}
           >
-            <h3 className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors tracking-tight">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors tracking-tight">
               {brief.symbol}
             </h3>
-            <span className="text-xs text-slate-500 dark:text-neutral-400 font-medium group-hover:text-slate-700 dark:group-hover:text-neutral-200 transition-colors">
+            <span className="text-xs text-slate-500 dark:text-neutral-400 font-medium group-hover:text-slate-700 dark:group-hover:text-neutral-200 transition-colors truncate">
               {brief.company}
             </span>
           </button>
 
-          <span className={`text-[9px] font-bold px-2.5 py-1 rounded border uppercase tracking-wider ${getRecColors(brief.recommendation)}`}>
+          <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md border uppercase tracking-wider shrink-0 ${getRecColors(brief.recommendation)}`}>
             {brief.recommendation}
           </span>
         </div>
 
         {/* Description text */}
-        <p className="text-slate-600 dark:text-neutral-300 font-normal text-xs leading-relaxed">
+        <p className="text-slate-600 dark:text-neutral-300 font-normal text-xs sm:text-[13px] leading-relaxed">
           {brief.summary}
         </p>
 
         {/* Bottom Section: Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* Box 1: Target Price & Stop Loss */}
-          <div className="bg-slate-50 dark:bg-[#141414] p-3 rounded-md border border-slate-200 dark:border-[#242424] flex justify-between items-center px-4">
+          <div className="bg-slate-50/70 dark:bg-[#141414] p-3.5 rounded-lg border border-slate-200 dark:border-[#242424] flex justify-between items-center gap-3">
             <div>
-              <span className="text-[9px] uppercase font-bold text-slate-400 dark:text-neutral-500 tracking-wider">Target Price</span>
-              <p className="text-base font-bold text-emerald-500 mt-0.5">{cSymbol}{brief.target.toFixed(2)}</p>
+              <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-neutral-400 tracking-wider block">Target Price</span>
+              <p className="text-base font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">{cSymbol}{brief.target.toFixed(2)}</p>
             </div>
-            <div className="h-6 w-px bg-slate-200 dark:bg-[#242424]" />
+            {brief.currentPrice > 0 && (
+              <>
+                <div className="h-7 w-px bg-slate-200 dark:bg-[#242424]" />
+                <div className="text-center">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-neutral-400 tracking-wider block">Current</span>
+                  <p className="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white mt-0.5">{cSymbol}{brief.currentPrice.toFixed(2)}</p>
+                </div>
+              </>
+            )}
+            <div className="h-7 w-px bg-slate-200 dark:bg-[#242424]" />
             <div className="text-right">
-              <span className="text-[9px] uppercase font-bold text-slate-400 dark:text-neutral-500 tracking-wider">Stop Loss</span>
-              <p className="text-base font-bold text-rose-500 mt-0.5">{cSymbol}{brief.stopLoss.toFixed(2)}</p>
+              <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-neutral-400 tracking-wider block">Stop Loss</span>
+              <p className="text-base font-extrabold font-mono text-rose-600 dark:text-rose-400 mt-0.5">{cSymbol}{brief.stopLoss.toFixed(2)}</p>
             </div>
           </div>
 
           {/* Box 2: Risk & Holding Profile */}
-          <div className="bg-slate-50 dark:bg-[#141414] p-3 rounded-md border border-slate-200 dark:border-[#242424] flex justify-between items-center px-4">
+          <div className="bg-slate-50/70 dark:bg-[#141414] p-3.5 rounded-lg border border-slate-200 dark:border-[#242424] flex justify-between items-center">
             <div>
-              <span className="text-[9px] uppercase font-bold text-slate-400 dark:text-neutral-500 block tracking-wider">Holding Period</span>
+              <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-neutral-400 block tracking-wider">Holding Period</span>
               <span className="text-xs font-semibold text-slate-800 dark:text-neutral-200 block mt-0.5">{brief.holdingPeriod}</span>
             </div>
-            <div className="h-6 w-px bg-slate-200 dark:bg-[#242424]" />
+            <div className="h-7 w-px bg-slate-200 dark:bg-[#242424]" />
             <div className="text-right">
-              <span className="text-[9px] uppercase font-bold text-slate-400 dark:text-neutral-500 block tracking-wider">Risk Profile</span>
-              <span className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase leading-tight mt-0.5 inline-block ${getRiskColors(brief.risk)}`}>
+              <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-neutral-400 block tracking-wider">Risk Profile</span>
+              <span className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase leading-tight mt-0.5 inline-block ${getRiskColors(brief.risk)}`}>
                 {brief.risk}
               </span>
             </div>
@@ -212,28 +217,28 @@ export default function AIPickOfTheDay({ className = "" }: { className?: string 
 
           {/* Box 3: Score & Upside Row */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-slate-50 dark:bg-[#141414] p-3 rounded-md border border-slate-200 dark:border-[#242424] flex flex-col justify-center px-4">
-              <span className="text-[9px] uppercase font-bold text-slate-400 dark:text-neutral-500 block tracking-wider">AI Score</span>
+            <div className="bg-slate-50/70 dark:bg-[#141414] p-3.5 rounded-lg border border-slate-200 dark:border-[#242424] flex flex-col justify-center">
+              <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-neutral-400 block tracking-wider">Quant Score</span>
               <div className="flex items-baseline gap-0.5 mt-0.5">
-                <p className="text-base font-bold text-slate-900 dark:text-white">{brief.aiScore}</p>
-                <span className="text-[9px] font-semibold text-slate-400 dark:text-neutral-500">/100</span>
+                <p className="text-base font-extrabold font-mono text-slate-900 dark:text-white">{brief.aiScore}</p>
+                <span className="text-[10px] font-mono text-slate-400 dark:text-neutral-500">/100</span>
               </div>
             </div>
-            <div className="bg-slate-50 dark:bg-[#141414] p-3 rounded-md border border-slate-200 dark:border-[#242424] flex flex-col justify-center px-4">
-              <span className="text-[9px] uppercase font-bold text-slate-400 dark:text-neutral-500 block tracking-wider">Potential Upside</span>
-              <p className="text-base font-bold text-emerald-500 mt-0.5">
-                +{(((brief.target - brief.stopLoss) / brief.stopLoss) * 100).toFixed(1)}%
+            <div className="bg-slate-50/70 dark:bg-[#141414] p-3.5 rounded-lg border border-slate-200 dark:border-[#242424] flex flex-col justify-center">
+              <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-neutral-400 block tracking-wider">Potential Upside</span>
+              <p className={`text-base font-extrabold font-mono mt-0.5 ${upsidePct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                {upsidePct >= 0 ? "+" : ""}{upsidePct.toFixed(1)}%
               </p>
             </div>
           </div>
 
           {/* Box 4: Confidence Bar */}
-          <div className="bg-slate-50 dark:bg-[#141414] p-3 rounded-md border border-slate-200 dark:border-[#242424] flex flex-col justify-center px-4">
-            <div className="flex justify-between items-center text-[10px] font-bold text-slate-400 dark:text-neutral-500 uppercase tracking-wider mb-1.5">
-              <span>AI Target Confidence</span>
+          <div className="bg-slate-50/70 dark:bg-[#141414] p-3.5 rounded-lg border border-slate-200 dark:border-[#242424] flex flex-col justify-center">
+            <div className="flex justify-between items-center text-[10px] font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-wider mb-1.5">
+              <span>Target Confidence</span>
               <span className="text-slate-900 dark:text-white font-mono font-bold">{brief.confidence}%</span>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-[#202020] rounded-full h-1.5 relative overflow-hidden">
+            <div className="w-full bg-slate-200 dark:bg-[#222222] rounded-full h-1.5 relative overflow-hidden">
               <div
                 className="bg-emerald-500 h-full rounded-full"
                 style={{ width: `${brief.confidence}%` }}>
@@ -243,7 +248,7 @@ export default function AIPickOfTheDay({ className = "" }: { className?: string 
         </div>
 
         {/* Last Updated Timestamp */}
-        <div className="pt-2 text-center text-[9px] font-mono uppercase tracking-wider text-slate-400 dark:text-neutral-500 border-t border-slate-100 dark:border-[#242424]">
+        <div className="pt-2.5 text-center text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-neutral-500 border-t border-slate-100 dark:border-[#242424]">
           Updated: {new Date(brief.generatedAt).toLocaleString()}
         </div>
       </div>
