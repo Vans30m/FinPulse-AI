@@ -132,9 +132,9 @@ export default function CumulativeReturnChart({
     let portSeries: ISeriesApi<"Area"> | null = null;
     if (showPortfolio) {
       portSeries = chart.addAreaSeries({
-        lineColor: isDark ? "#2563eb" : "#2563eb",
-        topColor: isDark ? "rgba(37, 99, 235, 0.24)" : "rgba(37, 99, 235, 0.18)",
-        bottomColor: isDark ? "rgba(37, 99, 235, 0.01)" : "rgba(37, 99, 235, 0.00)",
+        lineColor: isDark ? "#60a5fa" : "#2563eb",
+        topColor: isDark ? "rgba(96, 165, 250, 0.24)" : "rgba(37, 99, 235, 0.18)",
+        bottomColor: isDark ? "rgba(96, 165, 250, 0.01)" : "rgba(37, 99, 235, 0.00)",
         lineWidth: 2,
         lineType: LineType.Curved,
         priceLineVisible: false,
@@ -227,10 +227,10 @@ export default function CumulativeReturnChart({
 
           {activePoint && (
             <>
-              <div className="flex items-center gap-1.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-600/25 px-2 py-0.5 rounded-md shadow-xs">
-                <span className="h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-500" />
+              <div className="flex items-center gap-1.5 bg-blue-50 dark:bg-blue-400/15 border border-blue-200 dark:border-blue-400/30 px-2 py-0.5 rounded-md shadow-xs">
+                <span className="h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-400" />
                 <span className="text-slate-600 dark:text-zinc-400 text-[10px] uppercase font-bold">Portfolio:</span>
-                <span className="font-mono font-black text-blue-600 dark:text-blue-500">{activePoint.portfolioReturn.toFixed(2)}%</span>
+                <span className="font-mono font-black text-blue-600 dark:text-blue-400">{activePoint.portfolioReturn.toFixed(2)}%</span>
               </div>
 
               <div className="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/20 px-2 py-0.5 rounded-md shadow-xs">
@@ -261,10 +261,10 @@ export default function CumulativeReturnChart({
               type="checkbox"
               checked={showPortfolio}
               onChange={(e) => setShowPortfolio(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-blue-600 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-blue-600"
+              className="h-3.5 w-3.5 rounded border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-blue-600 dark:text-blue-400 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-blue-600 dark:accent-blue-400"
             />
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-blue-600 dark:bg-blue-600 rounded-full inline-block" />
+              <span className="w-2.5 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-full inline-block" />
               Portfolio
             </span>
           </label>

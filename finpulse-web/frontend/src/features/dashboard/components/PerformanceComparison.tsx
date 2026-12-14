@@ -408,7 +408,7 @@ export default function PerformanceComparison() {
           </div>
           <button
             onClick={() => navigate("/portfolio")}
-            className="px-4 py-2.5 sm:px-6 sm:py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-blue-600/10"
+            className="px-4 py-2.5 sm:px-6 sm:py-3 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-blue-600/10"
           >
             Go to Portfolio Dashboard
           </button>
@@ -498,7 +498,7 @@ export default function PerformanceComparison() {
                   onClick={() => handleCurrencyChange(cur.code as 'USD' | 'INR' | 'EUR' | 'GBP')}
                   aria-pressed={portfolioCurrency === cur.code}
                   className={`currency-selector ${portfolioCurrency === cur.code ? 'currency-selector-active' : ''} px-2 sm:px-2.5 py-1 rounded-md text-[9px] font-bold border transition-all whitespace-nowrap min-h-[28px] sm:min-h-[30px] flex items-center justify-center ${portfolioCurrency === cur.code
-                    ? 'bg-blue-600 dark:bg-blue-600 text-white border-transparent font-black shadow-sm'
+                    ? 'bg-blue-600 dark:bg-blue-500 text-white border-transparent font-black shadow-sm'
                     : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/5'
                     }`}
                 >
@@ -511,7 +511,7 @@ export default function PerformanceComparison() {
               onClick={handleRefresh}
               className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[9px] font-black uppercase tracking-wider bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/5 shadow-sm transition-all min-h-[28px] sm:min-h-[30px] active:scale-95 cursor-pointer shrink-0"
             >
-              <Activity className="h-3 w-3 text-blue-600 dark:text-blue-600" />
+              <Activity className="h-3 w-3 text-blue-600 dark:text-blue-400" />
               <span>Recalculate</span>
             </button>
           </div>
@@ -531,12 +531,12 @@ export default function PerformanceComparison() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`performance-analytics-tab flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer shrink-0 border ${isActive
-                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-600/20 dark:text-blue-500 dark:border-blue-600/40"
+                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-500/20 dark:text-blue-400 dark:border-blue-400/40"
                     : "performance-tab-inactive bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:hover:text-white dark:border-[#242424]"
                   }`}
               >
                 <Icon className={`h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 ${isActive
-                    ? "text-white dark:text-blue-500"
+                    ? "text-white dark:text-blue-400"
                     : "text-slate-500 dark:text-neutral-400"
                   }`} />
                 <span className="tracking-wider">{tab.label}</span>
@@ -558,7 +558,7 @@ export default function PerformanceComparison() {
               isPositive: portfolioStats.yieldReturn >= 0,
               icon: TrendingUp,
               iconKey: "yield",
-              accentClass: "text-blue-600 dark:text-blue-600 bg-blue-50 dark:bg-blue-600/10 border-blue-200 dark:border-blue-600/20"
+              accentClass: "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-400/10 border-blue-200 dark:border-blue-400/25"
             },
             {
               label: "Total Profit / Loss",
@@ -601,7 +601,7 @@ export default function PerformanceComparison() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: i * 0.05, ease: "easeOut" }}
                 whileHover={{ y: -4 }}
-                className="group relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 md:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] transition-all duration-300 hover:border-blue-500/30 dark:hover:border-blue-600/25 hover:shadow-md dark:hover:shadow-[0_18px_48px_-28px_rgba(37,99,235,0.45)]"
+                className="group relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-4 md:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] transition-all duration-300 hover:border-blue-500/30 dark:hover:border-blue-400/30 hover:shadow-md dark:hover:shadow-[0_18px_48px_-28px_rgba(96,165,250,0.35)]"
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.04] to-blue-600/[0.05] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
@@ -616,7 +616,7 @@ export default function PerformanceComparison() {
                     {card.label}
                   </p>
                   <h3 className={`text-sm sm:text-xl md:text-2xl font-black tracking-tight truncate ${card.iconKey === "yield"
-                      ? (card.isPositive ? "text-blue-700 dark:text-blue-500" : "text-rose-600 dark:text-rose-400")
+                      ? (card.isPositive ? "text-blue-700 dark:text-blue-400" : "text-rose-600 dark:text-rose-400")
                       : card.iconKey === "pnl"
                         ? (card.isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")
                         : "text-slate-900 dark:text-white"
@@ -637,7 +637,7 @@ export default function PerformanceComparison() {
         <div className="space-y-6 animate-fadeIn">
           {comparisonLoading ? (
             <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-2xl p-8 shadow-sm text-center flex flex-col items-center justify-center space-y-4 min-h-[300px]">
-              <Activity className="h-8 w-8 text-blue-500 animate-spin" />
+              <Activity className="h-8 w-8 text-blue-600 dark:text-blue-400 animate-spin" />
               <p className="text-xs text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-widest">Loading Benchmark Performance...</p>
             </div>
           ) : comparisonError ? (
@@ -658,7 +658,7 @@ export default function PerformanceComparison() {
                 <div className="lg:col-span-2 glass-panel rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.02] p-4 sm:p-5 shadow-xs dark:shadow-xl backdrop-blur-xl">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-3.5">
                     <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-600/10 text-blue-600 dark:text-blue-600 border border-blue-200 dark:border-blue-600/20 shadow-xs">
+                      <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-400/10 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-400/25 shadow-xs">
                         <LineChartIcon size={16} />
                       </div>
                       <span className="text-xs font-black tracking-wider uppercase text-slate-900 dark:text-white">
@@ -695,7 +695,7 @@ export default function PerformanceComparison() {
                             type="button"
                             onClick={() => setBenchmarkTimeframe(tf)}
                             className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer ${benchmarkTimeframe === tf
-                                ? "bg-blue-600 dark:bg-blue-600 text-white shadow-xs"
+                                ? "bg-blue-600 dark:bg-blue-500 text-white shadow-xs"
                                 : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                               }`}
                           >
@@ -743,7 +743,7 @@ export default function PerformanceComparison() {
                     <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-100 dark:border-white/10 pb-2">
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">Benchmark Comparison Stats</span>
                       <div className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-2 py-0.5 text-[8px] sm:text-[9px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                        Active: <span className="text-blue-600 dark:text-blue-600 font-black">{BENCHMARK_OPTIONS.find(b => b.symbol === benchmarkTicker)?.name}</span>
+                        Active: <span className="text-blue-600 dark:text-blue-400 font-black">{BENCHMARK_OPTIONS.find(b => b.symbol === benchmarkTicker)?.name}</span>
                       </div>
                     </div>
 
@@ -786,8 +786,8 @@ export default function PerformanceComparison() {
                   </div>
 
                   {hasComparisonStats && comparisonData?.stats && (
-                    <div className="mt-2.5 rounded-lg border border-blue-200 dark:border-blue-600/25 bg-blue-50/70 dark:bg-blue-600/5 p-2 sm:p-2.5">
-                      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-500">
+                    <div className="mt-2.5 rounded-lg border border-blue-200 dark:border-blue-400/25 bg-blue-50/70 dark:bg-blue-400/10 p-2 sm:p-2.5">
+                      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-400">
                         <Activity className="h-3 w-3" />
                         Benchmark Comparison Summary
                       </div>
@@ -902,7 +902,7 @@ export default function PerformanceComparison() {
           {/* AI Portfolio Advisor */}
           {advisorLoading ? (
             <div className="glass-panel p-8 flex flex-col items-center justify-center min-h-[200px] border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-white/[0.02] rounded-2xl">
-              <Activity className="w-8 h-8 animate-spin text-blue-600 dark:text-blue-600" />
+              <Activity className="w-8 h-8 animate-spin text-blue-600 dark:text-blue-400" />
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 font-mono font-medium">Synchronizing advisor insights...</p>
             </div>
           ) : advisorData ? (
@@ -918,7 +918,7 @@ export default function PerformanceComparison() {
       {/* COMMON COMPLIANCE & GLOSSARY FOOTER */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-200/70 dark:border-white/5 mt-6">
         {/* Metric Glossary */}
-        <div className="glass-panel bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-xl p-3.5 sm:p-4 space-y-2.5 relative overflow-hidden backdrop-blur-xl shadow-xs dark:shadow-none before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-blue-600">
+        <div className="glass-panel bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-xl p-3.5 sm:p-4 space-y-2.5 relative overflow-hidden backdrop-blur-xl shadow-xs dark:shadow-none before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-blue-600 dark:before:bg-blue-400">
           <h4 className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5 pl-1.5">
             <Layers className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
             Performance Metrics Glossary

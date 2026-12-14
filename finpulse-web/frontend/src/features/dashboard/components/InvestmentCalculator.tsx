@@ -179,7 +179,7 @@ export default function InvestmentCalculator() {
           transition: transform 0.15s ease, background-color 0.15s ease;
         }
         .dark .premium-slider::-webkit-slider-thumb {
-          background: #2563eb;
+          background: #60a5fa;
         }
         .premium-slider::-webkit-slider-thumb:hover {
           transform: scale(1.12);
@@ -195,7 +195,7 @@ export default function InvestmentCalculator() {
           transition: transform 0.15s ease, background-color 0.15s ease;
         }
         .dark .premium-slider::-moz-range-thumb {
-          background: #2563eb;
+          background: #60a5fa;
         }
         .premium-slider::-moz-range-thumb:hover {
           transform: scale(1.12);
@@ -235,7 +235,7 @@ export default function InvestmentCalculator() {
               onClick={() => toggleSip(true)}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 isSip
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-blue-600 dark:bg-blue-500 text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white'
               }`}
             >
@@ -246,7 +246,7 @@ export default function InvestmentCalculator() {
               onClick={() => toggleSip(false)}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 !isSip
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-blue-600 dark:bg-blue-500 text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white'
               }`}
             >

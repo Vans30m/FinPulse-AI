@@ -17,7 +17,7 @@ export default function AiCoachScoreRing({ score, rating }: Props) {
     rating === "Excellent"
       ? "text-emerald-400"
       : rating === "Good"
-        ? "text-blue-600"
+        ? "text-blue-600 dark:text-blue-400"
         : rating === "Average"
           ? "text-amber-400"
           : "text-rose-400";
@@ -42,7 +42,7 @@ export default function AiCoachScoreRing({ score, rating }: Props) {
           />
           <defs>
             <linearGradient id="ai-coach-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#2563eb" />
+              <stop offset="0%" stopColor="#3b82f6" />
               <stop offset="100%" stopColor="#22c55e" />
             </linearGradient>
           </defs>

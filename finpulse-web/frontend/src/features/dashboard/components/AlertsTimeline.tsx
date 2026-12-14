@@ -1,10 +1,20 @@
 import { useState, useEffect } from 'react';
-import { Newspaper, Clock, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
+import { Clock, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import API_BASE_URL from "../../../config/api";
 import { pageCache } from '../../../utils/cache';
 
 const SMALL_SCREEN_NEWS_LIMIT = 2;
+
+function getCleanSummary(headline: string, summary?: string): string | null {
+  if (!summary) return null;
+  const trimmed = summary.replace(/\s+/g, ' ').trim();
+  if (!trimmed) return null;
+  const normHead = headline.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 28);
+  const normSum = trimmed.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  if (normHead && normSum.startsWith(normHead)) return null;
+  return trimmed;
+}
 
 interface LiveNewsItem {
   id: number | string; // Updated to allow string IDs from Google
@@ -129,20 +139,15 @@ export default function AlertsTimeline({
     >
       {/* HEADER */}
       <div className="border-b border-slate-100 dark:border-[#242424] px-4 sm:px-5 py-3.5 shrink-0 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
-            <Newspaper className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white leading-tight truncate">
-              {fullPage ? "Global Market News Center" : "Live Market News"}
-            </h2>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-              Aggregated from Finnhub &amp; Google News
-            </p>
-          </div>
+        <div className="min-w-0">
+          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate">
+            {fullPage ? "Global Market News Center" : "Live Market News"}
+          </h2>
+          <p className="text-[11px] sm:text-xs font-normal text-slate-500 dark:text-neutral-400 truncate mt-0.5">
+            Aggregated from Finnhub &amp; Google News
+          </p>
         </div>
-        <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 font-mono text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+        <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#171717] border border-slate-200 dark:border-[#242424] font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-neutral-300 shrink-0">
           {isSmallScreen && !showAllMobile && liveNews.length > SMALL_SCREEN_NEWS_LIMIT
             ? `${displayedNews.length} of ${liveNews.length}`
             : `${liveNews.length} Stories`}
@@ -157,43 +162,46 @@ export default function AlertsTimeline({
       >
         {isLoading ? (
           <div className="flex justify-center items-center py-20">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 dark:border-blue-600"></div>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 dark:border-blue-400"></div>
           </div>
         ) : liveNews.length === 0 ? (
           <div className="text-center py-10 text-xs text-slate-400 dark:text-neutral-500">No recent news available.</div>
         ) : (
           <>
-            {displayedNews.map((article) => (
-              <a
-                key={article.id}
-                href={article.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block px-4 sm:px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-[#161616] transition-colors group"
-              >
-                <div className="flex justify-between items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                        {article.source}
-                      </span>
-                      <span className="text-[10px] text-slate-400 dark:text-neutral-500 flex items-center gap-1 font-mono">
-                        <Clock className="h-3 w-3" /> {formatTime(article.datetime)}
-                      </span>
+            {displayedNews.map((article) => {
+              const cleanSummary = getCleanSummary(article.headline, article.summary);
+              return (
+                <a
+                  key={article.id}
+                  href={article.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block px-4 sm:px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-[#161616] transition-colors group"
+                >
+                  <div className="flex justify-between items-start gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                          {article.source}
+                        </span>
+                        <span className="text-[10px] text-slate-400 dark:text-neutral-500 flex items-center gap-1 font-mono">
+                          <Clock className="h-3 w-3" /> {formatTime(article.datetime)}
+                        </span>
+                      </div>
+                      <h4 className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-snug break-words">
+                        {article.headline}
+                      </h4>
+                      {cleanSummary && (
+                        <p className="text-[11px] text-slate-600 dark:text-neutral-400 line-clamp-2 mt-1 leading-relaxed font-normal">
+                          {cleanSummary}
+                        </p>
+                      )}
                     </div>
-                    <h4 className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-snug break-words">
-                      {article.headline}
-                    </h4>
-                    {article.summary && (
-                      <p className="text-[11px] text-slate-600 dark:text-neutral-400 line-clamp-2 mt-1 leading-relaxed font-normal">
-                        {article.summary}
-                      </p>
-                    )}
+                    <ExternalLink className="h-3.5 w-3.5 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0 mt-1 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
-                  <ExternalLink className="h-3.5 w-3.5 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0 mt-1 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-              </a>
-            ))}
+                </a>
+              );
+            })}
 
             {isSmallScreen && liveNews.length > SMALL_SCREEN_NEWS_LIMIT && (
               linkToNewsPage ? (

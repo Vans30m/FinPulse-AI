@@ -91,7 +91,7 @@ export default function MarketScreeners() {
                   changePercent: Number(stock.changePercent),
                 })
               }
-              className="min-w-[160px] sm:min-w-[185px] shrink-0 snap-start rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-3.5 text-left hover:border-blue-500/40 dark:hover:border-blue-500/40 cursor-pointer group transition-colors flex flex-col justify-between shadow-xs"
+              className="min-w-[160px] sm:min-w-[185px] shrink-0 snap-start rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-3.5 text-left hover:border-blue-500/40 dark:hover:border-blue-400/40 cursor-pointer group transition-colors flex flex-col justify-between shadow-xs"
             >
               <div className="mb-2">
                 <span className="text-xs font-bold tracking-wide text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors block uppercase">
@@ -155,7 +155,7 @@ export default function MarketScreeners() {
               <Icon className="h-3.5 w-3.5" />
               <span>{tab.label}</span>
               {isActive && (
-                <span className="absolute bottom-[-1px] left-0 w-full h-[2px] bg-blue-600 dark:bg-blue-500 rounded-t-full" />
+                <span className="absolute bottom-[-1px] left-0 w-full h-[2px] bg-blue-600 dark:bg-blue-400 rounded-t-full" />
               )}
             </button>
           );
