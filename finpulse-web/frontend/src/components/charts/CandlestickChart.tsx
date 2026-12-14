@@ -1238,7 +1238,7 @@ export default function CandlestickChart({
     // Draw indicators overlays if standard candle chart
     if (candleSeries) {
       if (activeOverlays.includes("EMA 20") && indicatorDataRef.current.ema20) {
-        addLineOverlay("EMA 20", indicatorDataRef.current.ema20, "#2563eb");
+        addLineOverlay("EMA 20", indicatorDataRef.current.ema20, "#3b82f6");
       }
       if (activeOverlays.includes("EMA 50") && indicatorDataRef.current.ema50) {
         addLineOverlay("EMA 50", indicatorDataRef.current.ema50, "#10b981");
@@ -1455,7 +1455,7 @@ export default function CandlestickChart({
         };
 
         if (activeOverlays.includes("EMA 20") && compareIndicatorData.ema20) {
-          addCompareIndicatorLine(compareIndicatorData.ema20, "#2563eb");
+          addCompareIndicatorLine(compareIndicatorData.ema20, "#3b82f6");
         }
         if (activeOverlays.includes("EMA 50") && compareIndicatorData.ema50) {
           addCompareIndicatorLine(compareIndicatorData.ema50, "#10b981");
@@ -1503,7 +1503,7 @@ export default function CandlestickChart({
         const macdData = indicatorDataRef.current.macd;
 
         const macdLineSeries = paneChart.addLineSeries({
-          color: "#2563eb",
+          color: "#3b82f6",
           lineWidth: settings.lineThickness || 2,
           priceLineVisible: false,
           lastValueVisible: false,
@@ -1537,7 +1537,7 @@ export default function CandlestickChart({
         const stochData = indicatorDataRef.current.stoch;
 
         const kSeries = paneChart.addLineSeries({
-          color: "#2563eb",
+          color: "#3b82f6",
           lineWidth: settings.lineThickness || 2,
           priceLineVisible: false,
           lastValueVisible: false,
@@ -1890,7 +1890,7 @@ export default function CandlestickChart({
                   }
                 }
 
-                let colorClass = "text-blue-600";
+                let colorClass = "text-blue-600 dark:text-blue-400";
                 if (ov === "EMA 50") colorClass = "text-emerald-500";
                 if (ov === "EMA 200") colorClass = "text-rose-500";
                 if (ov === "SMA") colorClass = "text-purple-500";
@@ -1906,7 +1906,7 @@ export default function CandlestickChart({
                     </div>
                     {compValFormatted && (
                       <div className="flex items-center gap-1.5 pl-1.5 border-l border-slate-200 dark:border-white/10">
-                        <span className="text-[8px] px-1 py-0.2 rounded bg-blue-500/10 text-blue-500 uppercase font-black tracking-wider leading-none">{compareSymbol}</span>
+                        <span className="text-[8px] px-1 py-0.2 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 uppercase font-black tracking-wider leading-none">{compareSymbol}</span>
                         <span className="font-extrabold text-blue-500 dark:text-blue-400">{compValFormatted}</span>
                       </div>
                     )}

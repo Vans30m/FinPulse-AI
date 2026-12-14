@@ -188,10 +188,10 @@ export default function AssetOverview({
     { label: "52-Week High", value: formatVal(fiftyTwoWeekHigh), icon: <TrendingUp className="h-4 w-4 text-emerald-600" /> },
     { label: "52-Week Low", value: formatVal(fiftyTwoWeekLow), icon: <TrendingDown className="h-4 w-4 text-rose-600" /> },
     ...(!isIndex ? [
-      { label: "Trading Volume", value: volume ? volume.toLocaleString() : "N/A", icon: <BarChart className="h-4 w-4 text-blue-500" /> },
+      { label: "Trading Volume", value: volume ? volume.toLocaleString() : "N/A", icon: <BarChart className="h-4 w-4 text-blue-600 dark:text-blue-400" /> },
       { label: "Market Cap", value: formatVal(marketCap, true), icon: <Layers className="h-4 w-4 text-indigo-500" /> }
     ] : []),
-    { label: "Trading Currency", value: currency, icon: <RefreshCw className="h-4 w-4 text-blue-600" /> },
+    { label: "Trading Currency", value: currency, icon: <RefreshCw className="h-4 w-4 text-blue-600 dark:text-blue-400" /> },
     { label: "Exchange Location", value: exchange, icon: <Landmark className="h-4 w-4 text-violet-500" /> },
   ];
 

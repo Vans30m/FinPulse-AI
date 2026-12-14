@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import CandlestickChart from "./CandlestickChart";
 import { ChartHeader } from "./ChartHeader";
+import AnalystTargetsPanel from "../asset/AnalystTargetsPanel";
 import { getUnifiedAssetDetails, getTechnicals, getStockSentiment } from "../../services/marketService";
 import { syncVirtualState } from "../../services/portfolioService";
 import toast from "react-hot-toast";
@@ -980,197 +981,12 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                       exit={{ opacity: 0, y: 10 }}
                       className="space-y-6"
                     >
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        {/* Panel 1: Rating Metrics & Consensus Gauge */}
-                        <div className="bg-[#111111] border border-[#242424] rounded-2xl p-6 shadow-md relative overflow-hidden">
-                          <h4 className="text-xs font-black uppercase text-slate-350 border-b border-[#242424] pb-2 mb-6 tracking-wider">
-                            Analyst Recommendation Rating
-                          </h4>
-                          <div className="flex items-center justify-between mb-8">
-                            <div>
-                              <span className="text-[10px] text-slate-500 uppercase tracking-widest font-black block">Consensus Rating</span>
-                              <span className="text-3xl font-black text-white mt-1 block capitalize font-sans">
-                                {data.analysts.recommendationKey && data.analysts.recommendationKey.toLowerCase() !== "none" ? data.analysts.recommendationKey : "N/A"}
-                              </span>
-                            </div>
-                            <div className="text-right">
-                              <span className="text-[10px] text-slate-500 uppercase tracking-widest font-black block">Mean Score (1-5)</span>
-                              <span className="text-3xl font-black text-emerald-400 mt-1 block font-mono">
-                                {typeof data.analysts.recommendationMean === 'number' && data.analysts.recommendationMean > 0
-                                  ? data.analysts.recommendationMean.toFixed(2)
-                                  : "N/A"}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Consensus Gauge Track */}
-                          {typeof data.analysts.recommendationMean === 'number' && data.analysts.recommendationMean > 0 && (
-                            <div className="space-y-4 mb-6">
-                              <div className="consensus-gauge-track relative h-2.5 bg-gradient-to-r from-emerald-500 via-yellow-400 to-rose-500 rounded-full w-full shadow-inner border border-black/10 dark:border-white/10">
-                                {/* Glowing Pointer */}
-                                <div
-                                  className="absolute -top-1.5 -ml-2.5 w-5 h-5 bg-white border-2 border-slate-950 rounded-full shadow-lg shadow-white/30 flex items-center justify-center transition-all duration-500 z-10"
-                                  style={{ left: `${Math.max(0, Math.min(100, ((data.analysts.recommendationMean - 1) / 4) * 100))}%` }}
-                                >
-                                  <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
-                                </div>
-                              </div>
-                              <div className="flex justify-between text-[9px] text-slate-500 font-black uppercase tracking-wider">
-                                <span>Strong Buy (1.0)</span>
-                                <span>Hold (3.0)</span>
-                                <span>Strong Sell (5.0)</span>
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="bg-[#141414] p-4 rounded-xl border border-[#242424] flex items-center justify-between">
-                            <div>
-                              <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider block">Coverage Pool</span>
-                              <span className="text-slate-300 text-xs mt-0.5 block font-sans">Based on professional analyst evaluations</span>
-                            </div>
-                            <div className="text-right">
-                              <span className="text-2xl font-black text-white font-mono">{data.analysts.numberOfAnalysts || 0}</span>
-                              <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider block">Analysts</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Panel 2: Price Targets Spectrum */}
-                        {(() => {
-                          const low = Number(data.analysts.targetLow);
-                          const high = Number(data.analysts.targetHigh);
-                          const current = Number(data.statistics.price);
-                          const median = Number(data.analysts.targetMedian);
-                          const mean = Number(data.analysts.targetMeanPrice);
-                          const refTarget = mean > 0 ? mean : median;
-                          const impliedPct = current > 0 && refTarget > 0 ? ((refTarget - current) / current) * 100 : null;
-
-                          const hasSpectrum = !isNaN(low) && !isNaN(high) && !isNaN(current) && low > 0 && high >= low;
-                          let currentPct = 50, lowPct = 15, medianPct = 50, highPct = 85;
-                          if (hasSpectrum) {
-                            const rawMin = Math.min(low, current > 0 ? current : low);
-                            const rawMax = Math.max(high, current > 0 ? current : high);
-                            const span = rawMax - rawMin || rawMax * 0.1 || 1;
-                            const pad = span * 0.08;
-                            const minVal = rawMin - pad;
-                            const range = rawMax + pad - minVal || 1;
-                            const getPct = (val: number) => Math.max(2, Math.min(98, ((val - minVal) / range) * 100));
-                            currentPct = current > 0 ? getPct(current) : 50;
-                            lowPct = getPct(low);
-                            medianPct = median > 0 ? getPct(median) : (lowPct + highPct) / 2;
-                            highPct = getPct(high);
-                          }
-
-                          return (
-                            <div className="bg-[#111111] border border-[#242424] rounded-2xl p-4 sm:p-6 shadow-md space-y-5">
-                              <div className="flex items-center justify-between gap-2 border-b border-[#242424] pb-3">
-                                <h4 className="text-xs font-black uppercase text-slate-400 tracking-wider">
-                                  Price Target Thresholds
-                                </h4>
-                                {impliedPct !== null && (
-                                  <span
-                                    className={`text-[11px] font-bold font-mono px-2 py-0.5 rounded-md border ${
-                                      impliedPct >= 0
-                                        ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
-                                        : "text-rose-400 bg-rose-500/10 border-rose-500/20"
-                                    }`}
-                                  >
-                                    {impliedPct >= 0 ? "+" : ""}{impliedPct.toFixed(1)}% vs {mean > 0 ? "Mean" : "Median"}
-                                  </span>
-                                )}
-                              </div>
-
-                              {/* Price Targets Grid */}
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                                {[
-                                  { label: "Low", value: formatVal(data.analysts.targetLow, true) },
-                                  { label: "Median", value: formatVal(data.analysts.targetMedian, true) },
-                                  { label: "Mean", value: formatVal(data.analysts.targetMeanPrice, true) },
-                                  { label: "High", value: formatVal(data.analysts.targetHigh, true) },
-                                ].map((item) => (
-                                  <div
-                                    key={item.label}
-                                    className="bg-[#141414] p-3 sm:p-3.5 rounded-xl border border-slate-800/40 text-left sm:text-center"
-                                  >
-                                    <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider block">
-                                      {item.label}
-                                    </span>
-                                    <span className="text-sm sm:text-base font-bold font-mono text-white block mt-1">
-                                      {item.value}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-
-                              {/* Price Target spectrum visualization */}
-                              {hasSpectrum && (
-                                <div className="pt-4 border-t border-[#242424] space-y-3">
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    {current > 0 && (
-                                      <span className="target-current-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold font-mono">
-                                        <span className="ownership-bar-inst w-2 h-2 rounded-full shrink-0" />
-                                        <span>Current: {formatVal(current, true)}</span>
-                                      </span>
-                                    )}
-                                    {current > 0 && (
-                                      <span
-                                        className={`text-[11px] font-semibold ${
-                                          current < low
-                                            ? "text-rose-400"
-                                            : current > high
-                                              ? "text-emerald-400"
-                                              : "text-slate-400"
-                                        }`}
-                                      >
-                                        {current < low
-                                          ? `${(((low - current) / low) * 100).toFixed(1)}% below low target`
-                                          : current > high
-                                            ? `${(((current - high) / high) * 100).toFixed(1)}% above high target`
-                                            : "Within analyst target range"}
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <div className="relative h-6 flex items-center">
-                                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden" />
-                                    <div
-                                      className="target-range-track absolute h-2 rounded-full pointer-events-none"
-                                      style={{
-                                        left: `${lowPct}%`,
-                                        width: `${Math.max(2, highPct - lowPct)}%`,
-                                      }}
-                                    />
-                                    {current > 0 && (
-                                      <div
-                                        className="target-current-dot absolute w-4 h-4 rounded-full -translate-x-1/2 z-10 transition-all duration-300"
-                                        style={{ left: `${currentPct}%` }}
-                                        title={`Current: ${formatVal(current, true)}`}
-                                      />
-                                    )}
-                                  </div>
-
-                                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
-                                    <div className="text-left">
-                                      <span className="text-[9px] font-sans font-bold uppercase text-slate-500 block">Low</span>
-                                      <span className="font-bold text-slate-200">{formatVal(low, true)}</span>
-                                    </div>
-                                    {median > 0 && Math.abs(high - low) >= 0.01 * median && (
-                                      <div className="text-center">
-                                        <span className="text-[9px] font-sans font-bold uppercase text-slate-500 block">Median</span>
-                                        <span className="font-bold text-slate-200">{formatVal(median, true)}</span>
-                                      </div>
-                                    )}
-                                    <div className="text-right">
-                                      <span className="text-[9px] font-sans font-bold uppercase text-emerald-400 block">High</span>
-                                      <span className="font-bold text-emerald-400">{formatVal(high, true)}</span>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })()}
-                      </div>
+                      <AnalystTargetsPanel
+                        analysts={data.analysts}
+                        currentPrice={data.statistics?.price}
+                        formatVal={formatVal}
+                        surface="dark"
+                      />
                     </motion.div>
                   )}
 
@@ -1182,24 +998,23 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                       exit={{ opacity: 0, y: 10 }}
                       className="space-y-6"
                     >
-                      <div className="bg-[#111111] border border-[#242424] rounded-2xl p-6 shadow-md">
-                        <h4 className="text-[10px] text-slate-500 uppercase font-black tracking-wider pl-1 mb-4">Market Sentiment</h4>
-                        <div className="flex flex-wrap items-center gap-3 mb-4">
-                          <span className="text-3xl font-black text-white font-mono">{sentiment.score}%</span>
-                          <span className={`text-sm font-black uppercase tracking-wide ${sentiment.label === "Bullish" ? "text-emerald-400" : sentiment.label === "Bearish" ? "text-rose-400" : "text-amber-500"}`}>
-                            {sentiment.label}
+                      <div className="bg-[#111111] border border-[#242424] rounded-xl p-4 sm:p-6 shadow-xs space-y-4">
+                        <div className="flex items-center justify-between border-b border-[#242424] pb-3">
+                          <h4 className="text-[11px] text-neutral-400 uppercase font-bold tracking-wider">Key Sentiment Drivers</h4>
+                          <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase border font-mono ${sentiment.label === "Bullish" ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" : sentiment.label === "Bearish" ? "text-rose-400 bg-rose-500/10 border-rose-500/20" : "text-amber-400 bg-amber-500/10 border-amber-500/20"}`}>
+                            {sentiment.score}% · {sentiment.label}
                           </span>
                         </div>
-                        <ul className="space-y-3 text-xs text-slate-350">
+                        <ul className="space-y-2.5 text-xs text-neutral-300">
                           {sentiment.reasons && sentiment.reasons.length > 0 ? (
                             sentiment.reasons.map((reason: string, i: number) => (
                               <li key={i} className="flex items-start gap-2.5 leading-relaxed">
-                                <span className="h-1.5 w-1.5 rounded-full bg-blue-500 mt-1.5 shrink-0" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-neutral-500 mt-1.5 shrink-0" />
                                 <span>{reason}</span>
                               </li>
                             ))
                           ) : (
-                            <li className="text-slate-500 italic py-2">No key sentiment drivers detected for this asset currently.</li>
+                            <li className="text-neutral-400 italic py-2">No directional sentiment drivers detected for this asset currently.</li>
                           )}
                         </ul>
                       </div>
@@ -1426,8 +1241,8 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                           verdictGlow = "shadow-emerald-500/5";
                         } else if (buyCount === 1 && sellCount === 0) {
                           summaryVerdict = "BUY";
-                          verdictColor = "bg-gradient-to-r from-blue-950/20 via-[#070e17] to-[#040810] border-blue-600/25 text-blue-600";
-                          verdictGlow = "shadow-blue-600/5";
+                          verdictColor = "bg-gradient-to-r from-blue-950/20 via-[#070e17] to-[#040810] border-blue-400/30 text-blue-400";
+                          verdictGlow = "shadow-blue-400/10";
                         } else if (sellCount === 2) {
                           summaryVerdict = "STRONG SELL";
                           verdictColor = "bg-gradient-to-r from-rose-955/20 via-[#070e17] to-[#040810] border-rose-500/20 text-rose-400";
@@ -1505,7 +1320,7 @@ export default function AssetChartModal({ open, onClose, asset }: Props) {
                                       </div>
                                       <div
                                         style={{ left: `${Math.min(97, Math.max(3, rsi))}%` }}
-                                        className="absolute -translate-x-1/2 top-1/2 -translate-y-1/2 w-4 h-4 bg-blue-600 rounded-full border-2 border-[#111111] ring-2 ring-blue-600/25 z-10"
+                                        className="absolute -translate-x-1/2 top-1/2 -translate-y-1/2 w-4 h-4 bg-blue-400 rounded-full border-2 border-[#111111] ring-2 ring-blue-400/25 z-10"
                                       />
                                     </div>
                                     <div className="flex justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider">

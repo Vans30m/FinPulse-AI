@@ -173,7 +173,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
           <button
             onClick={() => setShowIntervals(!showIntervals)}
             className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400 ${showIntervals
-              ? "bg-blue-600 text-white shadow-sm shadow-blue-500/20 border border-blue-600"
+              ? "bg-blue-600 dark:bg-blue-500 text-white shadow-sm shadow-blue-500/20 border border-blue-600 dark:border-blue-500"
               : "text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-700/80 hover:text-slate-900 dark:hover:text-white border border-slate-200/80 dark:border-slate-700/60 shadow-sm dark:shadow-none"
               }`}
           >
@@ -207,7 +207,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
                     className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/50 text-left transition-colors"
                   >
                     <span>{val}</span>
-                    {isActive && <Check className="h-3 w-3 text-blue-500 stroke-[3]" />}
+                    {isActive && <Check className="h-3 w-3 text-blue-600 dark:text-blue-400 stroke-[3]" />}
                   </button>
                 );
               })}
@@ -224,7 +224,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
             aria-label="Toggle Technical Indicators List"
             aria-haspopup="true"
             className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400 ${showDropdown || activeOverlays.length > 0 || activePanes.length > 0
-              ? "bg-blue-600 text-white shadow-sm shadow-blue-500/20 border border-blue-600"
+              ? "bg-blue-600 dark:bg-blue-500 text-white shadow-sm shadow-blue-500/20 border border-blue-600 dark:border-blue-500"
               : "text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-700/80 hover:text-slate-900 dark:hover:text-white border border-slate-200/80 dark:border-slate-700/60 shadow-sm dark:shadow-none"
               }`}
           >
@@ -232,7 +232,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
             <span className="hidden md:inline">Indicators</span>
             {(activeOverlays.length > 0 || activePanes.length > 0) && (
               <span className={`ml-1 px-1.5 py-0.5 text-[9px] rounded-full font-bold leading-none ${showDropdown || activeOverlays.length > 0 || activePanes.length > 0
-                ? "bg-white text-blue-600 dark:bg-white dark:text-blue-700 shadow-sm"
+                ? "bg-white text-blue-600 dark:bg-white dark:text-blue-600 shadow-sm"
                 : "bg-blue-500 text-white"
                 }`}>
                 {activeOverlays.length + activePanes.length}
@@ -268,7 +268,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
                           </button>
                           <span>{ov}</span>
                         </div>
-                        {isActive && <Check className="h-3.5 w-3.5 text-blue-500 stroke-[3]" />}
+                        {isActive && <Check className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 stroke-[3]" />}
                       </button>
                     );
                   })}
@@ -298,7 +298,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
                           </button>
                           <span>{pn}</span>
                         </div>
-                        {isActive && <Check className="h-3.5 w-3.5 text-blue-500 stroke-[3]" />}
+                        {isActive && <Check className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 stroke-[3]" />}
                       </button>
                     );
                   })}
@@ -391,7 +391,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
             aria-label="Toggle Chart Custom Settings Panel"
             aria-haspopup="true"
             className={`p-2 rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400 ${showSettings
-              ? "bg-blue-600 text-white shadow-sm shadow-blue-500/20 border border-blue-600"
+              ? "bg-blue-600 dark:bg-blue-500 text-white shadow-sm shadow-blue-500/20 border border-blue-600 dark:border-blue-500"
               : "text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-700/80 hover:text-slate-900 dark:hover:text-white border border-slate-200/80 dark:border-slate-700/60 shadow-sm dark:shadow-none"
               }`}
           >
