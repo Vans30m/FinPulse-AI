@@ -506,11 +506,19 @@ input.bg-transparent:focus {
   height: 2px;
 }
 
+.dark .navbar-nav-link-hover,
+.dark .navbar-nav-link-active-line {
+  background-color: #60a5fa;
+}
+
 .navbar-nav-link-active,
-.navbar-nav-link-active *,
+.navbar-nav-link-active * {
+  color: #2563eb !important;
+}
+
 .dark .navbar-nav-link-active,
 .dark .navbar-nav-link-active * {
-  color: #2563eb !important;
+  color: #60a5fa !important;
 }
 
 .mobile-nav-link-active {
@@ -521,9 +529,9 @@ input.bg-transparent:focus {
 }
 
 .dark .mobile-nav-link-active {
-  background-color: rgba(37, 99, 235, 0.14);
-  color: #2563eb;
-  border-left: 3px solid #2563eb;
+  background-color: rgba(96, 165, 250, 0.14);
+  color: #60a5fa;
+  border-left: 3px solid #60a5fa;
   font-weight: 600;
 }
 
@@ -531,9 +539,13 @@ input.bg-transparent:focus {
   color: #2563eb !important;
 }
 
+.dark .brand-logo-ai {
+  color: #60a5fa !important;
+}
+
 /* Profile Workspace Accent & Surface Tokens */
 .dark .profile-hero-banner {
-  background-image: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #2563eb 100%);
+  background-image: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #60a5fa 100%);
 }
 
 .dark .profile-info-grid {
@@ -547,13 +559,13 @@ html:not(.dark) .profile-info-grid {
 }
 
 .dark .profile-accent-text {
-  color: #3b82f6;
+  color: #60a5fa;
 }
 
 .dark .profile-accent-chip {
-  background-color: rgba(37, 99, 235, 0.14);
-  color: #3b82f6;
-  border-color: rgba(59, 130, 246, 0.25);
+  background-color: rgba(96, 165, 250, 0.14);
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.28);
 }
 
 .dark .profile-inner-card {
@@ -572,8 +584,8 @@ html:not(.dark) .profile-info-grid {
 }
 
 .dark .profile-theme-active {
-  background-color: #2563eb;
-  border-color: #2563eb;
+  background-color: #3b82f6;
+  border-color: #3b82f6;
   color: #ffffff;
 }
 
@@ -584,9 +596,17 @@ html:not(.dark) .profile-info-grid {
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
+.dark .profile-modal-btn-primary {
+  background-color: #3b82f6;
+}
+
 .profile-modal-btn-primary:hover:not(:disabled) {
   background-color: #1d4ed8;
   color: #ffffff;
+}
+
+.dark .profile-modal-btn-primary:hover:not(:disabled) {
+  background-color: #2563eb;
 }
 
 .profile-modal-btn-danger {
@@ -630,11 +650,23 @@ html:not(.dark) .profile-info-grid {
   color: #ffffff;
 }
 
+.dark .portfolio-action-btn,
+.dark .portfolio-add-asset-submit,
+.dark .close-position-submit {
+  background-color: #3b82f6;
+}
+
 .portfolio-action-btn:hover,
 .portfolio-add-asset-submit:hover:not(:disabled),
 .close-position-submit:hover {
   background-color: #1d4ed8;
   color: #ffffff;
+}
+
+.dark .portfolio-action-btn:hover,
+.dark .portfolio-add-asset-submit:hover:not(:disabled),
+.dark .close-position-submit:hover {
+  background-color: #2563eb;
 }
 
 .portfolio-action-btn-sandbox {
@@ -643,9 +675,18 @@ html:not(.dark) .profile-info-grid {
   color: #ffffff;
 }
 
+.dark .portfolio-action-btn-sandbox {
+  background-color: #3b82f6;
+  border-color: #3b82f6;
+}
+
 .portfolio-action-btn-sandbox:hover {
   background-color: #1d4ed8;
   color: #ffffff;
+}
+
+.dark .portfolio-action-btn-sandbox:hover {
+  background-color: #2563eb;
 }
 
 .portfolio-fab-btn {
@@ -653,9 +694,17 @@ html:not(.dark) .profile-info-grid {
   color: #ffffff;
 }
 
+.dark .portfolio-fab-btn {
+  background-color: #3b82f6;
+}
+
 .portfolio-fab-btn-sandbox {
   background-color: #2563eb;
   color: #ffffff;
+}
+
+.dark .portfolio-fab-btn-sandbox {
+  background-color: #3b82f6;
 }
 
 .portfolio-category-btn-active,
@@ -667,6 +716,14 @@ html:not(.dark) .profile-info-grid {
   color: #ffffff;
 }
 
+.dark .portfolio-category-btn-active,
+.dark .currency-selector-active,
+.dark .watchlist-active-tab,
+.dark .watchlist-add {
+  background-color: #3b82f6;
+  border-color: #3b82f6;
+}
+
 .watchlist-export {
   background-color: rgba(37, 99, 235, 0.12);
   border-color: rgba(37, 99, 235, 0.4);
@@ -674,7 +731,9 @@ html:not(.dark) .profile-info-grid {
 }
 
 .dark .watchlist-export {
-  color: #3b82f6;
+  background-color: rgba(96, 165, 250, 0.14);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #60a5fa;
 }
 
 .screener-follow-btn-unfollowed {
@@ -683,8 +742,17 @@ html:not(.dark) .profile-info-grid {
   color: #ffffff;
 }
 
+.dark .screener-follow-btn-unfollowed {
+  background-color: #3b82f6;
+  border-color: #3b82f6;
+}
+
 .screener-follow-btn-unfollowed:hover {
   background-color: #1d4ed8;
+}
+
+.dark .screener-follow-btn-unfollowed:hover {
+  background-color: #2563eb;
 }
 
 .screener-follow-btn-following {
@@ -703,9 +771,9 @@ html:not(.dark) .profile-info-grid {
 }
 
 .dark .performance-tab-active {
-  background-color: rgba(37, 99, 235, 0.16);
-  color: #3b82f6;
-  border-color: rgba(37, 99, 235, 0.45);
+  background-color: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.42);
 }
 
 .dark .performance-tab-inactive {
@@ -722,7 +790,13 @@ html:not(.dark) .profile-info-grid {
 .performance-recalculate-btn {
   background-color: rgba(37, 99, 235, 0.1);
   border-color: rgba(37, 99, 235, 0.35);
-  color: #3b82f6;
+  color: #2563eb;
+}
+
+.dark .performance-recalculate-btn {
+  background-color: rgba(96, 165, 250, 0.14);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #60a5fa;
 }
 
 /* Asset Telemetry, Ownership Bars & Price Target Spectrum */
@@ -736,24 +810,30 @@ html:not(.dark) .profile-info-grid {
 }
 
 .ownership-bar-inst { background-color: #2563eb; }
+.dark .ownership-bar-inst { background-color: #60a5fa; }
 .ownership-bar-insider { background-color: #8b5cf6; }
 .ownership-bar-retail { background-color: #10b981; }
 .index-range-fill { background-color: #2563eb; }
+.dark .index-range-fill { background-color: #60a5fa; }
 
 .dark .asset-mobile-tab-active {
-  background-color: #2563eb;
-  border-color: #2563eb;
+  background-color: #3b82f6;
+  border-color: #3b82f6;
   color: #ffffff;
 }
 
 .dark .asset-desktop-tab-active {
-  background-color: rgba(37, 99, 235, 0.14);
-  color: #3b82f6;
-  border-left-color: #2563eb;
+  background-color: rgba(96, 165, 250, 0.14);
+  color: #60a5fa;
+  border-left-color: #60a5fa;
 }
 
 .target-range-track {
   background-color: #2563eb;
+}
+
+.dark .target-range-track {
+  background-color: #60a5fa;
 }
 
 .target-current-dot {
@@ -763,7 +843,7 @@ html:not(.dark) .profile-info-grid {
 }
 
 .dark .target-current-dot {
-  background-color: #3b82f6;
+  background-color: #60a5fa;
   border: 2px solid #111111;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 }
@@ -775,14 +855,18 @@ html:not(.dark) .profile-info-grid {
 }
 
 .dark .target-current-chip {
-  background-color: rgba(59, 130, 246, 0.14);
+  background-color: rgba(96, 165, 250, 0.14);
   color: #60a5fa;
-  border-color: rgba(59, 130, 246, 0.3);
+  border-color: rgba(96, 165, 250, 0.35);
 }
 
 .calendar-month-earnings {
   background-color: #2563eb;
   color: #ffffff;
+}
+
+.dark .calendar-month-earnings {
+  background-color: #3b82f6;
 }
 
 .calendar-month-dividend {

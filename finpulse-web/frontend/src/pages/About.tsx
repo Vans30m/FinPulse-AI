@@ -59,7 +59,7 @@ export default function About() {
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link
             to="/pulse"
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 text-white text-xs font-semibold transition-colors"
           >
             <span>Explore Market Pulse</span>
             <ArrowRight className="h-3.5 w-3.5" />

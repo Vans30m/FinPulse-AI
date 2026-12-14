@@ -366,7 +366,7 @@ export default function Watchlist() {
   }, [activeWatchlist.items, searchQuery, filterPreset, sortField, sortDirection]);
 
   const getAvatarColor = (sym: string) => {
-    const colors = ["from-blue-500 to-indigo-600", "from-blue-700 to-blue-600", "from-emerald-500 to-teal-600", "from-violet-500 to-purple-600", "from-rose-500 to-pink-600"];
+    const colors = ["from-blue-500 to-indigo-600", "from-blue-600 to-blue-400", "from-emerald-500 to-teal-600", "from-violet-500 to-purple-600", "from-rose-500 to-pink-600"];
     return colors[sym.charCodeAt(0) % colors.length];
   };
 
@@ -547,7 +547,7 @@ export default function Watchlist() {
                   onChange={(e) => setNewListName(e.target.value)}
                   className="bg-white dark:bg-[#0A0A0A] border border-slate-200 dark:border-[#242424] px-2.5 py-1 text-xs rounded-md focus:outline-none flex-1 min-w-0 sm:w-40 text-slate-900 dark:text-white font-medium"
                 />
-                <button type="submit" disabled={createListMutation.isPending} className="bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors flex items-center gap-1 shrink-0 cursor-pointer">
+                <button type="submit" disabled={createListMutation.isPending} className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 disabled:opacity-60 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors flex items-center gap-1 shrink-0 cursor-pointer">
                   {createListMutation.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
                   Create
                 </button>
@@ -563,7 +563,7 @@ export default function Watchlist() {
                   onChange={(e) => setRenameListName(e.target.value)}
                   className="bg-white dark:bg-[#0A0A0A] border border-slate-200 dark:border-[#242424] px-2.5 py-1 text-xs rounded-md focus:outline-none flex-1 min-w-0 sm:w-44 text-slate-900 dark:text-white font-medium"
                 />
-                <button type="submit" disabled={renameListMutation.isPending || !renameListName.trim()} className="bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors flex items-center gap-1 shrink-0 cursor-pointer">
+                <button type="submit" disabled={renameListMutation.isPending || !renameListName.trim()} className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 disabled:opacity-60 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors flex items-center gap-1 shrink-0 cursor-pointer">
                   {renameListMutation.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
                   Save
                 </button>
@@ -580,7 +580,7 @@ export default function Watchlist() {
                         type="button"
                         onClick={() => setActiveListId(list.id)}
                         className={`relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer border shrink-0 min-h-[32px] sm:min-h-[34px] ${isActive
-                          ? "watchlist-active-tab bg-blue-600 text-white border-blue-600 shadow-2xs"
+                          ? "watchlist-active-tab bg-blue-600 text-white border-blue-600 dark:bg-blue-500 dark:border-blue-500 shadow-2xs"
                           : "bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-200 dark:bg-[#161616] dark:hover:bg-[#1c1c1c] dark:text-neutral-300 dark:hover:text-white dark:border-[#242424]"
                           }`}
                       >
@@ -601,7 +601,7 @@ export default function Watchlist() {
                       setIsRenamingList(false);
                       setIsCreatingList(true);
                     }}
-                    className="inline-flex items-center justify-center h-8 w-8 sm:h-[34px] sm:w-[34px] rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-600/10 dark:hover:bg-blue-600/20 dark:text-blue-400 transition-colors border border-blue-200/80 dark:border-blue-600/25 shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center h-8 w-8 sm:h-[34px] sm:w-[34px] rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-400/10 dark:hover:bg-blue-400/20 dark:text-blue-400 transition-colors border border-blue-200/80 dark:border-blue-400/25 shrink-0 cursor-pointer"
                     title="Create new watchlist"
                     aria-label="Create new watchlist"
                   >
@@ -639,7 +639,7 @@ export default function Watchlist() {
             <button
               type="button"
               onClick={() => setShowAddAsset((current) => !current)}
-              className="watchlist-add justify-center px-2 sm:px-3.5 py-1.5 border border-blue-600 bg-blue-600 text-white hover:bg-blue-700 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-colors h-8 sm:h-[34px] cursor-pointer whitespace-nowrap"
+              className="watchlist-add justify-center px-2 sm:px-3.5 py-1.5 border border-blue-600 bg-blue-600 text-white hover:bg-blue-700 dark:border-blue-500 dark:bg-blue-500 dark:hover:bg-blue-400 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-colors h-8 sm:h-[34px] cursor-pointer whitespace-nowrap"
               title="Add an asset to this watchlist"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" />
@@ -658,7 +658,7 @@ export default function Watchlist() {
             <button
               type="button"
               onClick={handleExportCSV}
-              className="watchlist-export justify-center px-2 sm:px-3.5 py-1.5 border border-slate-200 dark:border-blue-600/35 bg-white hover:bg-slate-50 dark:bg-blue-600/10 dark:hover:bg-blue-600/15 text-slate-700 hover:text-blue-600 dark:text-blue-400 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-colors h-8 sm:h-[34px] cursor-pointer whitespace-nowrap"
+              className="watchlist-export justify-center px-2 sm:px-3.5 py-1.5 border border-slate-200 dark:border-blue-400/35 bg-white hover:bg-slate-50 dark:bg-blue-400/10 dark:hover:bg-blue-400/15 text-slate-700 hover:text-blue-600 dark:text-blue-400 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-colors h-8 sm:h-[34px] cursor-pointer whitespace-nowrap"
               title="Download watchlist items as CSV file"
             >
               <Download className="h-3.5 w-3.5 shrink-0" />
@@ -681,15 +681,15 @@ export default function Watchlist() {
                   setNewAssetSymbol(e.target.value);
                   setShowSuggestions(true);
                 }}
-                className="w-full bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-4 py-2.5 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 pl-10 pr-20 text-slate-800 dark:text-white disabled:opacity-60 transition-all font-semibold placeholder:text-slate-400/80 dark:placeholder:text-slate-500"
+                className="w-full bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-4 py-2.5 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 pl-10 pr-20 text-slate-800 dark:text-white disabled:opacity-60 transition-all font-semibold placeholder:text-slate-400/80 dark:placeholder:text-slate-500"
                 placeholder="Search symbol or asset name"
               />
               {addItemMutation.isPending ? (
-                <Loader2 className="absolute left-3.5 top-3 h-4 w-4 text-blue-500 animate-spin" />
+                <Loader2 className="absolute left-3.5 top-3 h-4 w-4 text-blue-500 dark:text-blue-400 animate-spin" />
               ) : (
                 <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400 dark:text-slate-500" />
               )}
-              <button type="submit" disabled={addItemMutation.isPending || !newAssetSymbol.trim()} className="absolute right-1.5 top-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-40 cursor-pointer">
+              <button type="submit" disabled={addItemMutation.isPending || !newAssetSymbol.trim()} className="absolute right-1.5 top-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 disabled:opacity-40 cursor-pointer">
                 Add
               </button>
             </div>
@@ -732,7 +732,7 @@ export default function Watchlist() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter tickers..."
-                  className="w-full h-8 rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] pl-8 pr-7 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-blue-500"
+                  className="w-full h-8 rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] pl-8 pr-7 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-blue-500 dark:focus:border-blue-400"
                 />
                 {searchQuery && (
                   <button
@@ -753,7 +753,7 @@ export default function Watchlist() {
                     type="button"
                     onClick={() => setFilterPreset(chip.id)}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border ${filterPreset === chip.id
-                      ? "bg-blue-600 text-white border-blue-600"
+                      ? "bg-blue-600 text-white border-blue-600 dark:bg-blue-500 dark:border-blue-500"
                       : "bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#161616] dark:hover:bg-[#1c1c1c] dark:text-neutral-300 dark:border-[#242424]"
                       }`}
                   >
@@ -770,7 +770,7 @@ export default function Watchlist() {
                   id="watchlist-sort"
                   value={sortField}
                   onChange={(e) => setSortField(e.target.value)}
-                  className="h-8 rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] px-2 sm:px-2.5 text-xs font-medium text-slate-800 dark:text-neutral-200 focus:outline-none focus:border-blue-500 cursor-pointer"
+                  className="h-8 rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] px-2 sm:px-2.5 text-xs font-medium text-slate-800 dark:text-neutral-200 focus:outline-none focus:border-blue-500 dark:focus:border-blue-400 cursor-pointer"
                 >
                   <option value="position">Order</option>
                   <option value="symbol">Symbol</option>
@@ -796,7 +796,7 @@ export default function Watchlist() {
                   type="button"
                   onClick={() => setFilterPreset(chip.id)}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border shrink-0 ${filterPreset === chip.id
-                    ? "bg-blue-600 text-white border-blue-600"
+                    ? "bg-blue-600 text-white border-blue-600 dark:bg-blue-500 dark:border-blue-500"
                     : "bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#161616] dark:hover:bg-[#1c1c1c] dark:text-neutral-300 dark:border-[#242424]"
                     }`}
                 >
@@ -992,7 +992,7 @@ export default function Watchlist() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.97 }}
                     transition={{ duration: 0.2 }}
-                    className="group rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-3.5 sm:p-4 shadow-xs hover:border-blue-500/40 dark:hover:border-blue-500/40 transition-colors flex flex-col justify-between gap-2.5"
+                    className="group rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-3.5 sm:p-4 shadow-xs hover:border-blue-500/40 dark:hover:border-blue-400/40 transition-colors flex flex-col justify-between gap-2.5"
                   >
                     <div>
                       {/* Top bar with symbol + exchange + live price & daily move */}
@@ -1192,7 +1192,7 @@ export default function Watchlist() {
                 value={noteEditor.notes}
                 onChange={(e) => setNoteEditor((prev) => (prev ? { ...prev, notes: e.target.value } : null))}
                 placeholder="Write a note for this ticker..."
-                className="w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] p-3 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-blue-500 resize-none"
+                className="w-full rounded-lg border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#161616] p-3 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-blue-500 dark:focus:border-blue-400 resize-none"
               />
 
               <div className="flex items-center justify-between gap-2">
@@ -1219,7 +1219,7 @@ export default function Watchlist() {
                   <button
                     type="submit"
                     disabled={updateItemMutation.isPending}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 disabled:opacity-60 text-white flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     {updateItemMutation.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
                     Save Note

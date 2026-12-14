@@ -80,7 +80,7 @@ function PortfolioSummarySection({ metrics, currencySymbol, loading = false }: P
                 ? "text-amber-500 dark:text-amber-400 bg-amber-500/10 border-amber-500/20"
                 : metric.iconKey === "cash" || metric.iconKey === "power"
                   ? "text-orange-500 dark:text-orange-400 bg-orange-500/10 border-orange-500/20"
-                  : "text-blue-600 dark:text-blue-400 bg-blue-600/10 border-blue-600/20";
+                  : "text-blue-600 dark:text-blue-400 bg-blue-600/10 dark:bg-blue-400/15 border-blue-600/20 dark:border-blue-400/25";
 
             return (
               <motion.article

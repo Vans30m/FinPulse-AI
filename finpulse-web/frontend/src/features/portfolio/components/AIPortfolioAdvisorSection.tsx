@@ -77,7 +77,7 @@ function ProgressRing({ value }: { value: number }) {
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="#2563eb"
+          stroke="#3b82f6"
           strokeWidth={strokeWidth}
           fill="none"
           strokeLinecap="round"
@@ -101,7 +101,7 @@ function ProgressRing({ value }: { value: number }) {
 
 function RecommendationProgress({ label, value, tone }: { label: string; value: number; tone: "blue" | "emerald" | "amber" | "rose" }) {
   const toneClasses = {
-    blue: "bg-blue-600",
+    blue: "bg-blue-600 dark:bg-blue-500",
     emerald: "bg-emerald-400",
     amber: "bg-amber-400",
     rose: "bg-rose-400",
@@ -281,10 +281,10 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {/* Card 1: Diversification */}
-          <motion.article whileHover={{ y: -2 }} className="flex flex-col rounded-2xl border border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-white/[0.025] backdrop-blur-sm p-3.5 transition-all hover:border-blue-500/20 dark:hover:border-blue-600/25 shadow-xs sm:p-4">
+          <motion.article whileHover={{ y: -2 }} className="flex flex-col rounded-2xl border border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-white/[0.025] backdrop-blur-sm p-3.5 transition-all hover:border-blue-500/20 dark:hover:border-blue-400/30 shadow-xs sm:p-4">
             <div className="flex items-center justify-between gap-2.5 mb-2.5">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-blue-600/20 bg-blue-600/10 text-blue-600 dark:text-blue-600">
+                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-blue-600/20 dark:border-blue-400/25 bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400">
                   <PieChart className="h-4 w-4" />
                 </div>
                 <div>
@@ -321,7 +321,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
               <div className="flex items-center justify-between text-[11px] pt-0.5">
                 <span className="font-medium text-slate-400">Confidence</span>
-                <span className="font-bold text-blue-600 dark:text-blue-600 tracking-wide">{advisor.diversification.confidence}%</span>
+                <span className="font-bold text-blue-600 dark:text-blue-400 tracking-wide">{advisor.diversification.confidence}%</span>
               </div>
             </div>
           </motion.article>
@@ -412,10 +412,10 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
           )}
 
           {/* Card 4: Portfolio Health Summary */}
-          <motion.article whileHover={{ y: -2 }} className="flex flex-col rounded-2xl border border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-white/[0.025] backdrop-blur-sm p-3.5 transition-all hover:border-blue-500/20 dark:hover:border-blue-600/25 shadow-xs sm:p-4">
+          <motion.article whileHover={{ y: -2 }} className="flex flex-col rounded-2xl border border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-white/[0.025] backdrop-blur-sm p-3.5 transition-all hover:border-blue-500/20 dark:hover:border-blue-400/30 shadow-xs sm:p-4">
             <div className="flex items-center justify-between gap-2.5 mb-2.5">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-blue-600/20 bg-blue-600/10 text-blue-600 dark:text-blue-600">
+                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-blue-600/20 dark:border-blue-400/25 bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400">
                   <Layers3 className="h-4 w-4" />
                 </div>
                 <div>
@@ -427,7 +427,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                 : advisor.portfolioHealth.outlook === "Bearish"
                   ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                  : "bg-blue-500/10 text-blue-600 dark:text-blue-600"
+                  : "bg-blue-500/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400"
                 }`}>
                 {advisor.portfolioHealth.outlook}
               </span>
@@ -449,7 +449,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
       {/* Expandable Sections Accordion */}
       <div className="relative mt-4 space-y-2">
         <h3 className="mb-2 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">
-          <Info className="h-3 w-3 text-blue-600 dark:text-blue-600" />
+          <Info className="h-3 w-3 text-blue-600 dark:text-blue-400" />
           Portfolio Breakdown
         </h3>
 
@@ -457,8 +457,8 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
           { id: "strengths", title: "Portfolio Strengths", icon: Award, color: "text-emerald-500", data: advisor.portfolioHealth.strengths },
           { id: "weaknesses", title: "Portfolio Weaknesses", icon: AlertTriangle, color: "text-rose-500", data: advisor.portfolioHealth.weaknesses },
           { id: "risks", title: "Risk Breakdown & Market Headwinds", icon: ShieldAlert, color: "text-amber-500", data: advisor.portfolioHealth.risks },
-          { id: "diversification", title: "Diversification Suggestions", icon: PieChart, color: "text-blue-600", data: [advisor.diversification.reason, `Suggested structure: ${advisor.diversification.suggestedAllocation}`] },
-          { id: "outlook", title: "Long-term Outlook & Summary", icon: TrendingUp, color: "text-blue-600", data: [advisor.portfolioHealth.outlook + " Outlook.", ...advisor.portfolioHealth.recommendations] }
+          { id: "diversification", title: "Diversification Suggestions", icon: PieChart, color: "text-blue-600 dark:text-blue-400", data: [advisor.diversification.reason, `Suggested structure: ${advisor.diversification.suggestedAllocation}`] },
+          { id: "outlook", title: "Long-term Outlook & Summary", icon: TrendingUp, color: "text-blue-600 dark:text-blue-400", data: [advisor.portfolioHealth.outlook + " Outlook.", ...advisor.portfolioHealth.recommendations] }
         ].map((sec) => {
           const isExpanded = expandedSection === sec.id;
 
@@ -489,7 +489,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                       {sec.data && sec.data.length > 0 ? (
                         sec.data.map((item, idx) => (
                           <div key={idx} className="flex items-start gap-2 text-[11px] font-medium leading-relaxed text-slate-600 dark:text-slate-300">
-                            <span className="select-none font-extrabold text-blue-600 dark:text-blue-600">•</span>
+                            <span className="select-none font-extrabold text-blue-600 dark:text-blue-400">•</span>
                             <span>{item}</span>
                           </div>
                         ))
@@ -525,7 +525,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                 onClick={() => handleAction(action.id)}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-100/70 hover:bg-slate-200/70 dark:bg-[#181818] dark:hover:bg-[#202020] px-3.5 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-neutral-200 transition-all hover:border-blue-500/30 dark:hover:border-neutral-600 focus:outline-none cursor-pointer"
               >
-                {isActive && <RefreshCcw className="h-3.5 w-3.5 animate-spin text-blue-600 dark:text-blue-600" />}
+                {isActive && <RefreshCcw className="h-3.5 w-3.5 animate-spin text-blue-600 dark:text-blue-400" />}
                 {action.label}
               </button>
             );
@@ -537,7 +537,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
             onClick={handlePrint}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-100/70 hover:bg-slate-200/70 dark:bg-[#181818] dark:hover:bg-[#202020] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-neutral-300 transition-all focus:outline-none cursor-pointer"
           >
-            <FileText className="h-3.5 w-3.5 text-blue-500" /> PDF
+            <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" /> PDF
           </button>
           <button
             onClick={downloadCSV}
@@ -619,7 +619,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
                     <button
                       onClick={handleCloseModal}
-                      className="w-full mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-3 text-xs font-black uppercase tracking-wider shadow-sm transition-all active:scale-[0.99] cursor-pointer"
+                      className="w-full mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 text-white py-3 text-xs font-black uppercase tracking-wider shadow-sm transition-all active:scale-[0.99] cursor-pointer"
                     >
                       Apply Optimization Targets
                     </button>
@@ -694,7 +694,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
 
                     <button
                       onClick={handleCloseModal}
-                      className="w-full mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-3 text-xs font-black uppercase tracking-wider shadow-sm transition-all active:scale-[0.99] cursor-pointer"
+                      className="w-full mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 text-white py-3 text-xs font-black uppercase tracking-wider shadow-sm transition-all active:scale-[0.99] cursor-pointer"
                     >
                       Implement Risk Hedging
                     </button>
@@ -725,9 +725,9 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                     <div className="flex items-center gap-2 sm:gap-3">
                       <button
                         onClick={handlePrint}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#181818] text-[11px] sm:text-xs font-bold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-[#222222] hover:text-blue-600 dark:hover:text-blue-500 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#181818] text-[11px] sm:text-xs font-bold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-[#222222] hover:text-blue-600 dark:hover:text-blue-400 transition-all active:scale-95 shadow-2xs cursor-pointer"
                       >
-                        <Printer className="h-3.5 w-3.5 text-blue-600 dark:text-blue-600" />
+                        <Printer className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                         <span>Print PDF</span>
                       </button>
 
@@ -751,7 +751,7 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                           I. Executive Summary
                         </h4>
                         <p className="bg-slate-50/80 dark:bg-[#161616] p-3.5 sm:p-4 rounded-xl border border-slate-200/80 dark:border-[#242424] text-slate-700 dark:text-neutral-300">
-                          This comprehensive portfolio audit evaluates asset diversification, volatility, and concentration parameters based on real-time market quotes synced via Yahoo Finance. Current portfolio health grade is determined as <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.healthGrade}</span> with a final score of <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.healthScore}/100</span>. Confidence index stands at <span className="font-mono font-extrabold text-blue-600 dark:text-blue-600">{advisor.diversification.confidence}%</span>.
+                          This comprehensive portfolio audit evaluates asset diversification, volatility, and concentration parameters based on real-time market quotes synced via Yahoo Finance. Current portfolio health grade is determined as <span className="font-mono font-extrabold text-blue-600 dark:text-blue-400">{advisor.healthGrade}</span> with a final score of <span className="font-mono font-extrabold text-blue-600 dark:text-blue-400">{advisor.healthScore}/100</span>. Confidence index stands at <span className="font-mono font-extrabold text-blue-600 dark:text-blue-400">{advisor.diversification.confidence}%</span>.
                         </p>
                       </div>
 
@@ -848,11 +848,11 @@ function AIPortfolioAdvisorSection({ advisor }: Props) {
                           {advisor.bestOpportunity.symbol !== "N/A" ? "V." : "IV."} Strategic Long-term Outlook
                         </h4>
                         <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-[#161616] border border-slate-200/80 dark:border-[#242424] space-y-3">
-                          <p className="text-slate-700 dark:text-neutral-300"><strong>Outlook Posture:</strong> <span className="font-extrabold text-blue-600 dark:text-blue-600 uppercase">{advisor.portfolioHealth.outlook}</span></p>
+                          <p className="text-slate-700 dark:text-neutral-300"><strong>Outlook Posture:</strong> <span className="font-extrabold text-blue-600 dark:text-blue-400 uppercase">{advisor.portfolioHealth.outlook}</span></p>
                           <ul className="space-y-2 border-t border-slate-200/80 dark:border-[#242424] pt-3">
                             {advisor.portfolioHealth.recommendations.map((rec, idx) => (
                               <li key={idx} className="flex items-start gap-2 text-xs">
-                                <span className="text-blue-600 dark:text-blue-600 font-bold">•</span>
+                                <span className="text-blue-600 dark:text-blue-400 font-bold">•</span>
                                 <span className="text-slate-700 dark:text-neutral-300">{rec}</span>
                               </li>
                             ))}

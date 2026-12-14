@@ -214,7 +214,7 @@ export default function PaperTradingOrderModal({
                   setShowSuggestions(true);
                 }}
                 onFocus={() => setShowSuggestions(true)}
-                className="w-full bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white pr-10 focus:border-blue-500 transition-colors"
+                className="w-full bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white pr-10 focus:border-blue-500 dark:focus:border-blue-400 transition-colors"
                 placeholder="Search symbol (e.g. RELIANCE, AAPL, BTC-USD)"
                 required
               />
@@ -275,7 +275,7 @@ export default function PaperTradingOrderModal({
               min="0.0001"
               step="any"
               onChange={(e) => setSharesInput(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white focus:border-blue-500 transition-colors"
+              className="w-full bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#242424] px-3.5 py-2.5 text-sm rounded-xl outline-none text-slate-900 dark:text-white focus:border-blue-500 dark:focus:border-blue-400 transition-colors"
               placeholder="0.0"
               required
             />

@@ -74,7 +74,7 @@ function DesktopSectionsCard({
               type="button"
               onClick={() => onSelectTab(tab.id)}
               className={`w-full px-3 py-2 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${isActive
-                  ? "asset-desktop-tab-active bg-blue-600/10 text-blue-600 dark:text-blue-400 font-semibold border-l-2 border-l-blue-600"
+                  ? "asset-desktop-tab-active bg-blue-600/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-400 font-semibold border-l-2 border-l-blue-600 dark:border-l-blue-400"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/50 font-medium"
                 }`}
             >
@@ -107,7 +107,7 @@ function MobileStickySectionTabs({
               type="button"
               onClick={() => onSelectTab(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${isActive
-                  ? "asset-mobile-tab-active bg-blue-600 border-blue-600 text-white font-semibold"
+                  ? "asset-mobile-tab-active bg-blue-600 border-blue-600 dark:bg-blue-500 dark:border-blue-500 text-white font-semibold"
                   : "bg-white dark:bg-[#111111] border-slate-200 dark:border-[#242424] text-slate-600 dark:text-neutral-300 font-medium"
                 }`}
             >
@@ -246,7 +246,7 @@ function WatchlistToggleButton({ symbol }: { symbol: string }) {
       disabled={isPending}
       className={`asset-watchlist-button ${NAV_BUTTON_BASE} border disabled:opacity-70 ${isFollowing
           ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/30'
-          : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 dark:border-blue-500'
+          : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600 dark:bg-blue-500 dark:hover:bg-blue-400 dark:border-blue-500'
         }`}
     >
       {isPending ? (
@@ -1525,7 +1525,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
                     {sentimentLoading ? (
                       <div className="py-5 flex flex-col items-center gap-2.5">
-                        <Loader2 className="w-6 h-6 text-blue-600 animate-spin" />
+                        <Loader2 className="w-6 h-6 text-blue-600 dark:text-blue-400 animate-spin" />
                         <span className="text-xs text-slate-500 dark:text-neutral-400 font-mono">Calculating...</span>
                       </div>
                     ) : (
@@ -1563,7 +1563,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
                     {sentimentLoading ? (
                       <div className="py-8 flex items-center justify-center gap-2 text-slate-500 dark:text-neutral-400 text-xs">
-                        <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                        <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400" />
                         <span>Loading market sentiment signals for {symbol}...</span>
                       </div>
                     ) : (
@@ -1786,7 +1786,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                     verdictColor = "bg-emerald-50 dark:bg-[#111111] border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-400";
                   } else if (buyCount === 1 && sellCount === 0) {
                     summaryVerdict = "BUY";
-                    verdictColor = "bg-blue-50 dark:bg-[#111111] border-blue-200 dark:border-blue-600/40 text-blue-700 dark:text-blue-500";
+                    verdictColor = "bg-blue-50 dark:bg-[#111111] border-blue-200 dark:border-blue-400/40 text-blue-700 dark:text-blue-400";
                   } else if (sellCount === 2) {
                     summaryVerdict = "STRONG SELL";
                     verdictColor = "bg-rose-50 dark:bg-[#111111] border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-400";
