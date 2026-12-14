@@ -85,10 +85,10 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
         {/* Left Column: Logo + brand name */}
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 group shrink-0">
-            <img src={Logo} alt="FinPulse" className="h-9 w-9 shrink-0 object-contain" />
+            <img src={Logo} alt="FinPulse AI" className="h-9 w-9 shrink-0 object-contain" />
             {/* Brand name */}
             <span className="hidden sm:inline font-bold text-base tracking-tight text-slate-900 dark:text-white">
-              FinPulse<span className="brand-logo-ai text-blue-600 dark:text-blue-500 font-extrabold ml-0.5">.ai</span>
+              FinPulse <span className="text-blue-600 dark:text-blue-400 font-extrabold">AI</span>
             </span>
           </Link>
         </div>
@@ -116,8 +116,8 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
                   }}
                   className={({ isActive }) =>
                     `navbar-nav-link relative px-3 py-2 text-xs font-medium transition-colors duration-200 ${isActive
-                      ? "navbar-nav-link-active text-blue-600 font-semibold dark:text-blue-500"
-                      : "text-slate-500 hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-500"
+                      ? "navbar-nav-link-active text-blue-600 font-semibold dark:text-blue-400"
+                      : "text-slate-500 hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-400"
                     }`
                   }
                 >
@@ -129,7 +129,7 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-                    {/* Global Search Button */}
+          {/* Global Search Button */}
           <button
             onClick={() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
             className="flex items-center justify-between w-32 xs:w-40 sm:w-48 md:w-56 rounded-md border border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#111111] px-3 py-1.5 text-xs text-slate-500 dark:text-neutral-400 hover:border-slate-300 dark:hover:border-[#2A2A2A] transition-colors shrink-0"
@@ -256,10 +256,9 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
                     }
                   }}
                   className={({ isActive }) =>
-                    `px-3.5 py-2.5 rounded-lg text-xs font-medium transition-all duration-150 flex items-center justify-between ${
-                      isActive
-                        ? "mobile-nav-link-active text-blue-600 dark:text-blue-500"
-                        : "text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#141414]"
+                    `px-3.5 py-2.5 rounded-lg text-xs font-medium transition-all duration-150 flex items-center justify-between ${isActive
+                      ? "mobile-nav-link-active text-blue-600 dark:text-blue-400"
+                      : "text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#141414]"
                     }`
                   }
                 >

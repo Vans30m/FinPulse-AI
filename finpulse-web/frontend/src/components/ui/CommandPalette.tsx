@@ -204,7 +204,7 @@ export default function CommandPalette() {
             onKeyDown={handleInputKeyDown}
             className="flex-1 bg-transparent px-4 py-4 text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none"
           />
-          {isLoading && <Loader2 className="h-4 w-4 text-blue-500 animate-spin mr-3" />}
+          {isLoading && <Loader2 className="h-4 w-4 text-blue-600 dark:text-blue-400 animate-spin mr-3" />}
           <button
             onClick={() => setIsOpen(false)}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
@@ -220,7 +220,7 @@ export default function CommandPalette() {
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-full transition-colors ${activeTab === tab
-                  ? 'bg-blue-600 text-white dark:bg-blue-600 dark:text-white'
+                  ? 'bg-blue-600 text-white dark:bg-blue-500 dark:text-white'
                   : 'bg-slate-100 text-slate-655 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10'
                 }`}
             >
@@ -260,7 +260,7 @@ export default function CommandPalette() {
                           {renderIcon(item.type, item.symbol, item.name)}
                         </div>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                             {item.symbol}
                           </h4>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -306,7 +306,7 @@ export default function CommandPalette() {
                         {renderIcon(item.type, item.symbol, item.name)}
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors">
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                           {item.symbol}
                         </h4>
                         <p className="text-xs text-slate-500 dark:text-slate-400">

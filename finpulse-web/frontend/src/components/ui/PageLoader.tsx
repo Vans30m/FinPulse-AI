@@ -6,7 +6,7 @@ interface PageLoaderProps {
 }
 
 export default function PageLoader({
-  title = "FinPulse AI Intelligence",
+  title = "FinPulse AI",
   message = "Syncing live market data..."
 }: PageLoaderProps) {
   return (
