@@ -46,7 +46,7 @@ export default function Contact() {
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <a
             href="mailto:afinpulse@gmail.com"
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 text-white text-xs font-semibold transition-colors"
           >
             <span>Email Support</span>
           </a>

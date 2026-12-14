@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Download, Plus, Check, ChevronDown, ExternalLink, Loader2
+  ArrowLeft, ArrowLeftRight, Download, Plus, Check, ChevronDown, ExternalLink, Loader2
 } from 'lucide-react';
 import StockSearch from '../components/ui/StockSearch';
 import { getUnifiedAssetDetails, getFundamentalsTimeseries } from '../services/marketService';
@@ -216,6 +217,7 @@ const TrendlyneWidget = ({
 };
 
 export default function StockScreener() {
+  const navigate = useNavigate();
   const isScrollingRef = useRef(false);
   const loadTimerRef = useRef<number | null>(null);
   const fundamentalsScrollRef = useRef<HTMLDivElement>(null);
@@ -1238,7 +1240,7 @@ export default function StockScreener() {
       {/* Loading Overlay */}
       {isLoading && (
         <div className="absolute inset-0 bg-white/50 dark:bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center rounded-xl">
-          <div className="h-10 w-10 border-4 border-blue-600 dark:border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <div className="h-10 w-10 border-4 border-blue-600 dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
         </div>
       )}
 
@@ -1378,6 +1380,15 @@ export default function StockScreener() {
               <div className="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0 justify-end">
                 <button
                   type="button"
+                  onClick={() => navigate(`/comparison?symbols=${encodeURIComponent(selectedStock.symbol)}`)}
+                  className="inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 border border-slate-200 dark:border-[#242424] hover:border-blue-500/40 dark:hover:border-blue-400/40 rounded-lg text-xs font-semibold text-blue-600 dark:text-blue-400 bg-slate-50 hover:bg-slate-100 dark:bg-[#171717] dark:hover:bg-[#202020] transition-colors cursor-pointer whitespace-nowrap"
+                  title={`Compare ${selectedStock.symbol} with another asset`}
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Compare</span>
+                </button>
+                <button
+                  type="button"
                   onClick={exportStockReportPDF}
                   className="screener-header-btn-export inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 border border-slate-200 dark:border-[#242424] hover:border-slate-300 dark:hover:border-[#333333] rounded-lg text-xs font-semibold text-slate-700 dark:text-neutral-200 bg-slate-50 hover:bg-slate-100 dark:bg-[#171717] dark:hover:bg-[#202020] transition-colors cursor-pointer whitespace-nowrap"
                   title="Export complete stock report as PDF"
@@ -1391,7 +1402,7 @@ export default function StockScreener() {
                   disabled={isFollowPending}
                   className={`inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg text-xs font-semibold transition-colors shadow-sm whitespace-nowrap cursor-pointer border disabled:opacity-70 ${isFollowing
                       ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/30'
-                      : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 dark:border-blue-500'
+                      : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600 dark:bg-blue-500 dark:hover:bg-blue-400 dark:border-blue-500'
                     }`}
                   title={isFollowing ? 'Remove from Watchlist' : 'Add to Watchlist'}
                 >
@@ -1438,7 +1449,7 @@ export default function StockScreener() {
                     type="button"
                     onClick={() => handleTabClick(tab.id, tab.tab)}
                     className={`flex items-center px-3 py-2 rounded-lg text-[13px] transition-colors text-left w-full group cursor-pointer ${isActive
-                        ? 'asset-desktop-tab-active bg-blue-600/10 text-blue-600 dark:text-blue-400 font-semibold border-l-2 border-l-blue-600'
+                        ? 'asset-desktop-tab-active bg-blue-600/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-400 font-semibold border-l-2 border-l-blue-600 dark:border-l-blue-400'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-[#171717] font-medium'
                       }`}
                     title={tab.label}
@@ -1473,7 +1484,7 @@ export default function StockScreener() {
                         type="button"
                         onClick={() => handleTabClick(tab.id, tab.tab)}
                         className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${isActive
-                            ? 'asset-mobile-tab-active bg-blue-600 border-blue-600 text-white font-semibold'
+                            ? 'asset-mobile-tab-active bg-blue-600 border-blue-600 dark:bg-blue-500 dark:border-blue-500 text-white font-semibold'
                             : 'bg-slate-50 dark:bg-[#171717] border-slate-200 dark:border-[#242424] text-slate-600 dark:text-neutral-300 font-medium'
                           }`}
                         title={tab.label}
@@ -1661,7 +1672,7 @@ export default function StockScreener() {
                                 href={item.link}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="block p-2.5 sm:p-3 rounded-md border border-slate-200 dark:border-[#242424] hover:border-blue-400 dark:hover:border-blue-600/50 bg-white dark:bg-[#111111] hover:bg-slate-50 dark:hover:bg-[#171717] transition-all group"
+                                className="block p-2.5 sm:p-3 rounded-md border border-slate-200 dark:border-[#242424] hover:border-blue-400 dark:hover:border-blue-400/50 bg-white dark:bg-[#111111] hover:bg-slate-50 dark:hover:bg-[#171717] transition-all group"
                               >
                                 <div className="flex justify-between items-start gap-3">
                                   <div className="min-w-0">
@@ -1732,7 +1743,7 @@ export default function StockScreener() {
                           { label: 'Shares Outstanding', value: assetDetails?.statistics?.sharesOutstanding ? (isIndian ? `${(assetDetails.statistics.sharesOutstanding / 10000000).toFixed(2)} Cr.` : `${(assetDetails.statistics.sharesOutstanding / 1000000).toFixed(2)}M`) : '-', desc: 'Total shares issued' },
                           { label: 'Beta (Volatility)', value: assetDetails?.statistics?.beta != null ? assetDetails.statistics.beta.toFixed(2) : '-', desc: 'Volatility relative to market' },
                         ].map((item) => (
-                          <div key={item.label} className="bg-slate-50 dark:bg-[#141414] hover:bg-slate-100/50 dark:hover:bg-[#171717] border border-slate-200 dark:border-[#242424] hover:border-slate-300 dark:hover:border-blue-600/30 p-3 sm:p-4 rounded-lg flex items-start gap-2 sm:gap-3 transition-all shadow-xs">
+                          <div key={item.label} className="bg-slate-50 dark:bg-[#141414] hover:bg-slate-100/50 dark:hover:bg-[#171717] border border-slate-200 dark:border-[#242424] hover:border-slate-300 dark:hover:border-blue-400/30 p-3 sm:p-4 rounded-lg flex items-start gap-2 sm:gap-3 transition-all shadow-xs">
                             <div className="flex flex-col min-w-0">
                               <span className="text-[9px] sm:text-[10px] font-black text-slate-400 dark:text-slate-400 uppercase tracking-wider truncate">{item.label}</span>
                               <span className="font-mono text-xs sm:text-sm font-black text-slate-900 dark:text-white mt-1 break-all">{item.value}</span>
@@ -1825,7 +1836,7 @@ export default function StockScreener() {
                           type="button"
                           onClick={() => setFundamentalsTab(tab.id as any)}
                           className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap transition-colors ${fundamentalsTab === tab.id
-                            ? 'bg-blue-600 text-white shadow-sm'
+                            ? 'bg-blue-600 dark:bg-blue-500 text-white shadow-sm'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#171717] dark:text-slate-400 dark:hover:bg-[#202020]'
                             }`}
                         >
@@ -1851,7 +1862,7 @@ export default function StockScreener() {
                               <tr>
                                 <td colSpan={5} className="py-12 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
                                   <div className="flex flex-col items-center gap-3">
-                                    <div className="h-6 w-6 border-2 border-blue-600 dark:border-blue-600 border-t-transparent rounded-full animate-spin" />
+                                    <div className="h-6 w-6 border-2 border-blue-600 dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
                                     <span>Loading real-time financial statements...</span>
                                   </div>
                                 </td>
@@ -1958,7 +1969,7 @@ export default function StockScreener() {
                   <div className="mt-3.5 pt-3.5 sm:mt-5 sm:pt-5 border-t border-slate-200 dark:border-[#242424] animate-fadeIn">
                     {!assetDetails ? (
                       <div className="py-10 flex flex-col items-center justify-center gap-3 text-xs font-semibold text-slate-500">
-                        <div className="h-6 w-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                        <div className="h-6 w-6 border-2 border-blue-600 dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
                         <span>Loading shareholding breakdown...</span>
                       </div>
                     ) : (

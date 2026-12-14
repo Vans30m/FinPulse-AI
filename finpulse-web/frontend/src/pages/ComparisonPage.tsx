@@ -4,44 +4,64 @@ import { motion } from "framer-motion";
 import { createChart, ColorType, type IChartApi } from "lightweight-charts";
 import {
   ArrowLeftRight,
-  Building2,
-  BarChart3,
-  Landmark,
-  Target,
-  Brain,
-  PieChart,
-  TrendingUp,
-  Layers,
-  Calendar,
-  Newspaper,
   Search,
   Loader2,
   ExternalLink,
   X,
   EyeOff,
+  Download,
 } from "lucide-react";
 import {
   getUnifiedAssetDetails,
+  getFundamentals,
   getStockSentiment,
   getTechnicals,
   getCompanyNews,
   getStockCandles,
   searchAssets,
 } from "../services/marketService";
-import { isIndexSymbol } from "../utils/assetUtils";
 
-function isIndexOrEtf(symbol: string, unified: any): boolean {
-  if (!symbol) return false;
-  if (isIndexSymbol(symbol)) return true;
-  const qt = (unified?.quote?.quoteType || "").toUpperCase();
-  if (qt === "INDEX" || qt === "ETF") return true;
-  const nameUpper = (unified?.profile?.name || "").toUpperCase();
-  const symUpper = symbol.toUpperCase();
-  return (
-    symUpper.includes("ETF") ||
-    nameUpper.includes("ETF") ||
-    nameUpper.includes("EXCHANGE TRADED FUND")
-  );
+interface CandleSeriesData {
+  quotes: any[];
+  gmtoffsetSec: number;
+}
+
+const EMPTY_CANDLE_SERIES: CandleSeriesData = { quotes: [], gmtoffsetSec: 0 };
+
+function resolveCompareCurrencyCode(currency: string | undefined | null, symbol: string): string {
+  const code = String(currency || "").toUpperCase().trim();
+  if (code) return code;
+  const upper = symbol.toUpperCase();
+  if (upper.endsWith(".NS") || upper.endsWith(".BO")) return "INR";
+  return "";
+}
+
+function getCompareCurrencySymbol(currency: string | undefined | null, symbol: string): string {
+  const code = String(currency || "").toUpperCase();
+  if (code === "INR") return "₹";
+  if (code === "USD") return "$";
+  if (code === "EUR") return "€";
+  if (code === "GBP") return "£";
+  if (code === "JPY") return "¥";
+  const upper = symbol.toUpperCase();
+  if (upper.endsWith(".NS") || upper.endsWith(".BO")) return "₹";
+  return code ? `${code} ` : "$";
+}
+
+function getPriceDecimals(symbol: string, value?: number | null): number {
+  const upper = symbol.toUpperCase();
+  if (upper.endsWith("=X")) return 4;
+  if (typeof value === "number" && Number.isFinite(value) && Math.abs(value) > 0 && Math.abs(value) < 10) {
+    return 4;
+  }
+  return 2;
+}
+
+function buildSymbolsParam(left: string, right: string): string {
+  if (!left && !right) return "";
+  if (left && right) return `${left},${right}`;
+  if (left) return left;
+  return `,${right}`;
 }
 
 type FilterCategory = "all" | "fundamentals" | "technicals" | "sentiment";
@@ -81,6 +101,13 @@ const fmtStr = (val: any): string => {
   return String(val);
 };
 
+const fmtRating = (val: any): string => {
+  if (val === null || val === undefined || val === "" || val === "Not Available") return "N/A";
+  return String(val)
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+};
+
 const fmtDate = (val: any): string => {
   if (!val) return "N/A";
   const d = new Date(val);
@@ -102,10 +129,21 @@ async function fetchAssetBundle(symbol: string): Promise<LiveAssetData> {
   const newsRaw = nRes.status === "fulfilled" ? nRes.value : unified?.news ?? [];
   const news = Array.isArray(newsRaw) ? newsRaw : Array.isArray(newsRaw?.articles) ? newsRaw.articles : [];
 
+  const hasLiveAsset =
+    unified?.statistics?.price != null ||
+    Boolean(unified?.profile?.name) ||
+    Boolean(unified?.quote?.quoteType);
+
+  const error = !unified
+    ? `Unable to load live data for ${symbol}.`
+    : !hasLiveAsset
+    ? `No market data found for "${symbol}". Check the ticker symbol.`
+    : null;
+
   return {
     symbol,
     loading: false,
-    error: !unified ? "Unable to load live data" : null,
+    error,
     unified,
     sentiment,
     technicals,
@@ -121,11 +159,8 @@ export default function ComparisonPage() {
 
   const symbolsParam = searchParams.get("symbols") || "";
   const [leftSymbol, rightSymbol] = useMemo(() => {
-    const parts = symbolsParam
-      .split(",")
-      .map((s) => s.trim().toUpperCase())
-      .filter(Boolean);
-    return [parts[0] || "", parts[1] || ""];
+    const parts = symbolsParam.split(",").map((s) => s.trim().toUpperCase());
+    return [parts[0] || "", parts.length > 1 ? parts[1] || "" : ""];
   }, [symbolsParam]);
 
   const [leftData, setLeftData] = useState<LiveAssetData>({
@@ -152,18 +187,65 @@ export default function ComparisonPage() {
   const [rightInput, setRightInput] = useState(rightSymbol);
   const [timeframe, setTimeframe] = useState<"1D" | "5D" | "1M" | "6M" | "YTD" | "1Y">("6M");
   const [chartMode, setChartMode] = useState<"overlay" | "split">("overlay");
-  const [leftCandles, setLeftCandles] = useState<any[]>([]);
-  const [rightCandles, setRightCandles] = useState<any[]>([]);
+  const [chartStyle, setChartStyle] = useState<"line" | "candles">("line");
+  const [leftCandles, setLeftCandles] = useState<CandleSeriesData>(EMPTY_CANDLE_SERIES);
+  const [rightCandles, setRightCandles] = useState<CandleSeriesData>(EMPTY_CANDLE_SERIES);
   const [chartsLoading, setChartsLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<{ side: "left" | "right"; items: any[] }>({
     side: "left",
     items: [],
   });
+  const [activeSearch, setActiveSearch] = useState<{ side: "left" | "right"; query: string } | null>(null);
+  const [highlightedIdx, setHighlightedIdx] = useState(-1);
+  const leftSearchRef = useRef<HTMLDivElement>(null);
+  const rightSearchRef = useRef<HTMLDivElement>(null);
+  const searchReqIdRef = useRef(0);
 
   useEffect(() => {
     setLeftInput(leftSymbol);
     setRightInput(rightSymbol);
+    setActiveSearch(null);
+    setSuggestions({ side: "left", items: [] });
+    setHighlightedIdx(-1);
   }, [leftSymbol, rightSymbol]);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node;
+      const inLeft = leftSearchRef.current?.contains(target);
+      const inRight = rightSearchRef.current?.contains(target);
+      if (!inLeft && !inRight) {
+        setSuggestions((prev) => (prev.items.length > 0 ? { ...prev, items: [] } : prev));
+        setHighlightedIdx(-1);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  useEffect(() => {
+    if (!activeSearch || activeSearch.query.trim().length < 2) {
+      setSuggestions((prev) => (prev.items.length > 0 ? { ...prev, items: [] } : prev));
+      setHighlightedIdx(-1);
+      return;
+    }
+    const { side, query } = activeSearch;
+    const reqId = ++searchReqIdRef.current;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await searchAssets(query.trim());
+        if (searchReqIdRef.current !== reqId) return;
+        setSuggestions({ side, items: Array.isArray(res) ? res.slice(0, 5) : [] });
+        setHighlightedIdx(-1);
+      } catch {
+        if (searchReqIdRef.current !== reqId) return;
+        setSuggestions({ side, items: [] });
+        setHighlightedIdx(-1);
+      }
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [activeSearch]);
 
   useEffect(() => {
     if (!leftSymbol) {
@@ -195,24 +277,20 @@ export default function ComparisonPage() {
     };
   }, [rightSymbol]);
 
-  const leftIsIndexOrEtf = isIndexOrEtf(leftSymbol, leftData.unified);
-  const rightIsIndexOrEtf = isIndexOrEtf(rightSymbol, rightData.unified);
-  const showComparisonChart =
-    Boolean(leftSymbol || rightSymbol) &&
-    (!leftSymbol || leftIsIndexOrEtf) &&
-    (!rightSymbol || rightIsIndexOrEtf);
+  const showComparisonChart = Boolean(leftSymbol || rightSymbol);
+  const isDailyTimeframe = timeframe !== "1D" && timeframe !== "5D";
 
   useEffect(() => {
-    if (!showComparisonChart || (!leftSymbol && !rightSymbol)) {
-      setLeftCandles([]);
-      setRightCandles([]);
+    if (!showComparisonChart) {
+      setLeftCandles(EMPTY_CANDLE_SERIES);
+      setRightCandles(EMPTY_CANDLE_SERIES);
       setChartsLoading(false);
       return;
     }
     let cancelled = false;
     setChartsLoading(true);
-    const extract = (val: any) => {
-      if (!val) return [];
+    const extract = (val: any): CandleSeriesData => {
+      if (!val) return EMPTY_CANDLE_SERIES;
       const raw = Array.isArray(val)
         ? val
         : Array.isArray(val.quotes)
@@ -220,7 +298,14 @@ export default function ComparisonPage() {
         : Array.isArray(val.candles)
         ? val.candles
         : [];
-      return raw.filter((c: any) => c && typeof c.close === "number");
+      const gmtoffsetSec =
+        typeof val?.meta?.gmtoffset === "number" && Number.isFinite(val.meta.gmtoffset)
+          ? val.meta.gmtoffset
+          : 0;
+      return {
+        quotes: raw.filter((c: any) => c && typeof c.close === "number" && Number.isFinite(c.close)),
+        gmtoffsetSec,
+      };
     };
 
     (async () => {
@@ -230,7 +315,7 @@ export default function ComparisonPage() {
           if (cancelled) return;
           setLeftCandles(extract(lVal));
         } else {
-          setLeftCandles([]);
+          setLeftCandles(EMPTY_CANDLE_SERIES);
         }
         if (leftSymbol && rightSymbol) {
           await new Promise((r) => setTimeout(r, 250));
@@ -241,7 +326,7 @@ export default function ComparisonPage() {
           if (cancelled) return;
           setRightCandles(extract(rVal));
         } else {
-          setRightCandles([]);
+          setRightCandles(EMPTY_CANDLE_SERIES);
         }
       } finally {
         if (!cancelled) setChartsLoading(false);
@@ -253,44 +338,111 @@ export default function ComparisonPage() {
     };
   }, [leftSymbol, rightSymbol, timeframe, showComparisonChart]);
 
-  const handleSearchChange = async (side: "left" | "right", val: string) => {
+  const handleSearchChange = (side: "left" | "right", val: string) => {
     if (side === "left") setLeftInput(val);
     else setRightInput(val);
+    setHighlightedIdx(-1);
     if (val.trim().length < 2) {
+      setActiveSearch(null);
       setSuggestions({ side, items: [] });
       return;
     }
-    try {
-      const res = await searchAssets(val.trim());
-      setSuggestions({ side, items: Array.isArray(res) ? res.slice(0, 5) : [] });
-    } catch {
-      setSuggestions({ side, items: [] });
+    setActiveSearch({ side, query: val });
+  };
+
+  const handleSearchKeyDown = (side: "left" | "right", e: React.KeyboardEvent<HTMLInputElement>) => {
+    const isSideOpen = suggestions.side === side && suggestions.items.length > 0;
+    if (e.key === "Escape") {
+      if (isSideOpen) {
+        e.preventDefault();
+        setSuggestions({ side, items: [] });
+        setHighlightedIdx(-1);
+      }
+      return;
+    }
+    if (!isSideOpen) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightedIdx((prev) => (prev + 1) % suggestions.items.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedIdx((prev) => (prev <= 0 ? suggestions.items.length - 1 : prev - 1));
+    } else if (e.key === "Enter" && highlightedIdx >= 0 && suggestions.items[highlightedIdx]) {
+      e.preventDefault();
+      applySymbol(side, suggestions.items[highlightedIdx].symbol);
     }
   };
+
+  const [leftUsdDivisor, setLeftUsdDivisor] = useState<number | null>(1);
+  const [rightUsdDivisor, setRightUsdDivisor] = useState<number | null>(1);
+
+  const leftCurrencyCode = resolveCompareCurrencyCode(leftData.unified?.quote?.currency, leftSymbol);
+  const rightCurrencyCode = resolveCompareCurrencyCode(rightData.unified?.quote?.currency, rightSymbol);
+
+  useEffect(() => {
+    if (!leftCurrencyCode || !rightCurrencyCode) {
+      setLeftUsdDivisor(null);
+      setRightUsdDivisor(null);
+      return;
+    }
+    if (leftCurrencyCode === rightCurrencyCode) {
+      setLeftUsdDivisor(1);
+      setRightUsdDivisor(1);
+      return;
+    }
+
+    let cancelled = false;
+    setLeftUsdDivisor(leftCurrencyCode === "USD" ? 1 : null);
+    setRightUsdDivisor(rightCurrencyCode === "USD" ? 1 : null);
+
+    const resolveRate = async (code: string): Promise<number | null> => {
+      if (code === "USD") return 1;
+      try {
+        const fx = await getFundamentals(`USD${code}=X`);
+        return typeof fx?.price === "number" && Number.isFinite(fx.price) && fx.price > 0 ? fx.price : null;
+      } catch {
+        return null;
+      }
+    };
+
+    Promise.all([resolveRate(leftCurrencyCode), resolveRate(rightCurrencyCode)]).then(([lRate, rRate]) => {
+      if (cancelled) return;
+      setLeftUsdDivisor(lRate);
+      setRightUsdDivisor(rRate);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [leftCurrencyCode, rightCurrencyCode]);
 
   const applySymbol = (side: "left" | "right", sym: string) => {
     const clean = sym.trim().toUpperCase();
     if (!clean) return;
+    setActiveSearch(null);
     setSuggestions({ side, items: [] });
+    setHighlightedIdx(-1);
     const nextLeft = side === "left" ? clean : leftSymbol;
     const nextRight = side === "right" ? clean : rightSymbol;
-    const joined = [nextLeft, nextRight].filter(Boolean).join(",");
+    const joined = buildSymbolsParam(nextLeft, nextRight);
     setSearchParams(joined ? { symbols: joined } : {});
   };
 
   const clearSymbol = (side: "left" | "right") => {
+    setActiveSearch(null);
     setSuggestions({ side, items: [] });
+    setHighlightedIdx(-1);
     if (side === "left") setLeftInput("");
     else setRightInput("");
     const nextLeft = side === "left" ? "" : leftSymbol;
     const nextRight = side === "right" ? "" : rightSymbol;
-    const joined = [nextLeft, nextRight].filter(Boolean).join(",");
+    const joined = buildSymbolsParam(nextLeft, nextRight);
     setSearchParams(joined ? { symbols: joined } : {});
   };
 
   const swapSymbols = () => {
     if (!leftSymbol && !rightSymbol) return;
-    const swapped = [rightSymbol, leftSymbol].filter(Boolean).join(",");
+    const swapped = buildSymbolsParam(rightSymbol, leftSymbol);
     setSearchParams(swapped ? { symbols: swapped } : {});
   };
 
@@ -320,43 +472,241 @@ export default function ComparisonPage() {
   const lEvents = lu.events || {};
   const rEvents = ru.events || {};
 
-  const lCur = lq.currency === "USD" ? "$" : "₹";
-  const rCur = rq.currency === "USD" ? "$" : "₹";
+  const lCur = getCompareCurrencySymbol(lq.currency, leftSymbol);
+  const rCur = getCompareCurrencySymbol(rq.currency, rightSymbol);
+
+  const anyAssetLoaded =
+    !isLoading &&
+    ((Boolean(leftSymbol) && !leftData.error) || (Boolean(rightSymbol) && !rightData.error));
+  const allAssetsErrored =
+    !isLoading &&
+    Boolean(leftSymbol || rightSymbol) &&
+    (!leftSymbol || Boolean(leftData.error)) &&
+    (!rightSymbol || Boolean(rightData.error));
+
+  const profileRows: ComparisonRow[] = [
+    { label: "Sector", left: fmtStr(lp.sector), right: fmtStr(rp.sector) },
+    { label: "Industry", left: fmtStr(lp.industry), right: fmtStr(rp.industry) },
+    { label: "Country", left: fmtStr(lp.country), right: fmtStr(rp.country) },
+    { label: "Employees", left: fmtCompact(lp.employees), right: fmtCompact(rp.employees) },
+  ];
+
+  const ratiosRows: ComparisonRow[] = [
+    { label: "Market Cap", left: fmtCompact(lsStat.marketCap, lCur), right: fmtCompact(rsStat.marketCap, rCur), leftRaw: lsStat.marketCap, rightRaw: rsStat.marketCap, isCurrency: true, better: "higher" },
+    { label: "Enterprise Value", left: fmtCompact(lsStat.enterpriseValue, lCur), right: fmtCompact(rsStat.enterpriseValue, rCur), leftRaw: lsStat.enterpriseValue, rightRaw: rsStat.enterpriseValue, isCurrency: true },
+    { label: "Forward PE", left: fmtNum(lsStat.forwardPe), right: fmtNum(rsStat.forwardPe), leftRaw: lsStat.forwardPe, rightRaw: rsStat.forwardPe, better: "lower" },
+    { label: "Price to Book", left: fmtNum(lsStat.priceToBook), right: fmtNum(rsStat.priceToBook), leftRaw: lsStat.priceToBook, rightRaw: rsStat.priceToBook, better: "lower" },
+    { label: "Enterprise / EBITDA", left: fmtNum(lsStat.enterpriseToEbitda), right: fmtNum(rsStat.enterpriseToEbitda), leftRaw: lsStat.enterpriseToEbitda, rightRaw: rsStat.enterpriseToEbitda, better: "lower" },
+    { label: "Beta", left: fmtNum(lsStat.beta, 3), right: fmtNum(rsStat.beta, 3) },
+  ];
+
+  const financialRows: ComparisonRow[] = [
+    { label: "Total Cash", left: fmtCompact(lh.cash, lCur), right: fmtCompact(rh.cash, rCur), leftRaw: lh.cash, rightRaw: rh.cash, isCurrency: true, better: "higher" },
+    { label: "Total Debt", left: fmtCompact(lh.debt, lCur), right: fmtCompact(rh.debt, rCur), leftRaw: lh.debt, rightRaw: rh.debt, isCurrency: true, better: "lower" },
+    { label: "Revenue", left: fmtCompact(lh.revenue, lCur), right: fmtCompact(rh.revenue, rCur), leftRaw: lh.revenue, rightRaw: rh.revenue, isCurrency: true, better: "higher" },
+    { label: "EBITDA", left: fmtCompact(lh.ebitda, lCur), right: fmtCompact(rh.ebitda, rCur), leftRaw: lh.ebitda, rightRaw: rh.ebitda, isCurrency: true, better: "higher" },
+    { label: "Oper. Margin", left: fmtPctFromDecimal(lh.operatingMargin), right: fmtPctFromDecimal(rh.operatingMargin), better: "higher" },
+    { label: "Prof. Margin", left: fmtPctFromDecimal(lh.profitMargin), right: fmtPctFromDecimal(rh.profitMargin), better: "higher" },
+  ];
+
+  const analystsRows: ComparisonRow[] = [
+    { label: "Consensus Rating", left: fmtRating(la.recommendationKey), right: fmtRating(ra.recommendationKey) },
+    { label: "Mean Score (1-5)", left: fmtNum(la.recommendationMean), right: fmtNum(ra.recommendationMean), leftRaw: la.recommendationMean, rightRaw: ra.recommendationMean, better: "lower" },
+    { label: "Low Target", left: fmtNum(la.targetLow, 2, lCur), right: fmtNum(ra.targetLow, 2, rCur) },
+    { label: "Median Target", left: fmtNum(la.targetMedian, 2, lCur), right: fmtNum(ra.targetMedian, 2, rCur) },
+    { label: "Mean Target", left: fmtNum(la.targetMeanPrice, 2, lCur), right: fmtNum(ra.targetMeanPrice, 2, rCur) },
+    { label: "High Target", left: fmtNum(la.targetHigh, 2, lCur), right: fmtNum(ra.targetHigh, 2, rCur) },
+    { label: "Analysts", left: fmtStr(la.numberOfAnalysts), right: fmtStr(ra.numberOfAnalysts), better: "higher" },
+  ];
+
+  const sentimentRows: ComparisonRow[] = [
+    { label: "Overall Sentiment", left: fmtStr(ls.label || ls.sentiment), right: fmtStr(rs.label || rs.sentiment) },
+    { label: "Sentiment Score", left: fmtNum(ls.score), right: fmtNum(rs.score), leftRaw: ls.score, rightRaw: rs.score, better: "higher" },
+    { label: "Exchange", left: fmtStr(lq.exchangeName), right: fmtStr(rq.exchangeName) },
+    { label: "Market State", left: fmtStr(lq.marketState), right: fmtStr(rq.marketState) },
+  ];
+
+  const ownershipRows: ComparisonRow[] = [
+    { label: "Institutional Ownership", left: fmtPctFromDecimal(lo.institutionOwnership), right: fmtPctFromDecimal(ro.institutionOwnership), better: "higher" },
+    { label: "Insider Ownership", left: fmtPctFromDecimal(lo.insiderOwnership), right: fmtPctFromDecimal(ro.insiderOwnership) },
+    { label: "Inst. Float Held", left: fmtPctFromDecimal(lo.institutionsFloatPercentHeld), right: fmtPctFromDecimal(ro.institutionsFloatPercentHeld) },
+    { label: "Institutions Count", left: fmtStr(lo.institutionsCount), right: fmtStr(ro.institutionsCount), better: "higher" },
+  ];
+
+  const levelsRows: ComparisonRow[] = [
+    { label: "52-Week High", left: fmtNum(lsStat.fiftyTwoWeekHigh, 2, lCur), right: fmtNum(rsStat.fiftyTwoWeekHigh, 2, rCur) },
+    { label: "52-Week Low", left: fmtNum(lsStat.fiftyTwoWeekLow, 2, lCur), right: fmtNum(rsStat.fiftyTwoWeekLow, 2, rCur) },
+    { label: "RSI (14)", left: fmtRsiBadge(lt.rsi), right: fmtRsiBadge(rt.rsi) },
+  ];
+
+  const hasRangeBarsData =
+    (Boolean(leftSymbol) && typeof lsStat.price === "number" && typeof lsStat.fiftyTwoWeekLow === "number" && typeof lsStat.fiftyTwoWeekHigh === "number" && lsStat.fiftyTwoWeekHigh > lsStat.fiftyTwoWeekLow) ||
+    (Boolean(rightSymbol) && typeof rsStat.price === "number" && typeof rsStat.fiftyTwoWeekLow === "number" && typeof rsStat.fiftyTwoWeekHigh === "number" && rsStat.fiftyTwoWeekHigh > rsStat.fiftyTwoWeekLow);
+
+  const performanceRows: ComparisonRow[] = [
+    { label: "1 Day", left: fmtNum(lPerf["1D"], 2, "", "%"), right: fmtNum(rPerf["1D"], 2, "", "%"), better: "higher" },
+    { label: "1 Week", left: fmtNum(lPerf["1W"], 2, "", "%"), right: fmtNum(rPerf["1W"], 2, "", "%"), better: "higher" },
+    { label: "3 Months", left: fmtNum(lPerf["3M"], 2, "", "%"), right: fmtNum(rPerf["3M"], 2, "", "%"), better: "higher" },
+    { label: "6 Months", left: fmtNum(lPerf["6M"], 2, "", "%"), right: fmtNum(rPerf["6M"], 2, "", "%"), better: "higher" },
+    { label: "YTD", left: fmtNum(lPerf["YTD"], 2, "", "%"), right: fmtNum(rPerf["YTD"], 2, "", "%"), better: "higher" },
+    { label: "1 Year", left: fmtNum(lPerf["1Y"], 2, "", "%"), right: fmtNum(rPerf["1Y"], 2, "", "%"), better: "higher" },
+    { label: "5 Years", left: fmtNum(lPerf["5Y"], 2, "", "%"), right: fmtNum(rPerf["5Y"], 2, "", "%"), better: "higher" },
+  ];
+
+  const eventsRows: ComparisonRow[] = [
+    { label: "Next Earnings Date", left: fmtDate(lEvents.earnings?.earningsDate?.[0]), right: fmtDate(rEvents.earnings?.earningsDate?.[0]) },
+    { label: "Earnings Est. (Avg)", left: fmtNum(lEvents.earnings?.earningsAverage, 2, lCur), right: fmtNum(rEvents.earnings?.earningsAverage, 2, rCur) },
+    { label: "Revenue Est. (Avg)", left: fmtCompact(lEvents.earnings?.revenueAverage, lCur), right: fmtCompact(rEvents.earnings?.revenueAverage, rCur) },
+    { label: "Ex-Dividend Date", left: fmtDate(lEvents.exDividendDate), right: fmtDate(rEvents.exDividendDate) },
+  ];
+
+  const hasRowData = (rows: ComparisonRow[]) => rows.some((r) => r.left !== "N/A" || r.right !== "N/A");
+  const isModuleVisible = (rows: ComparisonRow[], extraHasData = false) => {
+    if (allAssetsErrored) return false;
+    if (isLoading && !hideNA) return true;
+    if (anyAssetLoaded || hideNA) return hasRowData(rows) || extraHasData;
+    return true;
+  };
+
+  const showProfile = isModuleVisible(profileRows);
+  const showRatios = isModuleVisible(ratiosRows);
+  const showFinancials = isModuleVisible(financialRows);
+  const showAnalysts = isModuleVisible(analystsRows);
+  const showSentiment = isModuleVisible(sentimentRows);
+  const showOwnership = isModuleVisible(ownershipRows);
+  const showLevels = isModuleVisible(levelsRows, hasRangeBarsData);
+  const showPerformance = isModuleVisible(performanceRows);
+  const showEvents = isModuleVisible(eventsRows);
+  const showNews = !allAssetsErrored;
+
+  const visibleModulesCount = [
+    showProfile,
+    showRatios,
+    showFinancials,
+    showAnalysts,
+    showSentiment,
+    showOwnership,
+    showLevels,
+    showPerformance,
+    showEvents,
+    showNews,
+  ].filter(Boolean).length;
+
+  const visibleInActiveFilter =
+    (showCategory("fundamentals") && (showProfile || showRatios || showFinancials || showEvents)) ||
+    (showCategory("technicals") && (showAnalysts || showLevels || showPerformance)) ||
+    (showCategory("sentiment") && (showSentiment || showOwnership || showNews));
+
+  const showChartSection =
+    showComparisonChart &&
+    !(allAssetsErrored && !chartsLoading && leftCandles.quotes.length === 0 && rightCandles.quotes.length === 0);
+
+  const scorecard = useMemo(() => {
+    if (!leftSymbol || !rightSymbol || leftData.error || rightData.error || isLoading) return null;
+    const comparableModules = [
+      ...(showRatios ? ratiosRows : []),
+      ...(showFinancials ? financialRows : []),
+      ...(showAnalysts ? analystsRows : []),
+      ...(showSentiment ? sentimentRows : []),
+      ...(showOwnership ? ownershipRows : []),
+      ...(showPerformance ? performanceRows : []),
+    ];
+    let leftWins = 0;
+    let rightWins = 0;
+    let comparableCount = 0;
+    for (const row of comparableModules) {
+      if (!row.better) continue;
+      if (row.left === "N/A" || row.right === "N/A") continue;
+      comparableCount++;
+      const winner = evaluateComparisonWinner(row, leftSymbol, rightSymbol, leftUsdDivisor, rightUsdDivisor);
+      if (winner === "left") leftWins++;
+      else if (winner === "right") rightWins++;
+    }
+    return { leftWins, rightWins, comparableCount };
+  }, [
+    leftSymbol,
+    rightSymbol,
+    leftData.error,
+    rightData.error,
+    isLoading,
+    showRatios,
+    showFinancials,
+    showAnalysts,
+    showSentiment,
+    showOwnership,
+    showPerformance,
+    ratiosRows,
+    financialRows,
+    analystsRows,
+    sentimentRows,
+    ownershipRows,
+    performanceRows,
+    leftUsdDivisor,
+    rightUsdDivisor,
+  ]);
+
+  const handleExportCsv = () => {
+    const sections: { name: string; rows: ComparisonRow[] }[] = [
+      ...(showProfile ? [{ name: "Company Profile", rows: profileRows }] : []),
+      ...(showRatios ? [{ name: "Key Ratios & Statistics", rows: ratiosRows }] : []),
+      ...(showFinancials ? [{ name: "Financial Condition", rows: financialRows }] : []),
+      ...(showAnalysts ? [{ name: "Analysts Target", rows: analystsRows }] : []),
+      ...(showSentiment ? [{ name: "Sentiment", rows: sentimentRows }] : []),
+      ...(showOwnership ? [{ name: "Ownership", rows: ownershipRows }] : []),
+      ...(showLevels ? [{ name: "Structural Levels", rows: levelsRows }] : []),
+      ...(showPerformance ? [{ name: "Performance", rows: performanceRows }] : []),
+      ...(showEvents ? [{ name: "Calendar Events", rows: eventsRows }] : []),
+    ];
+    const escapeCsv = (val: string) => `"${String(val).replace(/"/g, '""')}"`;
+    const lines = [
+      ["Section", "Metric", leftSymbol || "Asset 1", rightSymbol || "Asset 2"].map(escapeCsv).join(","),
+    ];
+    for (const sec of sections) {
+      for (const r of sec.rows) {
+        if (hideNA && r.left === "N/A" && r.right === "N/A") continue;
+        lines.push([sec.name, r.label, r.left, r.right].map(escapeCsv).join(","));
+      }
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${[leftSymbol, rightSymbol].filter(Boolean).join("_vs_") || "comparison"}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div className="space-y-5 sm:space-y-8 w-full max-w-7xl mx-auto px-2 sm:px-3 md:px-1 relative animate-fadeIn text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="space-y-4 sm:space-y-8 w-full max-w-7xl mx-auto px-1 sm:px-3 md:px-1 relative animate-fadeIn text-slate-900 dark:text-slate-100 transition-colors">
       {/* HEADER & ASSET SEARCH BAR - Harmonized with Performance Analytics */}
-      <div className="flex flex-col gap-3.5 sm:gap-4 border-b border-slate-100 dark:border-[#242424] pb-4">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3.5 sm:gap-4">
+      <div className="flex flex-col gap-3 sm:gap-4 border-b border-slate-100 dark:border-[#242424] pb-3.5 sm:pb-4">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 sm:gap-4">
           <div className="min-w-0 max-w-full">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <h1 className="text-lg sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-display">
                 Asset Comparison
               </h1>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:bg-blue-600/15 dark:text-blue-500 border border-blue-500/20 dark:border-blue-600/30 shrink-0">
-                {isLoading && <Loader2 className="w-3 h-3 animate-spin" />}
-                <span>Side-by-Side Terminal</span>
-              </span>
             </div>
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-200 mt-1">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
               Head-to-head valuation ratios, financial health, consensus targets &amp; technical levels.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 w-full lg:w-auto min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 w-full lg:w-auto min-w-0">
             {/* Left Asset Search */}
-            <div className="relative flex-1 lg:flex-initial min-w-0">
+            <div ref={leftSearchRef} className="relative flex-1 lg:flex-initial min-w-0">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   applySymbol("left", leftInput);
                 }}
-                className="flex items-center h-9 px-3 rounded-xl border border-blue-500/35 dark:border-blue-600/35 bg-white dark:bg-white/[0.04] gap-2 focus-within:border-blue-600 dark:focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-500/15 dark:focus-within:ring-blue-600/15 transition-all shadow-2xs"
+                className="flex items-center h-9 px-2 sm:px-3 rounded-xl border border-blue-500/35 dark:border-blue-400/35 bg-white dark:bg-white/[0.04] gap-1.5 sm:gap-2 focus-within:border-blue-600 dark:focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/15 dark:focus-within:ring-blue-400/15 transition-all shadow-2xs"
               >
-                <Search className="w-3.5 h-3.5 text-blue-600 dark:text-blue-600 shrink-0" />
+                <Search className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                 <input
                   value={leftInput}
                   onChange={(e) => handleSearchChange("left", e.target.value)}
+                  onKeyDown={(e) => handleSearchKeyDown("left", e)}
                   placeholder="Asset 1"
                   className="bg-transparent text-xs font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none w-full min-w-0 sm:w-36 md:w-44"
                 />
@@ -372,15 +722,19 @@ export default function ComparisonPage() {
                 )}
               </form>
               {suggestions.side === "left" && suggestions.items.length > 0 && (
-                <div className="absolute left-0 top-11 z-30 w-64 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111111] shadow-xl overflow-hidden">
-                  {suggestions.items.map((item) => (
+                <div className="absolute left-0 top-11 z-30 w-[min(16rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111111] shadow-xl overflow-hidden">
+                  {suggestions.items.map((item, idx) => (
                     <button
                       key={item.symbol}
                       type="button"
                       onClick={() => applySymbol("left", item.symbol)}
-                      className="w-full px-3 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-between transition-colors"
+                      className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition-colors ${
+                        highlightedIdx === idx
+                          ? "bg-blue-50 dark:bg-blue-400/15"
+                          : "hover:bg-slate-50 dark:hover:bg-white/5"
+                      }`}
                     >
-                      <span className="font-mono font-black text-blue-600 dark:text-blue-600">{item.symbol}</span>
+                      <span className="font-mono font-black text-blue-600 dark:text-blue-400">{item.symbol}</span>
                       <span className="text-slate-500 dark:text-slate-400 truncate ml-2">{item.shortname || item.name}</span>
                     </button>
                   ))}
@@ -393,24 +747,25 @@ export default function ComparisonPage() {
               onClick={swapSymbols}
               disabled={!leftSymbol && !rightSymbol}
               title="Swap assets"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-white dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-500 hover:bg-slate-50 dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-white dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs shrink-0 cursor-pointer"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
             </button>
 
             {/* Right Asset Search */}
-            <div className="relative flex-1 lg:flex-initial min-w-0">
+            <div ref={rightSearchRef} className="relative flex-1 lg:flex-initial min-w-0">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   applySymbol("right", rightInput);
                 }}
-                className="flex items-center h-9 px-3 rounded-xl border border-violet-500/35 dark:border-purple-500/35 bg-white dark:bg-white/[0.04] gap-2 focus-within:border-violet-600 dark:focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-violet-500/15 transition-all shadow-2xs"
+                className="flex items-center h-9 px-2 sm:px-3 rounded-xl border border-violet-500/35 dark:border-purple-500/35 bg-white dark:bg-white/[0.04] gap-1.5 sm:gap-2 focus-within:border-violet-600 dark:focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-violet-500/15 transition-all shadow-2xs"
               >
                 <Search className="w-3.5 h-3.5 text-violet-600 dark:text-purple-400 shrink-0" />
                 <input
                   value={rightInput}
                   onChange={(e) => handleSearchChange("right", e.target.value)}
+                  onKeyDown={(e) => handleSearchKeyDown("right", e)}
                   placeholder="Asset 2"
                   className="bg-transparent text-xs font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none w-full min-w-0 sm:w-36 md:w-44"
                 />
@@ -426,13 +781,17 @@ export default function ComparisonPage() {
                 )}
               </form>
               {suggestions.side === "right" && suggestions.items.length > 0 && (
-                <div className="absolute right-0 left-auto top-11 z-30 w-64 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111111] shadow-xl overflow-hidden">
-                  {suggestions.items.map((item) => (
+                <div className="absolute right-0 left-auto top-11 z-30 w-[min(16rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111111] shadow-xl overflow-hidden">
+                  {suggestions.items.map((item, idx) => (
                     <button
                       key={item.symbol}
                       type="button"
                       onClick={() => applySymbol("right", item.symbol)}
-                      className="w-full px-3 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-between transition-colors"
+                      className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition-colors ${
+                        highlightedIdx === idx
+                          ? "bg-violet-50 dark:bg-purple-500/15"
+                          : "hover:bg-slate-50 dark:hover:bg-white/5"
+                      }`}
                     >
                       <span className="font-mono font-black text-violet-600 dark:text-purple-400">{item.symbol}</span>
                       <span className="text-slate-500 dark:text-slate-400 truncate ml-2">{item.shortname || item.name}</span>
@@ -447,30 +806,29 @@ export default function ComparisonPage() {
 
       {/* Empty State when no stocks are selected */}
       {!leftSymbol && !rightSymbol ? (
-        <div className="rounded-2xl sm:rounded-3xl border border-dashed border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-8 sm:p-14 text-center space-y-5 shadow-xs">
-          <div className="h-12 w-12 sm:h-14 sm:w-14 mx-auto rounded-2xl bg-blue-500/10 dark:bg-blue-600/10 flex items-center justify-center border border-blue-500/20 dark:border-blue-600/25">
-            <ArrowLeftRight className="h-6 w-6 text-blue-600 dark:text-blue-600" />
-          </div>
+        <div className="rounded-2xl sm:rounded-3xl border border-dashed border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-5 sm:p-14 text-center space-y-4 sm:space-y-5 shadow-xs">
           <div className="space-y-1.5">
             <h3 className="text-base sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
               Select two assets above to compare side by side
             </h3>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
-              Search for any two stocks, ETFs, or indices in the Asset 1 and Asset 2 inputs, or try a popular pair:
+              Search for any two stocks, ETFs, indices, crypto, commodities, or forex pairs in the Asset 1 and Asset 2 inputs, or try a popular pair:
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-1">
             {[
-              { label: "BSE.NS vs MCX.NS", symbols: "BSE.NS,MCX.NS" },
               { label: "RELIANCE.NS vs TCS.NS", symbols: "RELIANCE.NS,TCS.NS" },
               { label: "AAPL vs MSFT", symbols: "AAPL,MSFT" },
               { label: "Nifty 50 vs S&P 500", symbols: "^NSEI,^GSPC" },
+              { label: "BTC-USD vs ETH-USD", symbols: "BTC-USD,ETH-USD" },
+              { label: "Gold vs Crude Oil", symbols: "GC=F,CL=F" },
+              { label: "RELIANCE.NS vs Nifty 50", symbols: "RELIANCE.NS,^NSEI" },
             ].map((preset) => (
               <button
                 key={preset.symbols}
                 type="button"
                 onClick={() => setSearchParams({ symbols: preset.symbols })}
-                className="px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-xs font-mono font-bold text-blue-600 dark:text-blue-600 hover:border-blue-500/40 dark:hover:border-blue-600/40 shadow-2xs transition-all cursor-pointer"
+                className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-[11px] sm:text-xs font-mono font-bold text-blue-600 dark:text-blue-400 hover:border-blue-500/40 dark:hover:border-blue-400/40 shadow-2xs transition-all cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -480,25 +838,29 @@ export default function ComparisonPage() {
       ) : (
       <>
       {/* Side-by-Side Live Asset Quote Strip */}
-      <section aria-label="Asset quote summary" className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+      <section aria-label="Asset quote summary" className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-4">
         {[
-          { side: "left" as const, data: leftData, p: lp, s: lsStat, cur: lCur, dotColor: "#2563EB", titleClass: "text-blue-600 dark:text-blue-500", placeholder: "Select Asset 1 above" },
+          { side: "left" as const, data: leftData, p: lp, s: lsStat, cur: lCur, dotColor: "#3B82F6", titleClass: "text-blue-600 dark:text-blue-400", placeholder: "Select Asset 1 above" },
           { side: "right" as const, data: rightData, p: rp, s: rsStat, cur: rCur, dotColor: "#9333EA", titleClass: "text-violet-600 dark:text-purple-400", placeholder: "Select Asset 2 above to compare" },
         ].map(({ side, data, p, s, cur, dotColor, titleClass, placeholder }) => {
           if (!data.symbol) {
             return (
               <div
                 key={side}
-                className="rounded-2xl border border-dashed border-slate-200 dark:border-white/10 bg-white/70 dark:bg-white/[0.02] p-4 sm:p-5 flex items-center justify-center text-xs font-semibold text-slate-400 dark:text-slate-500"
+                className="rounded-2xl border border-dashed border-slate-200 dark:border-white/10 bg-white/70 dark:bg-white/[0.02] p-3.5 sm:p-5 flex items-center justify-center text-xs font-semibold text-slate-400 dark:text-slate-500"
               >
                 {placeholder}
               </div>
             );
           }
 
+          const priceNum = s.price != null ? Number(s.price) : null;
+          const decimals = getPriceDecimals(data.symbol, priceNum);
           const change = Number(s.change ?? 0);
           const changePct = Number(s.changePercent ?? 0);
           const isPos = change >= 0;
+          const displayName = p.name || data.symbol;
+          const hasError = !data.loading && Boolean(data.error);
           return (
             <motion.article
               key={side}
@@ -506,68 +868,149 @@ export default function ComparisonPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
               whileHover={{ y: -2 }}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3.5 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-blue-600/25 hover:shadow-md transition-all duration-300 flex items-center justify-between gap-3"
+              className={`group relative overflow-hidden rounded-2xl border backdrop-blur-sm p-3 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:shadow-md transition-all duration-300 flex flex-col gap-2 ${
+                hasError
+                  ? "border-rose-300/80 dark:border-rose-500/30 bg-rose-50/40 dark:bg-rose-500/[0.04]"
+                  : "border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] hover:border-blue-500/30 dark:hover:border-blue-400/30"
+              }`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
-                <button
-                  type="button"
-                  onClick={() => navigate(`/asset/${encodeURIComponent(data.symbol)}`)}
-                  className={`text-sm sm:text-lg font-black tracking-tight ${titleClass} hover:underline text-left truncate cursor-pointer flex items-center gap-1.5`}
-                  title={`Open ${data.symbol} details`}
-                >
-                  <span className="truncate">{p.name || data.symbol}</span>
-                  <ExternalLink className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                </button>
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0 hidden sm:inline">
-                  {data.symbol}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="font-mono text-sm sm:text-xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">
-                  {s.price != null ? `${cur}${Number(s.price).toFixed(2)}` : data.loading ? "..." : "N/A"}
-                </span>
-                {s.change != null && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-mono text-[10px] sm:text-[11px] font-bold tabular-nums border ${
-                      isPos
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200/70 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
-                        : "bg-rose-50 text-rose-700 border-rose-200/70 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
-                    }`}
-                  >
-                    {isPos ? "+" : ""}
-                    {change.toFixed(2)} ({isPos ? "+" : ""}
-                    {changePct.toFixed(2)}%)
+              <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
+                  <div className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/asset/${encodeURIComponent(data.symbol)}`)}
+                      className={`text-sm sm:text-lg font-black tracking-tight ${titleClass} hover:underline text-left cursor-pointer flex items-center gap-1.5 max-w-full`}
+                      title={`Open ${data.symbol} details`}
+                    >
+                      <span className="truncate">{displayName}</span>
+                      <ExternalLink className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                    </button>
+                    {p.name && p.name !== data.symbol && (
+                      <span className="block sm:hidden font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500 truncate">
+                        {data.symbol}
+                      </span>
+                    )}
+                  </div>
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0 hidden sm:inline">
+                    {data.symbol}
                   </span>
-                )}
+                </div>
+                <div className="flex flex-col items-end sm:flex-row sm:items-center gap-0.5 sm:gap-2 shrink-0">
+                  <span className="font-mono text-sm sm:text-xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">
+                    {priceNum != null ? `${cur}${priceNum.toFixed(decimals)}` : data.loading ? "..." : "Unavailable"}
+                  </span>
+                  {s.change != null && !hasError && (
+                    <span
+                      className={`px-1.5 sm:px-2 py-0.5 rounded-full font-mono text-[9px] sm:text-[11px] font-bold tabular-nums border ${
+                        isPos
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200/70 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                          : "bg-rose-50 text-rose-700 border-rose-200/70 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+                      }`}
+                    >
+                      {isPos ? "+" : ""}
+                      {change.toFixed(decimals)} ({isPos ? "+" : ""}
+                      {changePct.toFixed(2)}%)
+                    </span>
+                  )}
+                </div>
               </div>
+              {hasError && (
+                <div className="flex items-center justify-between gap-2 border-t border-rose-200/60 dark:border-rose-500/20 pt-2 text-[11px] text-rose-600 dark:text-rose-400">
+                  <span className="font-medium">{data.error}</span>
+                  <button
+                    type="button"
+                    onClick={() => clearSymbol(side)}
+                    className="font-bold underline hover:no-underline shrink-0 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
             </motion.article>
           );
         })}
       </section>
 
-      {/* Interactive Price Comparison Charts (Indices & ETFs only) */}
-      {showComparisonChart && (
-      <section className="rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-4 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-[#242424] pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
-              <TrendingUp className="w-4 h-4" />
+      {/* Head-to-Head Scorecard & Export Bar */}
+      {!allAssetsErrored && (scorecard || Boolean(leftSymbol || rightSymbol)) && (
+        <div className="rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-xs">
+          {scorecard && scorecard.comparableCount > 0 ? (
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Metric Lead
+              </span>
+              <span className="font-mono font-bold text-blue-600 dark:text-blue-400">
+                {leftSymbol}: {scorecard.leftWins}
+              </span>
+              <div className="h-1.5 w-20 sm:w-28 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden flex shrink-0">
+                <div
+                  className="h-full bg-blue-500 transition-all duration-300"
+                  style={{
+                    width: `${
+                      scorecard.leftWins + scorecard.rightWins > 0
+                        ? (scorecard.leftWins / (scorecard.leftWins + scorecard.rightWins)) * 100
+                        : 50
+                    }%`,
+                  }}
+                />
+                <div
+                  className="h-full bg-violet-500 transition-all duration-300"
+                  style={{
+                    width: `${
+                      scorecard.leftWins + scorecard.rightWins > 0
+                        ? (scorecard.rightWins / (scorecard.leftWins + scorecard.rightWins)) * 100
+                        : 50
+                    }%`,
+                  }}
+                />
+              </div>
+              <span className="font-mono font-bold text-violet-600 dark:text-purple-400">
+                {rightSymbol}: {scorecard.rightWins}
+              </span>
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+                ({scorecard.comparableCount} compared)
+              </span>
             </div>
-            <h2 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white">Price Comparison Chart</h2>
-            {chartsLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-600" />}
+          ) : (
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {isLoading ? "Scoring comparison metrics..." : "Side-by-side asset comparison workspace"}
+            </span>
+          )}
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-[10px] sm:text-xs font-bold text-slate-700 dark:text-neutral-200 transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Price Comparison Charts (All Asset Classes) */}
+      {showChartSection && (
+      <section className="rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] flex flex-col gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 border-b border-slate-100 dark:border-[#242424] pb-2.5 sm:pb-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <h2 className="text-[13px] sm:text-base font-black tracking-tight text-slate-900 dark:text-white">Price Comparison Chart</h2>
+            {chartsLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-white/[0.03]">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-6 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-white/[0.03] w-full sm:w-auto">
               {(["1D", "5D", "1M", "6M", "YTD", "1Y"] as const).map((tf) => (
                 <button
                   key={tf}
                   type="button"
                   onClick={() => setTimeframe(tf)}
-                  className={`px-2.5 py-1 rounded-lg font-mono text-[10px] sm:text-[11px] font-black transition-all cursor-pointer ${
+                  className={`px-1.5 py-1.5 sm:px-2.5 sm:py-1 rounded-lg font-mono text-[10px] sm:text-[11px] font-black transition-all cursor-pointer text-center ${
                     timeframe === tf
-                      ? "bg-blue-600 text-white shadow-xs dark:bg-blue-600/20 dark:text-blue-500"
+                      ? "bg-blue-600 text-white shadow-xs dark:bg-blue-400/20 dark:text-blue-400"
                       : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
@@ -576,13 +1019,13 @@ export default function ComparisonPage() {
               ))}
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-white/[0.03]">
+            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-white/[0.03] w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setChartMode("overlay")}
-                className={`px-3 py-1 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                className={`px-2.5 py-1.5 sm:px-3 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer text-center ${
                   chartMode === "overlay"
-                    ? "bg-blue-600 text-white shadow-xs dark:bg-blue-600/20 dark:text-blue-500"
+                    ? "bg-blue-600 text-white shadow-xs dark:bg-blue-400/20 dark:text-blue-400"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
@@ -591,7 +1034,7 @@ export default function ComparisonPage() {
               <button
                 type="button"
                 onClick={() => setChartMode("split")}
-                className={`px-3 py-1 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                className={`px-2.5 py-1.5 sm:px-3 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer text-center ${
                   chartMode === "split"
                     ? "bg-violet-600 text-white shadow-xs dark:bg-purple-500/20 dark:text-purple-300"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -600,59 +1043,100 @@ export default function ComparisonPage() {
                 Side-by-Side
               </button>
             </div>
+
+            {chartMode === "overlay" && (
+              <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-white/[0.03] w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setChartStyle("line")}
+                  className={`px-2.5 py-1.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer text-center ${
+                    chartStyle === "line"
+                      ? "bg-slate-900 text-white dark:bg-white/15 dark:text-white shadow-xs"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  Line
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartStyle("candles")}
+                  className={`px-2.5 py-1.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer text-center ${
+                    chartStyle === "candles"
+                      ? "bg-slate-900 text-white dark:bg-white/15 dark:text-white shadow-xs"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  Candles
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         {chartMode === "overlay" ? (
           <CandleComparisonView
             mode="overlay"
+            chartStyle={chartStyle}
             leftSym={leftSymbol}
             rightSym={rightSymbol}
             leftCandles={leftCandles}
             rightCandles={rightCandles}
             lCur={lCur}
             rCur={rCur}
+            isDaily={isDailyTimeframe}
+            timeframeLabel={timeframe}
             loading={chartsLoading}
           />
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <CandleComparisonView
-              mode="single"
-              leftSym={leftSymbol}
-              rightSym={rightSymbol}
-              leftCandles={leftCandles}
-              rightCandles={[]}
-              lCur={lCur}
-              rCur={rCur}
-              loading={chartsLoading}
-              accentColor="#3B82F6"
-            />
-            <CandleComparisonView
-              mode="single"
-              leftSym={rightSymbol}
-              rightSym={leftSymbol}
-              leftCandles={rightCandles}
-              rightCandles={[]}
-              lCur={rCur}
-              rCur={lCur}
-              loading={chartsLoading}
-              accentColor="#A855F7"
-            />
+          <div className={`grid grid-cols-1 ${leftSymbol && rightSymbol ? "lg:grid-cols-2" : ""} gap-4`}>
+            {leftSymbol && (
+              <CandleComparisonView
+                mode="single"
+                chartStyle="candles"
+                leftSym={leftSymbol}
+                rightSym={rightSymbol}
+                leftCandles={leftCandles}
+                rightCandles={EMPTY_CANDLE_SERIES}
+                lCur={lCur}
+                rCur={rCur}
+                isDaily={isDailyTimeframe}
+                timeframeLabel={timeframe}
+                loading={chartsLoading}
+                accentColor="#3B82F6"
+              />
+            )}
+            {rightSymbol && (
+              <CandleComparisonView
+                mode="single"
+                chartStyle="candles"
+                leftSym={rightSymbol}
+                rightSym={leftSymbol}
+                leftCandles={rightCandles}
+                rightCandles={EMPTY_CANDLE_SERIES}
+                lCur={rCur}
+                rCur={lCur}
+                isDaily={isDailyTimeframe}
+                timeframeLabel={timeframe}
+                loading={chartsLoading}
+                accentColor="#A855F7"
+              />
+            )}
           </div>
         )}
       </section>
       )}
 
       {/* Category Filter Tabs & Hide N/A Toggle */}
-      <nav aria-label="Comparison category filter" className="flex flex-wrap items-center justify-between gap-2 pb-1">
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-1 px-1 -mx-1 max-w-full">
+      {!allAssetsErrored && (
+      <nav aria-label="Comparison category filter" className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-1">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {(
             [
-              { id: "all", label: "All Modules (10)" },
-              { id: "fundamentals", label: "Profile & Financials" },
-              { id: "technicals", label: "Targets, Levels & Performance" },
-              { id: "sentiment", label: "Sentiment, Ownership & News" },
-            ] as { id: FilterCategory; label: string }[]
+              { id: "all", label: `All Modules (${visibleModulesCount})`, shortLabel: `All (${visibleModulesCount})` },
+              { id: "fundamentals", label: "Profile & Financials", shortLabel: "Financials" },
+              { id: "technicals", label: "Targets, Levels & Performance", shortLabel: "Technicals" },
+              { id: "sentiment", label: "Sentiment, Ownership & News", shortLabel: "Sentiment" },
+            ] as { id: FilterCategory; label: string; shortLabel: string }[]
           ).map((tab) => {
             const active = filter === tab.id;
             return (
@@ -660,13 +1144,14 @@ export default function ComparisonPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer shrink-0 border ${
+                className={`flex items-center justify-center px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer border ${
                   active
-                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-600/20 dark:text-blue-500 dark:border-blue-600/40"
+                    ? "performance-tab-active bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-blue-400/20 dark:text-blue-400 dark:border-blue-400/40"
                     : "performance-tab-inactive bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:hover:text-white dark:border-[#242424]"
                 }`}
               >
-                {tab.label}
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             );
           })}
@@ -675,9 +1160,9 @@ export default function ComparisonPage() {
         <button
           type="button"
           onClick={() => setHideNA((prev) => !prev)}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border text-[10px] sm:text-xs font-black uppercase tracking-wider min-h-[32px] sm:min-h-[36px] transition-all shrink-0 cursor-pointer ${
+          className={`self-start sm:self-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border text-[10px] sm:text-xs font-black uppercase tracking-wider min-h-[32px] sm:min-h-[36px] transition-all shrink-0 cursor-pointer ${
             hideNA
-              ? "border-blue-600/40 bg-blue-500/10 text-blue-600 dark:border-blue-600/40 dark:bg-blue-600/15 dark:text-blue-500"
+              ? "border-blue-600/40 bg-blue-500/10 text-blue-600 dark:border-blue-400/40 dark:bg-blue-400/15 dark:text-blue-400"
               : "border-slate-200/90 dark:border-[#242424] bg-white dark:bg-white/[0.04] text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white shadow-2xs"
           }`}
         >
@@ -685,147 +1170,118 @@ export default function ComparisonPage() {
           <span>{hideNA ? "Showing Data Only" : "Hide N/A Rows"}</span>
         </button>
       </nav>
+      )}
 
-      {/* Main 10-Module Side-by-Side Comparison Grid */}
-      <main className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+      {/* Main Side-by-Side Comparison Grid */}
+      {!allAssetsErrored && (
+      <main className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-5 items-stretch">
+        {!visibleInActiveFilter && (
+          <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            No metrics in this category apply to the selected asset class.
+          </div>
+        )}
+
         {/* 1. Company Profile */}
-        {showCategory("fundamentals") && (
-          <ModuleCard icon={<Building2 className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Company Profile" tag="PROFILE">
+        {showCategory("fundamentals") && showProfile && (
+          <ModuleCard title="Company Profile" tag="PROFILE">
             <ComparisonTable
               colHeader="Attribute"
               leftSym={leftSymbol}
               rightSym={rightSymbol}
               hideNA={hideNA}
-              rows={[
-                { label: "Sector", left: fmtStr(lp.sector), right: fmtStr(rp.sector) },
-                { label: "Industry", left: fmtStr(lp.industry), right: fmtStr(rp.industry) },
-                { label: "Country", left: fmtStr(lp.country), right: fmtStr(rp.country) },
-                { label: "Employees", left: fmtCompact(lp.employees), right: fmtCompact(rp.employees) },
-              ]}
+              rows={profileRows}
             />
           </ModuleCard>
         )}
 
         {/* 2. Key Ratios & Statistics */}
-        {showCategory("fundamentals") && (
-          <ModuleCard icon={<BarChart3 className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Key Ratios & Statistics" tag="VALUATION">
+        {showCategory("fundamentals") && showRatios && (
+          <ModuleCard title="Key Ratios & Statistics" tag="VALUATION">
             <ComparisonTable
               colHeader="Metric"
               leftSym={leftSymbol}
               rightSym={rightSymbol}
               alignRight
               hideNA={hideNA}
-              rows={[
-                { label: "Market Cap", left: fmtCompact(lsStat.marketCap, lCur), right: fmtCompact(rsStat.marketCap, rCur), better: "higher" },
-                { label: "Enterprise Value", left: fmtCompact(lsStat.enterpriseValue, lCur), right: fmtCompact(rsStat.enterpriseValue, rCur) },
-                { label: "Forward PE", left: fmtNum(lsStat.forwardPe), right: fmtNum(rsStat.forwardPe), better: "lower" },
-                { label: "Price to Book", left: fmtNum(lsStat.priceToBook), right: fmtNum(rsStat.priceToBook), better: "lower" },
-                { label: "Enterprise / EBITDA", left: fmtNum(lsStat.enterpriseToEbitda), right: fmtNum(rsStat.enterpriseToEbitda), better: "lower" },
-                { label: "Beta", left: fmtNum(lsStat.beta, 3), right: fmtNum(rsStat.beta, 3) },
-              ]}
+              leftFxDivisor={leftUsdDivisor}
+              rightFxDivisor={rightUsdDivisor}
+              rows={ratiosRows}
             />
           </ModuleCard>
         )}
 
         {/* 3. Financial Condition */}
-        {showCategory("fundamentals") && (
-          <ModuleCard icon={<Landmark className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Financial Condition" tag="HEALTH & CAPITAL">
+        {showCategory("fundamentals") && showFinancials && (
+          <ModuleCard title="Financial Condition" tag="HEALTH & CAPITAL">
             <ComparisonTable
               colHeader="Condition"
               leftSym={leftSymbol}
               rightSym={rightSymbol}
               alignRight
               hideNA={hideNA}
-              rows={[
-                { label: "Total Cash", left: fmtCompact(lh.cash, lCur), right: fmtCompact(rh.cash, rCur), better: "higher" },
-                { label: "Total Debt", left: fmtCompact(lh.debt, lCur), right: fmtCompact(rh.debt, rCur), better: "lower" },
-                { label: "Revenue", left: fmtCompact(lh.revenue, lCur), right: fmtCompact(rh.revenue, rCur), better: "higher" },
-                { label: "EBITDA", left: fmtCompact(lh.ebitda, lCur), right: fmtCompact(rh.ebitda, rCur), better: "higher" },
-                { label: "Oper. Margin", left: fmtPctFromDecimal(lh.operatingMargin), right: fmtPctFromDecimal(rh.operatingMargin), better: "higher" },
-                { label: "Prof. Margin", left: fmtPctFromDecimal(lh.profitMargin), right: fmtPctFromDecimal(rh.profitMargin), better: "higher" },
-              ]}
+              leftFxDivisor={leftUsdDivisor}
+              rightFxDivisor={rightUsdDivisor}
+              rows={financialRows}
             />
           </ModuleCard>
         )}
 
         {/* 4. Analysts Target */}
-        {showCategory("technicals") && (
-          <ModuleCard icon={<Target className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Analysts Target" tag="CONSENSUS">
+        {showCategory("technicals") && showAnalysts && (
+          <ModuleCard title="Analysts Target" tag="CONSENSUS">
             <ComparisonTable
               colHeader="Metric"
               leftSym={leftSymbol}
               rightSym={rightSymbol}
               alignRight
               hideNA={hideNA}
-              rows={[
-                { label: "Consensus Rating", left: fmtStr(la.recommendationKey), right: fmtStr(ra.recommendationKey) },
-                { label: "Mean Score (1-5)", left: fmtNum(la.recommendationMean), right: fmtNum(ra.recommendationMean), better: "lower" },
-                { label: "Low Target", left: fmtNum(la.targetLow, 2, lCur), right: fmtNum(ra.targetLow, 2, rCur) },
-                { label: "Median Target", left: fmtNum(la.targetMedian, 2, lCur), right: fmtNum(ra.targetMedian, 2, rCur) },
-                { label: "Mean Target", left: fmtNum(la.targetMeanPrice, 2, lCur), right: fmtNum(ra.targetMeanPrice, 2, rCur) },
-                { label: "High Target", left: fmtNum(la.targetHigh, 2, lCur), right: fmtNum(ra.targetHigh, 2, rCur) },
-                { label: "Analysts", left: fmtStr(la.numberOfAnalysts), right: fmtStr(ra.numberOfAnalysts), better: "higher" },
-              ]}
+              rows={analystsRows}
             />
           </ModuleCard>
         )}
 
         {/* 5. Sentiment */}
-        {showCategory("sentiment") && (
-          <ModuleCard icon={<Brain className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Sentiment" tag="MARKET & FLOW">
+        {showCategory("sentiment") && showSentiment && (
+          <ModuleCard title="Sentiment" tag="MARKET & FLOW">
             <ComparisonTable
               colHeader="Signal"
               leftSym={leftSymbol}
               rightSym={rightSymbol}
               alignRight
               hideNA={hideNA}
-              rows={[
-                { label: "Overall Sentiment", left: fmtStr(ls.label || ls.sentiment), right: fmtStr(rs.label || rs.sentiment) },
-                { label: "Sentiment Score", left: fmtNum(ls.score), right: fmtNum(rs.score), better: "higher" },
-                { label: "Exchange", left: fmtStr(lq.exchangeName), right: fmtStr(rq.exchangeName) },
-                { label: "Market State", left: fmtStr(lq.marketState), right: fmtStr(rq.marketState) },
-              ]}
+              rows={sentimentRows}
             />
           </ModuleCard>
         )}
 
         {/* 6. Ownership */}
-        {showCategory("sentiment") && (
-          <ModuleCard icon={<PieChart className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Ownership" tag="SHAREHOLDING %">
+        {showCategory("sentiment") && showOwnership && (
+          <ModuleCard title="Ownership" tag="SHAREHOLDING %">
             <ComparisonTable
               colHeader="Holder"
               leftSym={leftSymbol}
               rightSym={rightSymbol}
               alignRight
               hideNA={hideNA}
-              rows={[
-                { label: "Institutional Ownership", left: fmtPctFromDecimal(lo.institutionOwnership), right: fmtPctFromDecimal(ro.institutionOwnership), better: "higher" },
-                { label: "Insider Ownership", left: fmtPctFromDecimal(lo.insiderOwnership), right: fmtPctFromDecimal(ro.insiderOwnership) },
-                { label: "Inst. Float Held", left: fmtPctFromDecimal(lo.institutionsFloatPercentHeld), right: fmtPctFromDecimal(ro.institutionsFloatPercentHeld) },
-                { label: "Institutions Count", left: fmtStr(lo.institutionsCount), right: fmtStr(ro.institutionsCount), better: "higher" },
-              ]}
+              rows={ownershipRows}
             />
           </ModuleCard>
         )}
 
         {/* 7. Structural Levels */}
-        {showCategory("technicals") && (
-          <ModuleCard icon={<Layers className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Structural Levels" tag="PIVOTS & 52W">
+        {showCategory("technicals") && showLevels && (
+          <ModuleCard title="Structural Levels" tag="PIVOTS & 52W">
             <ComparisonTable
               colHeader="Level"
               leftSym={leftSymbol}
               rightSym={rightSymbol}
               alignRight
               hideNA={hideNA}
-              rows={[
-                { label: "52-Week High", left: fmtNum(lsStat.fiftyTwoWeekHigh, 2, lCur), right: fmtNum(rsStat.fiftyTwoWeekHigh, 2, rCur) },
-                { label: "52-Week Low", left: fmtNum(lsStat.fiftyTwoWeekLow, 2, lCur), right: fmtNum(rsStat.fiftyTwoWeekLow, 2, rCur) },
-                { label: "RSI (14)", left: fmtRsiBadge(lt.rsi), right: fmtRsiBadge(rt.rsi) },
-              ]}
+              rows={levelsRows}
             />
             <FiftyTwoWeekRangeBars
               items={[
-                { sym: leftSymbol, price: lsStat.price, low: lsStat.fiftyTwoWeekLow, high: lsStat.fiftyTwoWeekHigh, barClass: "bg-blue-600 dark:bg-blue-600", textClass: "text-blue-600 dark:text-blue-500" },
+                { sym: leftSymbol, price: lsStat.price, low: lsStat.fiftyTwoWeekLow, high: lsStat.fiftyTwoWeekHigh, barClass: "bg-blue-600 dark:bg-blue-400", textClass: "text-blue-600 dark:text-blue-400" },
                 { sym: rightSymbol, price: rsStat.price, low: rsStat.fiftyTwoWeekLow, high: rsStat.fiftyTwoWeekHigh, barClass: "bg-violet-500 dark:bg-purple-400", textClass: "text-violet-600 dark:text-purple-400" },
               ]}
             />
@@ -833,57 +1289,44 @@ export default function ComparisonPage() {
         )}
 
         {/* 8. Performance */}
-        {showCategory("technicals") && (
-          <ModuleCard icon={<TrendingUp className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Performance" tag="TRAILING RETURNS">
+        {showCategory("technicals") && showPerformance && (
+          <ModuleCard title="Performance" tag="TRAILING RETURNS">
             <ComparisonTable
               colHeader="Horizon"
               leftSym={leftSymbol}
               rightSym={rightSymbol}
               alignRight
               hideNA={hideNA}
-              rows={[
-                { label: "1 Day", left: fmtNum(lPerf["1D"], 2, "", "%"), right: fmtNum(rPerf["1D"], 2, "", "%"), better: "higher" },
-                { label: "1 Week", left: fmtNum(lPerf["1W"], 2, "", "%"), right: fmtNum(rPerf["1W"], 2, "", "%"), better: "higher" },
-                { label: "3 Months", left: fmtNum(lPerf["3M"], 2, "", "%"), right: fmtNum(rPerf["3M"], 2, "", "%"), better: "higher" },
-                { label: "6 Months", left: fmtNum(lPerf["6M"], 2, "", "%"), right: fmtNum(rPerf["6M"], 2, "", "%"), better: "higher" },
-                { label: "YTD", left: fmtNum(lPerf["YTD"], 2, "", "%"), right: fmtNum(rPerf["YTD"], 2, "", "%"), better: "higher" },
-                { label: "1 Year", left: fmtNum(lPerf["1Y"], 2, "", "%"), right: fmtNum(rPerf["1Y"], 2, "", "%"), better: "higher" },
-                { label: "5 Years", left: fmtNum(lPerf["5Y"], 2, "", "%"), right: fmtNum(rPerf["5Y"], 2, "", "%"), better: "higher" },
-              ]}
+              rows={performanceRows}
             />
           </ModuleCard>
         )}
 
         {/* 9. Calendar Events */}
-        {showCategory("fundamentals") && (
-          <ModuleCard icon={<Calendar className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="Calendar Events" tag="UPCOMING CATALYSTS">
+        {showCategory("fundamentals") && showEvents && (
+          <ModuleCard title="Calendar Events" tag="UPCOMING CATALYSTS">
             <ComparisonTable
               colHeader="Event"
               leftSym={leftSymbol}
               rightSym={rightSymbol}
               alignRight
               hideNA={hideNA}
-              rows={[
-                { label: "Next Earnings Date", left: fmtDate(lEvents.earnings?.earningsDate?.[0]), right: fmtDate(rEvents.earnings?.earningsDate?.[0]) },
-                { label: "Earnings Est. (Avg)", left: fmtNum(lEvents.earnings?.earningsAverage, 2, lCur), right: fmtNum(rEvents.earnings?.earningsAverage, 2, rCur) },
-                { label: "Revenue Est. (Avg)", left: fmtCompact(lEvents.earnings?.revenueAverage, lCur), right: fmtCompact(rEvents.earnings?.revenueAverage, rCur) },
-                { label: "Ex-Dividend Date", left: fmtDate(lEvents.exDividendDate), right: fmtDate(rEvents.exDividendDate) },
-              ]}
+              rows={eventsRows}
             />
           </ModuleCard>
         )}
 
         {/* 10. News Feed */}
-        {showCategory("sentiment") && (
-          <ModuleCard icon={<Newspaper className="w-4 h-4 text-blue-600 dark:text-blue-600" />} title="News Feed" tag="LATEST WIRE">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {showCategory("sentiment") && showNews && (
+          <ModuleCard title="News Feed" tag="LATEST WIRE">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               {[
-                { sym: leftSymbol, items: leftData.news, color: "text-blue-600 dark:text-blue-500" },
+                { sym: leftSymbol, items: leftData.news, color: "text-blue-600 dark:text-blue-400" },
                 { sym: rightSymbol, items: rightData.news, color: "text-violet-600 dark:text-purple-400" },
               ].filter((c) => Boolean(c.sym)).map((col) => (
                 <div key={col.sym} className="flex flex-col gap-2">
                   {col.items.length === 0 ? (
-                    <div className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-3 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-2.5 sm:p-3 text-xs text-slate-500 dark:text-slate-400">
                       No recent news for {col.sym}
                     </div>
                   ) : (
@@ -893,7 +1336,7 @@ export default function ComparisonPage() {
                         href={item.link || item.url || "#"}
                         target="_blank"
                         rel="noreferrer"
-                        className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-3 flex flex-col gap-1 hover:border-blue-500/40 dark:hover:border-blue-600/40 transition-colors"
+                        className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-2.5 sm:p-3 flex flex-col gap-1 hover:border-blue-500/40 dark:hover:border-blue-400/40 transition-colors"
                       >
                         <span className={`text-[11px] font-bold ${col.color}`}>
                           {col.sym} · {item.publisher || item.source || "Wire"}
@@ -910,6 +1353,7 @@ export default function ComparisonPage() {
           </ModuleCard>
         )}
       </main>
+      )}
       </>
       )}
     </div>
@@ -917,12 +1361,10 @@ export default function ComparisonPage() {
 }
 
 function ModuleCard({
-  icon,
   title,
   tag,
   children,
 }: {
-  icon: React.ReactNode;
   title: string;
   tag: string;
   children: React.ReactNode;
@@ -932,16 +1374,11 @@ function ModuleCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: "easeOut" }}
-      className="h-full rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-4 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-blue-600/25 flex flex-col gap-3 transition-all duration-300"
+      className="h-full rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-blue-400/30 flex flex-col gap-2.5 sm:gap-3 transition-all duration-300"
     >
-      <header className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-[#242424] pb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-600/25 dark:bg-blue-600/10 dark:text-blue-600 shrink-0">
-            {icon}
-          </div>
-          <h2 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white">{title}</h2>
-        </div>
-        <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 font-mono text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+      <header className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-[#242424] pb-2.5 sm:pb-3">
+        <h2 className="text-[13px] sm:text-base font-black tracking-tight text-slate-900 dark:text-white truncate min-w-0">{title}</h2>
+        <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 font-mono text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
           {tag}
         </span>
       </header>
@@ -952,7 +1389,7 @@ function ModuleCard({
 
 function parseComparableNumber(val: string): number | null {
   if (!val || val === "N/A") return null;
-  const cleaned = val.replace(/[₹$,%\s]/g, "");
+  const cleaned = val.replace(/[₹$€£¥,%\s]/g, "");
   let mult = 1;
   let numStr = cleaned;
   if (cleaned.endsWith("Cr")) {
@@ -970,6 +1407,45 @@ function parseComparableNumber(val: string): number | null {
   }
   const n = Number(numStr);
   return Number.isFinite(n) ? n * mult : null;
+}
+
+interface ComparisonRow {
+  label: string;
+  left: string;
+  right: string;
+  leftRaw?: number | null;
+  rightRaw?: number | null;
+  isCurrency?: boolean;
+  better?: "higher" | "lower";
+}
+
+function evaluateComparisonWinner(
+  r: ComparisonRow,
+  leftSym: string,
+  rightSym: string,
+  leftFxDivisor: number | null,
+  rightFxDivisor: number | null
+): "left" | "right" | null {
+  if (!r.better || !leftSym || !rightSym) return null;
+  const ln =
+    typeof r.leftRaw === "number" && Number.isFinite(r.leftRaw)
+      ? r.leftRaw
+      : parseComparableNumber(r.left);
+  const rn =
+    typeof r.rightRaw === "number" && Number.isFinite(r.rightRaw)
+      ? r.rightRaw
+      : parseComparableNumber(r.right);
+
+  if (ln === null || rn === null) return null;
+  if (!r.isCurrency) {
+    if (ln === rn) return null;
+    return r.better === "higher" ? (ln > rn ? "left" : "right") : ln < rn ? "left" : "right";
+  }
+  if (!leftFxDivisor || !rightFxDivisor || leftFxDivisor <= 0 || rightFxDivisor <= 0) return null;
+  const lUsd = ln / leftFxDivisor;
+  const rUsd = rn / rightFxDivisor;
+  if (lUsd === rUsd) return null;
+  return r.better === "higher" ? (lUsd > rUsd ? "left" : "right") : lUsd < rUsd ? "left" : "right";
 }
 
 function fmtRsiBadge(val: any): string {
@@ -1003,9 +1479,9 @@ function FiftyTwoWeekRangeBars({
         const pct = Math.max(0, Math.min(100, ((it.price - it.low) / (it.high - it.low)) * 100));
         return (
           <div key={it.sym} className="space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className={`font-bold ${it.textClass}`}>{it.sym}</span>
-              <span className="text-slate-500 dark:text-slate-400">{pct.toFixed(0)}% of 52W range</span>
+            <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-mono">
+              <span className={`font-bold truncate max-w-[130px] sm:max-w-none ${it.textClass}`}>{it.sym}</span>
+              <span className="text-slate-500 dark:text-slate-400 shrink-0">{pct.toFixed(0)}% of 52W range</span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
               <div className={`h-full rounded-full ${it.barClass}`} style={{ width: `${pct}%` }} />
@@ -1024,13 +1500,17 @@ function ComparisonTable({
   rows,
   alignRight = false,
   hideNA = false,
+  leftFxDivisor = 1,
+  rightFxDivisor = 1,
 }: {
   colHeader: string;
   leftSym: string;
   rightSym: string;
   alignRight?: boolean;
   hideNA?: boolean;
-  rows: { label: string; left: string; right: string; better?: "higher" | "lower" }[];
+  leftFxDivisor?: number | null;
+  rightFxDivisor?: number | null;
+  rows: ComparisonRow[];
 }) {
   const visibleRows = hideNA
     ? rows.filter((r) => r.left !== "N/A" || r.right !== "N/A")
@@ -1049,46 +1529,32 @@ function ComparisonTable({
       <table className="w-full text-left border-collapse">
         <thead>
           <tr className="border-b border-slate-200/80 dark:border-[#242424] bg-transparent">
-            <th className="py-2 pr-2 text-[9px] sm:text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em]">
+            <th className="py-1.5 sm:py-2 pr-2 text-[9px] sm:text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider sm:tracking-[0.2em]">
               {colHeader}
             </th>
-            <th className={`py-2 px-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] ${alignRight ? "text-right" : ""}`}>
+            <th className={`py-1.5 sm:py-2 px-1.5 sm:px-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-[0.2em] ${alignRight ? "text-right" : ""}`}>
               {leftSym ? (
-                <span className="text-blue-600 dark:text-blue-500">{leftSym}</span>
+                <span className="text-blue-600 dark:text-blue-400 inline-block max-w-[92px] sm:max-w-none truncate align-bottom">{leftSym}</span>
               ) : null}
             </th>
-            <th className={`py-2 pl-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] ${alignRight ? "text-right" : ""}`}>
+            <th className={`py-1.5 sm:py-2 pl-1.5 sm:pl-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-[0.2em] ${alignRight ? "text-right" : ""}`}>
               {rightSym ? (
-                <span className="text-violet-600 dark:text-purple-400">{rightSym}</span>
+                <span className="text-violet-600 dark:text-purple-400 inline-block max-w-[92px] sm:max-w-none truncate align-bottom">{rightSym}</span>
               ) : null}
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
           {visibleRows.map((r) => {
-            let winner: "left" | "right" | null = null;
-            if (r.better && leftSym && rightSym) {
-              const ln = parseComparableNumber(r.left);
-              const rn = parseComparableNumber(r.right);
-              if (ln !== null && rn !== null && ln !== rn) {
-                winner =
-                  r.better === "higher"
-                    ? ln > rn
-                      ? "left"
-                      : "right"
-                    : ln < rn
-                    ? "left"
-                    : "right";
-              }
-            }
+            const winner = evaluateComparisonWinner(r, leftSym, rightSym, leftFxDivisor, rightFxDivisor);
 
             return (
               <tr key={r.label} className="bg-transparent hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors">
-                <td className="py-2.5 pr-2 text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                <td className="py-2 sm:py-2.5 pr-2 text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-400 sm:whitespace-nowrap">
                   {r.label}
                 </td>
                 <td
-                  className={`py-2.5 px-2 font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap ${
+                  className={`py-2 sm:py-2.5 px-1.5 sm:px-2 font-mono text-[11px] sm:text-[13px] font-semibold tabular-nums break-words sm:whitespace-nowrap ${
                     winner === "left"
                       ? "text-emerald-600 dark:text-emerald-400 font-bold"
                       : "text-slate-900 dark:text-slate-100"
@@ -1097,7 +1563,7 @@ function ComparisonTable({
                   {r.left}
                 </td>
                 <td
-                  className={`py-2.5 pl-2 font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap ${
+                  className={`py-2 sm:py-2.5 pl-1.5 sm:pl-2 font-mono text-[11px] sm:text-[13px] font-semibold tabular-nums break-words sm:whitespace-nowrap ${
                     winner === "right"
                       ? "text-emerald-600 dark:text-emerald-400 font-bold"
                       : "text-slate-900 dark:text-slate-100"
@@ -1120,37 +1586,70 @@ function toChartTime(raw: any): number {
   return Number.isNaN(parsed) ? 0 : Math.floor(parsed / 1000);
 }
 
-function normalizeCandles(candles: any[]) {
-  const seen = new Set<number>();
-  const out: { time: number; open: number; high: number; low: number; close: number }[] = [];
-  for (const c of candles) {
-    const t = toChartTime(c.time ?? c.date ?? c.timestamp);
-    if (!t || seen.has(t)) continue;
-    if ([c.open, c.high, c.low, c.close].some((v) => typeof v !== "number" || Number.isNaN(v))) continue;
-    seen.add(t);
-    out.push({ time: t, open: c.open, high: c.high, low: c.low, close: c.close });
+function normalizeCandles(series: CandleSeriesData, isDaily: boolean) {
+  const byTime = new Map<number, { time: number; open: number; high: number; low: number; close: number }>();
+  for (const c of series.quotes) {
+    let t = toChartTime(c.time ?? c.date ?? c.timestamp);
+    if (!t) continue;
+    if (isDaily) {
+      // Preserve UTC-midnight bars (crypto/FX) as-is; shift market-open bars by exchange offset so all markets align by calendar day
+      const adjusted = t % 86400 === 0 ? t : t + series.gmtoffsetSec;
+      const d = new Date(adjusted * 1000);
+      t = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 1000);
+    }
+    const close = c.close;
+    if (typeof close !== "number" || !Number.isFinite(close) || close <= 0) continue;
+    const open = typeof c.open === "number" && Number.isFinite(c.open) && c.open > 0 ? c.open : close;
+    const high = typeof c.high === "number" && Number.isFinite(c.high) && c.high > 0 ? c.high : Math.max(open, close);
+    const low = typeof c.low === "number" && Number.isFinite(c.low) && c.low > 0 ? c.low : Math.min(open, close);
+    byTime.set(t, { time: t, open, high, low, close });
   }
-  return out.sort((a, b) => a.time - b.time);
+  return Array.from(byTime.values()).sort((a, b) => a.time - b.time);
+}
+
+function findClosestCandleAtOrBefore(
+  candles: { time: number; open: number; high: number; low: number; close: number }[],
+  targetTime: number,
+  maxDeltaSec: number
+) {
+  if (candles.length === 0) return undefined;
+  let candidate: (typeof candles)[number] | undefined;
+  for (let i = candles.length - 1; i >= 0; i--) {
+    const c = candles[i];
+    if (c.time <= targetTime) {
+      if (targetTime - c.time <= maxDeltaSec) {
+        candidate = c;
+      }
+      break;
+    }
+  }
+  return candidate;
 }
 
 function CandleComparisonView({
   mode,
+  chartStyle = "line",
   leftSym,
   rightSym,
   leftCandles,
   rightCandles,
   lCur,
   rCur,
+  isDaily,
+  timeframeLabel,
   loading,
   accentColor = "#3B82F6",
 }: {
   mode: "overlay" | "single";
+  chartStyle?: "line" | "candles";
   leftSym: string;
   rightSym: string;
-  leftCandles: any[];
-  rightCandles: any[];
+  leftCandles: CandleSeriesData;
+  rightCandles: CandleSeriesData;
   lCur: string;
   rCur: string;
+  isDaily: boolean;
+  timeframeLabel: string;
   loading: boolean;
   accentColor?: string;
 }) {
@@ -1160,12 +1659,14 @@ function CandleComparisonView({
     right?: { price: number; pct: number };
   } | null>(null);
 
-  const lNorm = useMemo(() => normalizeCandles(leftCandles), [leftCandles]);
-  const rNorm = useMemo(() => normalizeCandles(rightCandles), [rightCandles]);
+  const lNorm = useMemo(() => normalizeCandles(leftCandles, isDaily), [leftCandles, isDaily]);
+  const rNorm = useMemo(() => normalizeCandles(rightCandles, isDaily), [rightCandles, isDaily]);
 
   const commonStart = useMemo(() => {
     if (mode !== "overlay" || lNorm.length === 0 || rNorm.length === 0) return 0;
-    return Math.max(lNorm[0].time, rNorm[0].time);
+    const overlapStart = Math.max(lNorm[0].time, rNorm[0].time);
+    const overlapEnd = Math.min(lNorm[lNorm.length - 1].time, rNorm[rNorm.length - 1].time);
+    return overlapStart <= overlapEnd ? overlapStart : 0;
   }, [mode, lNorm, rNorm]);
 
   const lAligned = useMemo(
@@ -1179,12 +1680,33 @@ function CandleComparisonView({
 
   const lLatest = lAligned.length > 0 ? lAligned[lAligned.length - 1] : null;
   const rLatest = rAligned.length > 0 ? rAligned[rAligned.length - 1] : null;
-  const lBase = lAligned.length > 0 ? lAligned[0].open || lAligned[0].close : 1;
-  const rBase = rAligned.length > 0 ? rAligned[0].open || rAligned[0].close : 1;
+  const isLineOverlay = mode === "overlay" && chartStyle === "line";
+  const lBase =
+    lAligned.length > 0
+      ? isLineOverlay
+        ? lAligned[0].close || 1
+        : lAligned[0].open > 0
+        ? lAligned[0].open
+        : lAligned[0].close || 1
+      : 1;
+  const rBase =
+    rAligned.length > 0
+      ? isLineOverlay
+        ? rAligned[0].close || 1
+        : rAligned[0].open > 0
+        ? rAligned[0].open
+        : rAligned[0].close || 1
+      : 1;
+  const lDecimals = getPriceDecimals(leftSym, lLatest?.close);
+  const rDecimals = getPriceDecimals(rightSym, rLatest?.close);
+  const hasChartData = lAligned.length > 0 || (mode === "overlay" && rAligned.length > 0);
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || lAligned.length === 0) return;
+    if (!el || !hasChartData) return;
+
+    const getChartHeight = (w: number) =>
+      w < 500 ? (mode === "overlay" ? 230 : 190) : (mode === "overlay" ? 300 : 240);
 
     const isDark = document.documentElement.classList.contains("dark");
     const chart: IChartApi = createChart(el, {
@@ -1203,10 +1725,10 @@ function CandleComparisonView({
       },
       timeScale: {
         borderVisible: false,
-        timeVisible: true,
+        timeVisible: !isDaily,
         secondsVisible: false,
       },
-      height: mode === "overlay" ? 300 : 240,
+      height: getChartHeight(el.clientWidth),
       width: el.clientWidth,
     });
 
@@ -1214,65 +1736,100 @@ function CandleComparisonView({
     const rRawMap = new Map(rAligned.map((c) => [c.time, c]));
 
     const isLeftPurple = accentColor.toUpperCase() === "#A855F7";
-    const lSeries = chart.addCandlestickSeries({
-      upColor: isLeftPurple ? "#A855F7" : "#3B82F6",
-      downColor: isLeftPurple ? "#7E22CE" : "#1D4ED8",
-      borderVisible: true,
-      borderUpColor: isLeftPurple ? "#A855F7" : "#3B82F6",
-      borderDownColor: isLeftPurple ? "#6B21A8" : "#1E40AF",
-      wickUpColor: isLeftPurple ? "#C084FC" : "#60A5FA",
-      wickDownColor: isLeftPurple ? "#A855F7" : "#3B82F6",
-      priceFormat:
-        mode === "overlay"
-          ? { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` }
-          : { type: "price", precision: 2, minMove: 0.01 },
-    });
-
-    const lPlotData =
-      mode === "overlay"
-        ? lAligned.map((c) => ({
+    if (lAligned.length > 0) {
+      if (isLineOverlay) {
+        const lSeries = chart.addLineSeries({
+          color: isLeftPurple ? "#A855F7" : isDark ? "#60A5FA" : "#3B82F6",
+          lineWidth: 2,
+          priceLineVisible: false,
+          lastValueVisible: true,
+          priceFormat: { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` },
+        });
+        lSeries.setData(
+          lAligned.map((c) => ({
             time: c.time as any,
-            open: ((c.open - lBase) / lBase) * 100,
-            high: ((c.high - lBase) / lBase) * 100,
-            low: ((c.low - lBase) / lBase) * 100,
-            close: ((c.close - lBase) / lBase) * 100,
+            value: ((c.close - lBase) / lBase) * 100,
           }))
-        : lAligned.map((c) => ({ ...c, time: c.time as any }));
+        );
+      } else {
+        const lSeries = chart.addCandlestickSeries({
+          upColor: isLeftPurple ? "#A855F7" : "#60A5FA",
+          downColor: isLeftPurple ? "#7E22CE" : "#3B82F6",
+          borderVisible: true,
+          borderUpColor: isLeftPurple ? "#A855F7" : "#60A5FA",
+          borderDownColor: isLeftPurple ? "#6B21A8" : "#2563EB",
+          wickUpColor: isLeftPurple ? "#C084FC" : "#60A5FA",
+          wickDownColor: isLeftPurple ? "#A855F7" : "#3B82F6",
+          priceFormat:
+            mode === "overlay"
+              ? { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` }
+              : { type: "price", precision: lDecimals, minMove: lDecimals === 4 ? 0.0001 : 0.01 },
+        });
 
-    lSeries.setData(lPlotData);
+        const lPlotData =
+          mode === "overlay"
+            ? lAligned.map((c) => ({
+                time: c.time as any,
+                open: ((c.open - lBase) / lBase) * 100,
+                high: ((c.high - lBase) / lBase) * 100,
+                low: ((c.low - lBase) / lBase) * 100,
+                close: ((c.close - lBase) / lBase) * 100,
+              }))
+            : lAligned.map((c) => ({ ...c, time: c.time as any }));
+
+        lSeries.setData(lPlotData);
+      }
+    }
 
     if (mode === "overlay" && rAligned.length > 0) {
-      const rSeries = chart.addCandlestickSeries({
-        upColor: "#A855F7",
-        downColor: "#7E22CE",
-        borderVisible: true,
-        borderUpColor: "#A855F7",
-        borderDownColor: "#6B21A8",
-        wickUpColor: "#C084FC",
-        wickDownColor: "#A855F7",
-        priceFormat: { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` },
-      });
-      rSeries.setData(
-        rAligned.map((c) => ({
-          time: c.time as any,
-          open: ((c.open - rBase) / rBase) * 100,
-          high: ((c.high - rBase) / rBase) * 100,
-          low: ((c.low - rBase) / rBase) * 100,
-          close: ((c.close - rBase) / rBase) * 100,
-        }))
-      );
+      if (isLineOverlay) {
+        const rSeries = chart.addLineSeries({
+          color: "#A855F7",
+          lineWidth: 2,
+          priceLineVisible: false,
+          lastValueVisible: true,
+          priceFormat: { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` },
+        });
+        rSeries.setData(
+          rAligned.map((c) => ({
+            time: c.time as any,
+            value: ((c.close - rBase) / rBase) * 100,
+          }))
+        );
+      } else {
+        const rSeries = chart.addCandlestickSeries({
+          upColor: "#A855F7",
+          downColor: "#7E22CE",
+          borderVisible: true,
+          borderUpColor: "#A855F7",
+          borderDownColor: "#6B21A8",
+          wickUpColor: "#C084FC",
+          wickDownColor: "#A855F7",
+          priceFormat: { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` },
+        });
+        rSeries.setData(
+          rAligned.map((c) => ({
+            time: c.time as any,
+            open: ((c.open - rBase) / rBase) * 100,
+            high: ((c.high - rBase) / rBase) * 100,
+            low: ((c.low - rBase) / rBase) * 100,
+            close: ((c.close - rBase) / rBase) * 100,
+          }))
+        );
+      }
     }
 
     chart.timeScale().fitContent();
 
+    const hoverMaxDelta = isDaily ? 86400 * 4 : 3600 * 12;
     chart.subscribeCrosshairMove((param) => {
       if (!param.time) {
         setHoverInfo(null);
         return;
       }
       const t = Number(param.time);
-      const lc = lRawMap.get(t);
-      const rc = rRawMap.get(t);
+      const lc = lRawMap.get(t) ?? (mode === "overlay" ? findClosestCandleAtOrBefore(lAligned, t, hoverMaxDelta) : undefined);
+      const rc = rRawMap.get(t) ?? (mode === "overlay" ? findClosestCandleAtOrBefore(rAligned, t, hoverMaxDelta) : undefined);
       setHoverInfo({
         left: lc ? { price: lc.close, pct: ((lc.close - lBase) / lBase) * 100 } : undefined,
         right: rc ? { price: rc.close, pct: ((rc.close - rBase) / rBase) * 100 } : undefined,
@@ -1280,7 +1837,7 @@ function CandleComparisonView({
     });
 
     const ro = new ResizeObserver(() => {
-      if (el) chart.applyOptions({ width: el.clientWidth });
+      if (el) chart.applyOptions({ width: el.clientWidth, height: getChartHeight(el.clientWidth) });
     });
     ro.observe(el);
 
@@ -1288,47 +1845,73 @@ function CandleComparisonView({
       ro.disconnect();
       chart.remove();
     };
-  }, [lAligned, rAligned, mode, lBase, rBase, accentColor]);
+  }, [lAligned, rAligned, mode, isLineOverlay, lBase, rBase, lDecimals, accentColor, isDaily, hasChartData]);
 
   const lShow = hoverInfo?.left ?? (lLatest ? { price: lLatest.close, pct: ((lLatest.close - lBase) / lBase) * 100 } : null);
   const rShow = hoverInfo?.right ?? (rLatest ? { price: rLatest.close, pct: ((rLatest.close - rBase) / rBase) * 100 } : null);
+  const spread =
+    mode === "overlay" && lLatest && rLatest
+      ? ((lLatest.close - lBase) / lBase) * 100 - ((rLatest.close - rBase) / rBase) * 100
+      : null;
 
   return (
-    <div className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-3">
+    <div className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-2.5 sm:p-3">
       {/* Live OHLC + % + Price Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs font-mono">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accentColor }} />
-            <span className={`font-bold ${accentColor.toUpperCase() === "#A855F7" ? "text-violet-600 dark:text-purple-400" : "text-blue-600 dark:text-blue-500"}`}>{leftSym}</span>
-            {lShow && (
-              <span className="text-slate-600 dark:text-slate-300">
-                {lCur}{lShow.price.toFixed(2)}{" "}
-                <span className={lShow.pct >= 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-rose-600 dark:text-rose-400 font-bold"}>
-                  ({lShow.pct >= 0 ? "+" : ""}{lShow.pct.toFixed(2)}%)
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] sm:text-xs font-mono">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {leftSym && (
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accentColor }} />
+              <span className={`font-bold ${accentColor.toUpperCase() === "#A855F7" ? "text-violet-600 dark:text-purple-400" : "text-blue-600 dark:text-blue-400"}`}>{leftSym}</span>
+              {lShow && (
+                <span className="text-slate-600 dark:text-slate-300">
+                  {lCur}{lShow.price.toFixed(lDecimals)}{" "}
+                  <span className={lShow.pct >= 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-rose-600 dark:text-rose-400 font-bold"}>
+                    ({lShow.pct >= 0 ? "+" : ""}{lShow.pct.toFixed(2)}%)
+                  </span>
                 </span>
-              </span>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
-          {mode === "overlay" && rShow && (
-            <div className="flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-slate-700">
+          {mode === "overlay" && rightSym && (
+            <div className={`flex items-center gap-1.5 ${leftSym ? "sm:pl-2.5 sm:border-l sm:border-slate-200 sm:dark:border-slate-700" : ""}`}>
               <span className="w-2 h-2 rounded-full bg-violet-500" />
               <span className="font-bold text-violet-600 dark:text-purple-400">{rightSym}</span>
-              <span className="text-slate-600 dark:text-slate-300">
-                {rCur}{rShow.price.toFixed(2)}{" "}
-                <span className={rShow.pct >= 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-rose-600 dark:text-rose-400 font-bold"}>
-                  ({rShow.pct >= 0 ? "+" : ""}{rShow.pct.toFixed(2)}%)
+              {rShow && (
+                <span className="text-slate-600 dark:text-slate-300">
+                  {rCur}{rShow.price.toFixed(rDecimals)}{" "}
+                  <span className={rShow.pct >= 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-rose-600 dark:text-rose-400 font-bold"}>
+                    ({rShow.pct >= 0 ? "+" : ""}{rShow.pct.toFixed(2)}%)
+                  </span>
                 </span>
-              </span>
+              )}
             </div>
           )}
         </div>
+
+        {spread !== null && leftSym && rightSym && (
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+              Math.abs(spread) < 0.01
+                ? "bg-slate-100 text-slate-600 border-slate-200 dark:bg-white/5 dark:text-slate-300 dark:border-white/10"
+                : spread > 0
+                ? "bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-400/10 dark:text-blue-400 dark:border-blue-400/25"
+                : "bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-purple-500/10 dark:text-purple-300 dark:border-purple-500/25"
+            }`}
+          >
+            {Math.abs(spread) < 0.01
+              ? `Tied (${timeframeLabel})`
+              : `${spread > 0 ? leftSym : rightSym} +${Math.abs(spread).toFixed(2)}% (${timeframeLabel})`}
+          </span>
+        )}
       </div>
 
-      {lNorm.length === 0 ? (
-        <div className="h-[240px] flex items-center justify-center text-xs text-slate-500">
-          {loading ? "Loading candlestick data..." : "No candlestick data available"}
+      {!hasChartData ? (
+        <div className="h-[190px] sm:h-[240px] flex items-center justify-center text-xs text-slate-500">
+          {loading
+            ? "Loading chart data..."
+            : `No ${chartStyle === "candles" ? "candlestick" : "price"} data available for ${timeframeLabel}`}
         </div>
       ) : (
         <div ref={containerRef} className="w-full" />

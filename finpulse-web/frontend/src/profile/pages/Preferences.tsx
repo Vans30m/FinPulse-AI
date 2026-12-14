@@ -94,7 +94,7 @@ export default function Preferences() {
       {/* Preferences Section */}
       <div className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-sm space-y-5">
         <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-          <Settings className="h-5 w-5 text-blue-500" /> Regional &amp; Layout Preferences
+          <Settings className="h-5 w-5 text-blue-600 dark:text-blue-400" /> Regional &amp; Layout Preferences
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -164,7 +164,7 @@ export default function Preferences() {
       <div className="rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 shadow-sm space-y-4">
         <div>
           <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-            <Bell className="h-5 w-5 text-blue-500" /> Notification Settings
+            <Bell className="h-5 w-5 text-blue-600 dark:text-blue-400" /> Notification Settings
           </h3>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Configure when and how we notify you of portfolio updates.</p>
         </div>
@@ -181,7 +181,7 @@ export default function Preferences() {
                 <button
                   onClick={() => handleNotificationToggle(key as any)}
                   className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors duration-300 ${
-                    value ? 'bg-blue-600 dark:bg-blue-600' : 'bg-slate-200 dark:bg-white/10'
+                    value ? 'bg-blue-600 dark:bg-blue-500' : 'bg-slate-200 dark:bg-white/10'
                   }`}
                 >
                   <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-300 ${
@@ -198,7 +198,7 @@ export default function Preferences() {
         <button
           onClick={handleSave}
           disabled={updatePreferences.isPending}
-          className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-xs font-black uppercase tracking-wider text-white shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:hover:bg-blue-500 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-xs font-black uppercase tracking-wider text-white shadow-md hover:shadow-lg transition-all hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 disabled:opacity-50"
         >
           <Save className="h-4 w-4" /> Save System Preferences
         </button>

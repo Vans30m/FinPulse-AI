@@ -638,7 +638,7 @@ export default function Profile() {
                       }
                     }}
                     className={`py-2 rounded-md text-xs font-semibold capitalize transition-colors cursor-pointer ${theme === t
-                        ? "profile-theme-active bg-blue-600 text-white shadow-xs"
+                        ? "profile-theme-active bg-blue-600 dark:bg-blue-500 text-white shadow-xs"
                         : "text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white"
                       }`}
                   >
@@ -750,7 +750,7 @@ export default function Profile() {
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">Profile Picture / Avatar</label>
                 <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-xl bg-gradient-to-tr from-blue-700 to-blue-600 flex items-center justify-center text-white font-black text-sm overflow-hidden shrink-0">
+                  <div className="h-12 w-12 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-400 flex items-center justify-center text-white font-black text-sm overflow-hidden shrink-0">
                     {editForm.avatar ? (
                       <img src={editForm.avatar} alt="Preview" className="h-full w-full object-cover" />
                     ) : (
@@ -827,7 +827,7 @@ export default function Profile() {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400 text-white text-xs font-semibold transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                 >
                   {isSaving ? (
                     <>
@@ -1021,15 +1021,15 @@ export default function Profile() {
                   disabled={isLoggingOut}
                   onClick={() => setLogoutScope('current')}
                   className={`w-full p-3.5 rounded-xl border text-left flex items-start gap-3 transition-colors cursor-pointer ${logoutScope === 'current'
-                      ? 'border-blue-600 bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/30 text-blue-900 dark:text-blue-400 font-semibold shadow-sm'
+                      ? 'border-blue-600 bg-blue-50/70 dark:border-blue-400 dark:bg-blue-400/15 text-blue-900 dark:text-blue-400 font-semibold shadow-sm'
                       : 'border-slate-200 dark:border-[#242424] bg-slate-50/50 dark:bg-[#161616] hover:bg-slate-100/70 dark:hover:bg-[#1a1a1a] text-slate-700 dark:text-neutral-300'
                     }`}
                 >
                   <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${logoutScope === 'current'
-                      ? 'border-blue-600 dark:border-blue-500'
+                      ? 'border-blue-600 dark:border-blue-400'
                       : 'border-slate-400 dark:border-neutral-600'
                     }`}>
-                    {logoutScope === 'current' && <div className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-500" />}
+                    {logoutScope === 'current' && <div className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400" />}
                   </div>
                   <div className="min-w-0">
                     <span className="text-xs font-bold block">This Device Only</span>
