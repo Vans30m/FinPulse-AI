@@ -28,6 +28,51 @@ interface CandleSeriesData {
 
 const EMPTY_CANDLE_SERIES: CandleSeriesData = { quotes: [], gmtoffsetSec: 0 };
 
+const COMPARE_PALETTE = {
+  left: {
+    dotHex: "#14B8A6",
+    dotClass: "bg-teal-500",
+    barClass: "bg-teal-600 dark:bg-teal-400",
+    textClass: "text-teal-600 dark:text-teal-400",
+    searchBorderClass:
+      "border-teal-500/35 dark:border-teal-400/35 focus-within:border-teal-600 dark:focus-within:border-teal-400 focus-within:ring-2 focus-within:ring-teal-500/15 dark:focus-within:ring-teal-400/15",
+    highlightBgClass: "bg-teal-50 dark:bg-teal-400/15",
+    spreadBadgeClass:
+      "bg-teal-50 text-teal-700 border-teal-200/80 dark:bg-teal-400/10 dark:text-teal-300 dark:border-teal-400/25",
+    lineLight: "#0D9488",
+    lineDark: "#2DD4BF",
+    candle: {
+      upColor: "#2DD4BF",
+      downColor: "#0F766E",
+      borderUpColor: "#2DD4BF",
+      borderDownColor: "#0D9488",
+      wickUpColor: "#5EEAD4",
+      wickDownColor: "#14B8A6",
+    },
+  },
+  right: {
+    dotHex: "#F59E0B",
+    dotClass: "bg-amber-500",
+    barClass: "bg-amber-500 dark:bg-amber-400",
+    textClass: "text-amber-600 dark:text-amber-400",
+    searchBorderClass:
+      "border-amber-500/35 dark:border-amber-400/35 focus-within:border-amber-600 dark:focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-500/15 dark:focus-within:ring-amber-400/15",
+    highlightBgClass: "bg-amber-50 dark:bg-amber-400/15",
+    spreadBadgeClass:
+      "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-400/10 dark:text-amber-300 dark:border-amber-400/25",
+    lineLight: "#D97706",
+    lineDark: "#FBBF24",
+    candle: {
+      upColor: "#FBBF24",
+      downColor: "#B45309",
+      borderUpColor: "#FBBF24",
+      borderDownColor: "#D97706",
+      wickUpColor: "#FCD34D",
+      wickDownColor: "#F59E0B",
+    },
+  },
+} as const;
+
 function resolveCompareCurrencyCode(currency: string | undefined | null, symbol: string): string {
   const code = String(currency || "").toUpperCase().trim();
   if (code) return code;
@@ -693,113 +738,104 @@ export default function ComparisonPage() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 w-full lg:w-auto min-w-0">
-            {/* Left Asset Search */}
-            <div ref={leftSearchRef} className="relative flex-1 lg:flex-initial min-w-0">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  applySymbol("left", leftInput);
-                }}
-                className="flex items-center h-9 px-2 sm:px-3 rounded-xl border border-blue-500/35 dark:border-blue-400/35 bg-white dark:bg-white/[0.04] gap-1.5 sm:gap-2 focus-within:border-blue-600 dark:focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/15 dark:focus-within:ring-blue-400/15 transition-all shadow-2xs"
-              >
-                <Search className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                <input
-                  value={leftInput}
-                  onChange={(e) => handleSearchChange("left", e.target.value)}
-                  onKeyDown={(e) => handleSearchKeyDown("left", e)}
-                  placeholder="Asset 1"
-                  className="bg-transparent text-xs font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none w-full min-w-0 sm:w-36 md:w-44"
-                />
-                {leftInput && (
+            {(
+              [
+                {
+                  side: "left" as const,
+                  refObj: leftSearchRef,
+                  value: leftInput,
+                  placeholder: "Asset 1",
+                  clearTitle: "Clear Asset 1",
+                  dropdownAlign: "left-0",
+                  palette: COMPARE_PALETTE.left,
+                },
+                {
+                  side: "right" as const,
+                  refObj: rightSearchRef,
+                  value: rightInput,
+                  placeholder: "Asset 2",
+                  clearTitle: "Clear Asset 2",
+                  dropdownAlign: "right-0 left-auto",
+                  palette: COMPARE_PALETTE.right,
+                },
+              ] as const
+            ).map((cfg, slotIdx) => (
+              <React.Fragment key={cfg.side}>
+                {slotIdx === 1 && (
                   <button
                     type="button"
-                    onClick={() => clearSymbol("left")}
-                    title="Clear Asset 1"
-                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors shrink-0"
+                    onClick={swapSymbols}
+                    disabled={!leftSymbol && !rightSymbol}
+                    title="Swap assets"
+                    className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-white dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs shrink-0 cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <ArrowLeftRight className="w-3.5 h-3.5" />
                   </button>
                 )}
-              </form>
-              {suggestions.side === "left" && suggestions.items.length > 0 && (
-                <div className="absolute left-0 top-11 z-30 w-[min(16rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111111] shadow-xl overflow-hidden">
-                  {suggestions.items.map((item, idx) => (
-                    <button
-                      key={item.symbol}
-                      type="button"
-                      onClick={() => applySymbol("left", item.symbol)}
-                      className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition-colors ${
-                        highlightedIdx === idx
-                          ? "bg-blue-50 dark:bg-blue-400/15"
-                          : "hover:bg-slate-50 dark:hover:bg-white/5"
-                      }`}
-                    >
-                      <span className="font-mono font-black text-blue-600 dark:text-blue-400">{item.symbol}</span>
-                      <span className="text-slate-500 dark:text-slate-400 truncate ml-2">{item.shortname || item.name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
 
-            <button
-              type="button"
-              onClick={swapSymbols}
-              disabled={!leftSymbol && !rightSymbol}
-              title="Swap assets"
-              className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-white dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs shrink-0 cursor-pointer"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Right Asset Search */}
-            <div ref={rightSearchRef} className="relative flex-1 lg:flex-initial min-w-0">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  applySymbol("right", rightInput);
-                }}
-                className="flex items-center h-9 px-2 sm:px-3 rounded-xl border border-violet-500/35 dark:border-purple-500/35 bg-white dark:bg-white/[0.04] gap-1.5 sm:gap-2 focus-within:border-violet-600 dark:focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-violet-500/15 transition-all shadow-2xs"
-              >
-                <Search className="w-3.5 h-3.5 text-violet-600 dark:text-purple-400 shrink-0" />
-                <input
-                  value={rightInput}
-                  onChange={(e) => handleSearchChange("right", e.target.value)}
-                  onKeyDown={(e) => handleSearchKeyDown("right", e)}
-                  placeholder="Asset 2"
-                  className="bg-transparent text-xs font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none w-full min-w-0 sm:w-36 md:w-44"
-                />
-                {rightInput && (
-                  <button
-                    type="button"
-                    onClick={() => clearSymbol("right")}
-                    title="Clear Asset 2"
-                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors shrink-0"
+                <div ref={cfg.refObj} className="relative flex-1 lg:flex-initial min-w-0">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      applySymbol(cfg.side, cfg.value);
+                    }}
+                    className={`flex items-center h-9 px-2.5 sm:px-3 rounded-xl border bg-white dark:bg-[#111111] gap-1.5 sm:gap-2 transition-all shadow-2xs ${cfg.palette.searchBorderClass}`}
                   >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </form>
-              {suggestions.side === "right" && suggestions.items.length > 0 && (
-                <div className="absolute right-0 left-auto top-11 z-30 w-[min(16rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111111] shadow-xl overflow-hidden">
-                  {suggestions.items.map((item, idx) => (
-                    <button
-                      key={item.symbol}
-                      type="button"
-                      onClick={() => applySymbol("right", item.symbol)}
-                      className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition-colors ${
-                        highlightedIdx === idx
-                          ? "bg-violet-50 dark:bg-purple-500/15"
-                          : "hover:bg-slate-50 dark:hover:bg-white/5"
-                      }`}
+                    <Search className={`w-3.5 h-3.5 shrink-0 ${cfg.palette.textClass}`} />
+                    <input
+                      type="text"
+                      value={cfg.value}
+                      onChange={(e) => handleSearchChange(cfg.side, e.target.value)}
+                      onKeyDown={(e) => handleSearchKeyDown(cfg.side, e)}
+                      placeholder={cfg.placeholder}
+                      className="bg-transparent text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:font-normal placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:outline-none w-full min-w-0 sm:w-36 md:w-44"
+                    />
+                    {cfg.value && (
+                      <button
+                        type="button"
+                        onClick={() => clearSymbol(cfg.side)}
+                        title={cfg.clearTitle}
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </form>
+                  {suggestions.side === cfg.side && suggestions.items.length > 0 && (
+                    <div
+                      className={`absolute ${cfg.dropdownAlign} top-11 z-30 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] shadow-2xl overflow-hidden divide-y divide-slate-100 dark:divide-[#242424]`}
                     >
-                      <span className="font-mono font-black text-violet-600 dark:text-purple-400">{item.symbol}</span>
-                      <span className="text-slate-500 dark:text-slate-400 truncate ml-2">{item.shortname || item.name}</span>
-                    </button>
-                  ))}
+                      {suggestions.items.map((item, idx) => (
+                        <button
+                          key={item.symbol}
+                          type="button"
+                          onClick={() => applySymbol(cfg.side, item.symbol)}
+                          className={`w-full px-3 py-2.5 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
+                            highlightedIdx === idx
+                              ? cfg.palette.highlightBgClass
+                              : "hover:bg-slate-50 dark:hover:bg-white/5"
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <span className={`block text-xs font-bold leading-tight ${cfg.palette.textClass}`}>
+                              {item.symbol}
+                            </span>
+                            <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                              {item.name || item.shortname}
+                            </span>
+                          </div>
+                          {item.exchange && (
+                            <span className="text-[9px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-white/5 px-1.5 py-0.5 rounded shrink-0">
+                              {item.exchange}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </React.Fragment>
+            ))}
           </div>
         </div>
       </div>
@@ -828,7 +864,7 @@ export default function ComparisonPage() {
                 key={preset.symbols}
                 type="button"
                 onClick={() => setSearchParams({ symbols: preset.symbols })}
-                className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-[11px] sm:text-xs font-mono font-bold text-blue-600 dark:text-blue-400 hover:border-blue-500/40 dark:hover:border-blue-400/40 shadow-2xs transition-all cursor-pointer"
+                className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-[11px] sm:text-xs font-semibold text-blue-600 dark:text-blue-400 hover:border-blue-500/40 dark:hover:border-blue-400/40 shadow-2xs transition-all cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -840,8 +876,8 @@ export default function ComparisonPage() {
       {/* Side-by-Side Live Asset Quote Strip */}
       <section aria-label="Asset quote summary" className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-4">
         {[
-          { side: "left" as const, data: leftData, p: lp, s: lsStat, cur: lCur, dotColor: "#3B82F6", titleClass: "text-blue-600 dark:text-blue-400", placeholder: "Select Asset 1 above" },
-          { side: "right" as const, data: rightData, p: rp, s: rsStat, cur: rCur, dotColor: "#9333EA", titleClass: "text-violet-600 dark:text-purple-400", placeholder: "Select Asset 2 above to compare" },
+          { side: "left" as const, data: leftData, p: lp, s: lsStat, cur: lCur, dotColor: COMPARE_PALETTE.left.dotHex, titleClass: COMPARE_PALETTE.left.textClass, placeholder: "Select Asset 1 above" },
+          { side: "right" as const, data: rightData, p: rp, s: rsStat, cur: rCur, dotColor: COMPARE_PALETTE.right.dotHex, titleClass: COMPARE_PALETTE.right.textClass, placeholder: "Select Asset 2 above to compare" },
         ].map(({ side, data, p, s, cur, dotColor, titleClass, placeholder }) => {
           if (!data.symbol) {
             return (
@@ -941,12 +977,12 @@ export default function ComparisonPage() {
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 Metric Lead
               </span>
-              <span className="font-mono font-bold text-blue-600 dark:text-blue-400">
+              <span className={`font-mono font-bold ${COMPARE_PALETTE.left.textClass}`}>
                 {leftSymbol}: {scorecard.leftWins}
               </span>
               <div className="h-1.5 w-20 sm:w-28 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden flex shrink-0">
                 <div
-                  className="h-full bg-blue-500 transition-all duration-300"
+                  className={`h-full transition-all duration-300 ${COMPARE_PALETTE.left.dotClass}`}
                   style={{
                     width: `${
                       scorecard.leftWins + scorecard.rightWins > 0
@@ -956,7 +992,7 @@ export default function ComparisonPage() {
                   }}
                 />
                 <div
-                  className="h-full bg-violet-500 transition-all duration-300"
+                  className={`h-full transition-all duration-300 ${COMPARE_PALETTE.right.dotClass}`}
                   style={{
                     width: `${
                       scorecard.leftWins + scorecard.rightWins > 0
@@ -966,7 +1002,7 @@ export default function ComparisonPage() {
                   }}
                 />
               </div>
-              <span className="font-mono font-bold text-violet-600 dark:text-purple-400">
+              <span className={`font-mono font-bold ${COMPARE_PALETTE.right.textClass}`}>
                 {rightSymbol}: {scorecard.rightWins}
               </span>
               <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
@@ -1036,7 +1072,7 @@ export default function ComparisonPage() {
                 onClick={() => setChartMode("split")}
                 className={`px-2.5 py-1.5 sm:px-3 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer text-center ${
                   chartMode === "split"
-                    ? "bg-violet-600 text-white shadow-xs dark:bg-purple-500/20 dark:text-purple-300"
+                    ? "bg-blue-600 text-white shadow-xs dark:bg-blue-400/20 dark:text-blue-400"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
@@ -1102,7 +1138,7 @@ export default function ComparisonPage() {
                 isDaily={isDailyTimeframe}
                 timeframeLabel={timeframe}
                 loading={chartsLoading}
-                accentColor="#3B82F6"
+                assetSlot="left"
               />
             )}
             {rightSymbol && (
@@ -1118,7 +1154,7 @@ export default function ComparisonPage() {
                 isDaily={isDailyTimeframe}
                 timeframeLabel={timeframe}
                 loading={chartsLoading}
-                accentColor="#A855F7"
+                assetSlot="right"
               />
             )}
           </div>
@@ -1281,8 +1317,8 @@ export default function ComparisonPage() {
             />
             <FiftyTwoWeekRangeBars
               items={[
-                { sym: leftSymbol, price: lsStat.price, low: lsStat.fiftyTwoWeekLow, high: lsStat.fiftyTwoWeekHigh, barClass: "bg-blue-600 dark:bg-blue-400", textClass: "text-blue-600 dark:text-blue-400" },
-                { sym: rightSymbol, price: rsStat.price, low: rsStat.fiftyTwoWeekLow, high: rsStat.fiftyTwoWeekHigh, barClass: "bg-violet-500 dark:bg-purple-400", textClass: "text-violet-600 dark:text-purple-400" },
+                { sym: leftSymbol, price: lsStat.price, low: lsStat.fiftyTwoWeekLow, high: lsStat.fiftyTwoWeekHigh, barClass: COMPARE_PALETTE.left.barClass, textClass: COMPARE_PALETTE.left.textClass },
+                { sym: rightSymbol, price: rsStat.price, low: rsStat.fiftyTwoWeekLow, high: rsStat.fiftyTwoWeekHigh, barClass: COMPARE_PALETTE.right.barClass, textClass: COMPARE_PALETTE.right.textClass },
               ]}
             />
           </ModuleCard>
@@ -1321,8 +1357,8 @@ export default function ComparisonPage() {
           <ModuleCard title="News Feed" tag="LATEST WIRE">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               {[
-                { sym: leftSymbol, items: leftData.news, color: "text-blue-600 dark:text-blue-400" },
-                { sym: rightSymbol, items: rightData.news, color: "text-violet-600 dark:text-purple-400" },
+                { sym: leftSymbol, items: leftData.news, color: COMPARE_PALETTE.left.textClass },
+                { sym: rightSymbol, items: rightData.news, color: COMPARE_PALETTE.right.textClass },
               ].filter((c) => Boolean(c.sym)).map((col) => (
                 <div key={col.sym} className="flex flex-col gap-2">
                   {col.items.length === 0 ? (
@@ -1534,12 +1570,12 @@ function ComparisonTable({
             </th>
             <th className={`py-1.5 sm:py-2 px-1.5 sm:px-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-[0.2em] ${alignRight ? "text-right" : ""}`}>
               {leftSym ? (
-                <span className="text-blue-600 dark:text-blue-400 inline-block max-w-[92px] sm:max-w-none truncate align-bottom">{leftSym}</span>
+                <span className={`${COMPARE_PALETTE.left.textClass} inline-block max-w-[92px] sm:max-w-none truncate align-bottom`}>{leftSym}</span>
               ) : null}
             </th>
             <th className={`py-1.5 sm:py-2 pl-1.5 sm:pl-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-[0.2em] ${alignRight ? "text-right" : ""}`}>
               {rightSym ? (
-                <span className="text-violet-600 dark:text-purple-400 inline-block max-w-[92px] sm:max-w-none truncate align-bottom">{rightSym}</span>
+                <span className={`${COMPARE_PALETTE.right.textClass} inline-block max-w-[92px] sm:max-w-none truncate align-bottom`}>{rightSym}</span>
               ) : null}
             </th>
           </tr>
@@ -1638,7 +1674,7 @@ function CandleComparisonView({
   isDaily,
   timeframeLabel,
   loading,
-  accentColor = "#3B82F6",
+  assetSlot = "left",
 }: {
   mode: "overlay" | "single";
   chartStyle?: "line" | "candles";
@@ -1651,7 +1687,7 @@ function CandleComparisonView({
   isDaily: boolean;
   timeframeLabel: string;
   loading: boolean;
-  accentColor?: string;
+  assetSlot?: "left" | "right";
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoverInfo, setHoverInfo] = useState<{
@@ -1735,88 +1771,60 @@ function CandleComparisonView({
     const lRawMap = new Map(lAligned.map((c) => [c.time, c]));
     const rRawMap = new Map(rAligned.map((c) => [c.time, c]));
 
-    const isLeftPurple = accentColor.toUpperCase() === "#A855F7";
-    if (lAligned.length > 0) {
+    const primaryPalette = COMPARE_PALETTE[assetSlot];
+    const plotSeries = (
+      candles: typeof lAligned,
+      basePrice: number,
+      palette: (typeof COMPARE_PALETTE)[keyof typeof COMPARE_PALETTE]
+    ) => {
+      if (candles.length === 0) return;
+      const pctPriceFormat = {
+        type: "custom" as const,
+        formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%`,
+      };
       if (isLineOverlay) {
-        const lSeries = chart.addLineSeries({
-          color: isLeftPurple ? "#A855F7" : isDark ? "#60A5FA" : "#3B82F6",
+        const series = chart.addLineSeries({
+          color: isDark ? palette.lineDark : palette.lineLight,
           lineWidth: 2,
           priceLineVisible: false,
           lastValueVisible: true,
-          priceFormat: { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` },
+          priceFormat: pctPriceFormat,
         });
-        lSeries.setData(
-          lAligned.map((c) => ({
+        series.setData(
+          candles.map((c) => ({
             time: c.time as any,
-            value: ((c.close - lBase) / lBase) * 100,
+            value: ((c.close - basePrice) / basePrice) * 100,
           }))
         );
-      } else {
-        const lSeries = chart.addCandlestickSeries({
-          upColor: isLeftPurple ? "#A855F7" : "#60A5FA",
-          downColor: isLeftPurple ? "#7E22CE" : "#3B82F6",
-          borderVisible: true,
-          borderUpColor: isLeftPurple ? "#A855F7" : "#60A5FA",
-          borderDownColor: isLeftPurple ? "#6B21A8" : "#2563EB",
-          wickUpColor: isLeftPurple ? "#C084FC" : "#60A5FA",
-          wickDownColor: isLeftPurple ? "#A855F7" : "#3B82F6",
-          priceFormat:
-            mode === "overlay"
-              ? { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` }
-              : { type: "price", precision: lDecimals, minMove: lDecimals === 4 ? 0.0001 : 0.01 },
-        });
+        return;
+      }
 
-        const lPlotData =
+      const series = chart.addCandlestickSeries({
+        ...palette.candle,
+        borderVisible: true,
+        priceFormat:
           mode === "overlay"
-            ? lAligned.map((c) => ({
-                time: c.time as any,
-                open: ((c.open - lBase) / lBase) * 100,
-                high: ((c.high - lBase) / lBase) * 100,
-                low: ((c.low - lBase) / lBase) * 100,
-                close: ((c.close - lBase) / lBase) * 100,
-              }))
-            : lAligned.map((c) => ({ ...c, time: c.time as any }));
+            ? pctPriceFormat
+            : { type: "price", precision: lDecimals, minMove: lDecimals === 4 ? 0.0001 : 0.01 },
+      });
 
-        lSeries.setData(lPlotData);
-      }
-    }
+      const plotData =
+        mode === "overlay"
+          ? candles.map((c) => ({
+              time: c.time as any,
+              open: ((c.open - basePrice) / basePrice) * 100,
+              high: ((c.high - basePrice) / basePrice) * 100,
+              low: ((c.low - basePrice) / basePrice) * 100,
+              close: ((c.close - basePrice) / basePrice) * 100,
+            }))
+          : candles.map((c) => ({ ...c, time: c.time as any }));
 
-    if (mode === "overlay" && rAligned.length > 0) {
-      if (isLineOverlay) {
-        const rSeries = chart.addLineSeries({
-          color: "#A855F7",
-          lineWidth: 2,
-          priceLineVisible: false,
-          lastValueVisible: true,
-          priceFormat: { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` },
-        });
-        rSeries.setData(
-          rAligned.map((c) => ({
-            time: c.time as any,
-            value: ((c.close - rBase) / rBase) * 100,
-          }))
-        );
-      } else {
-        const rSeries = chart.addCandlestickSeries({
-          upColor: "#A855F7",
-          downColor: "#7E22CE",
-          borderVisible: true,
-          borderUpColor: "#A855F7",
-          borderDownColor: "#6B21A8",
-          wickUpColor: "#C084FC",
-          wickDownColor: "#A855F7",
-          priceFormat: { type: "custom", formatter: (p: number) => `${p >= 0 ? "+" : ""}${p.toFixed(2)}%` },
-        });
-        rSeries.setData(
-          rAligned.map((c) => ({
-            time: c.time as any,
-            open: ((c.open - rBase) / rBase) * 100,
-            high: ((c.high - rBase) / rBase) * 100,
-            low: ((c.low - rBase) / rBase) * 100,
-            close: ((c.close - rBase) / rBase) * 100,
-          }))
-        );
-      }
+      series.setData(plotData);
+    };
+
+    plotSeries(lAligned, lBase, primaryPalette);
+    if (mode === "overlay") {
+      plotSeries(rAligned, rBase, COMPARE_PALETTE.right);
     }
 
     chart.timeScale().fitContent();
@@ -1845,8 +1853,9 @@ function CandleComparisonView({
       ro.disconnect();
       chart.remove();
     };
-  }, [lAligned, rAligned, mode, isLineOverlay, lBase, rBase, lDecimals, accentColor, isDaily, hasChartData]);
+  }, [lAligned, rAligned, mode, isLineOverlay, lBase, rBase, lDecimals, assetSlot, isDaily, hasChartData]);
 
+  const primaryPalette = COMPARE_PALETTE[assetSlot];
   const lShow = hoverInfo?.left ?? (lLatest ? { price: lLatest.close, pct: ((lLatest.close - lBase) / lBase) * 100 } : null);
   const rShow = hoverInfo?.right ?? (rLatest ? { price: rLatest.close, pct: ((rLatest.close - rBase) / rBase) * 100 } : null);
   const spread =
@@ -1861,8 +1870,8 @@ function CandleComparisonView({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {leftSym && (
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accentColor }} />
-              <span className={`font-bold ${accentColor.toUpperCase() === "#A855F7" ? "text-violet-600 dark:text-purple-400" : "text-blue-600 dark:text-blue-400"}`}>{leftSym}</span>
+              <span className={`w-2 h-2 rounded-full ${primaryPalette.dotClass}`} />
+              <span className={`font-bold ${primaryPalette.textClass}`}>{leftSym}</span>
               {lShow && (
                 <span className="text-slate-600 dark:text-slate-300">
                   {lCur}{lShow.price.toFixed(lDecimals)}{" "}
@@ -1876,8 +1885,8 @@ function CandleComparisonView({
 
           {mode === "overlay" && rightSym && (
             <div className={`flex items-center gap-1.5 ${leftSym ? "sm:pl-2.5 sm:border-l sm:border-slate-200 sm:dark:border-slate-700" : ""}`}>
-              <span className="w-2 h-2 rounded-full bg-violet-500" />
-              <span className="font-bold text-violet-600 dark:text-purple-400">{rightSym}</span>
+              <span className={`w-2 h-2 rounded-full ${COMPARE_PALETTE.right.dotClass}`} />
+              <span className={`font-bold ${COMPARE_PALETTE.right.textClass}`}>{rightSym}</span>
               {rShow && (
                 <span className="text-slate-600 dark:text-slate-300">
                   {rCur}{rShow.price.toFixed(rDecimals)}{" "}
@@ -1896,8 +1905,8 @@ function CandleComparisonView({
               Math.abs(spread) < 0.01
                 ? "bg-slate-100 text-slate-600 border-slate-200 dark:bg-white/5 dark:text-slate-300 dark:border-white/10"
                 : spread > 0
-                ? "bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-400/10 dark:text-blue-400 dark:border-blue-400/25"
-                : "bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-purple-500/10 dark:text-purple-300 dark:border-purple-500/25"
+                ? COMPARE_PALETTE.left.spreadBadgeClass
+                : COMPARE_PALETTE.right.spreadBadgeClass
             }`}
           >
             {Math.abs(spread) < 0.01
