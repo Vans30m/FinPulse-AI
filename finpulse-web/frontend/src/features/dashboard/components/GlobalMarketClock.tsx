@@ -116,7 +116,7 @@ export const GlobalMarketClock = memo(function GlobalMarketClock() {
         countdownStr,
         progressPercent
       };
-    } catch (e) {
+    } catch {
       return {
         timeStr: "--:--",
         isOpen: false,

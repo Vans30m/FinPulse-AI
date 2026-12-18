@@ -1,4 +1,4 @@
-import { ArrowUpRight, ArrowDownRight, FileText } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
 
 export interface VirtualTransaction {
   id: string;

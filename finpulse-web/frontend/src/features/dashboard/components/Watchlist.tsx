@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   TrendingUp, TrendingDown, Plus, Trash2,
-  Download, Star, Info, Search, Loader2,
+  Download, Star, Search, Loader2,
   LayoutGrid, List, Pencil, RefreshCw, ArrowUp, ArrowDown, X, FileText
 } from "lucide-react";
 import {
@@ -365,11 +365,6 @@ export default function Watchlist() {
     return filtered;
   }, [activeWatchlist.items, searchQuery, filterPreset, sortField, sortDirection]);
 
-  const getAvatarColor = (sym: string) => {
-    const colors = ["from-blue-500 to-indigo-600", "from-blue-600 to-blue-400", "from-emerald-500 to-teal-600", "from-violet-500 to-purple-600", "from-rose-500 to-pink-600"];
-    return colors[sym.charCodeAt(0) % colors.length];
-  };
-
   // Lazy AI rankings — fetched from a dedicated endpoint after the main watchlist loads
   const { data: aiRankingsData, isLoading: aiRankingsLoading, isError: aiRankingsError } = useWatchlistAIRankings(activeListId);
 
@@ -382,7 +377,7 @@ export default function Watchlist() {
       const result = await dashboardService.getWatchlistAIRankings(activeListId, true);
       queryClient.setQueryData(['watchlist-ai-rankings', activeListId], result);
       toast.success("AI Rankings refreshed!");
-    } catch (err: any) {
+    } catch {
       toast.error("Failed to refresh AI Rankings");
     } finally {
       setIsRefreshingAIRankings(false);

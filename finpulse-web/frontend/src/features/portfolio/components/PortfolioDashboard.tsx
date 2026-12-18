@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ArrowUpRight, ArrowDownRight, Globe, DollarSign, TrendingUp, PieChart, Plus, X, Bitcoin, Loader2, ChevronDown, Download, FileText, FileSpreadsheet, Activity, Search, ArrowUpDown, Filter, Check } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Globe, DollarSign, TrendingUp, PieChart, Plus, X, Bitcoin, Loader2, ChevronDown, Download, FileText, FileSpreadsheet, Search, ArrowUpDown, Check } from 'lucide-react';
 import { BarChart3 } from "lucide-react";
 import { Link } from 'react-router-dom';
 import PortfolioAllocationChart from "./PortfolioAllocationChart";
@@ -142,7 +142,6 @@ export default function PortfolioDashboard() {
     }
   }, [user?.currency]);
 
-  const [advisorData, setAdvisorData] = useState<any>(null);
   const [performanceData, setPerformanceData] = useState<{ month: string; value: number; invested: number; profit: number }[]>(() => {
     const cached = sessionStorage.getItem("portfolioPerformanceData:v3");
     return cached ? JSON.parse(cached) : [];
@@ -420,7 +419,7 @@ export default function PortfolioDashboard() {
     setShowSuggestions(false);
   };
 
-  const loadPortfolioData = async (silent = false) => {
+  const loadPortfolioData = async () => {
     const storedUser = JSON.parse(localStorage.getItem('finpulse-user') || '{}');
     const userId = storedUser.id;
     const token = localStorage.getItem('finpulse_token') || localStorage.getItem('finpulse-token');
@@ -486,23 +485,6 @@ export default function PortfolioDashboard() {
     } catch (err) {
       console.error('CAGR fetch error:', err);
     }
-
-    // --- Portfolio Advisor (independent, can be slow — skip if cached) ---
-    try {
-      const cachedAdvisor = sessionStorage.getItem('portfolioAdvisor:v2');
-      if (cachedAdvisor) {
-        setAdvisorData(JSON.parse(cachedAdvisor));
-      } else {
-        const advisorRes = await fetch(`${API_BASE_URL}/api/ai/portfolio-advisor`, { headers });
-        if (advisorRes.ok) {
-          const data = await advisorRes.json();
-          sessionStorage.setItem('portfolioAdvisor:v2', JSON.stringify(data));
-          setAdvisorData(data);
-        }
-      }
-    } catch (err) {
-      console.error('Advisor fetch error:', err);
-    }
   };
 
   const fetchSingleRate = async (code: 'USD' | 'INR' | 'EUR' | 'GBP') => {
@@ -514,7 +496,7 @@ export default function PortfolioDashboard() {
           setUsdToInrRate(inrData.price);
           sessionStorage.setItem("usdToInrRate", inrData.price.toString());
         }
-      } catch (e) { }
+      } catch { }
     } else if (code === 'EUR') {
       try {
         const eurData = await getFundamentals('USDEUR=X');
@@ -522,7 +504,7 @@ export default function PortfolioDashboard() {
           setUsdToEurRate(eurData.price);
           sessionStorage.setItem("usdToEurRate", eurData.price.toString());
         }
-      } catch (e) { }
+      } catch { }
     } else if (code === 'GBP') {
       try {
         const gbpData = await getFundamentals('USDGBP=X');
@@ -530,7 +512,7 @@ export default function PortfolioDashboard() {
           setUsdToGbpRate(gbpData.price);
           sessionStorage.setItem("usdToGbpRate", gbpData.price.toString());
         }
-      } catch (e) { }
+      } catch { }
     }
   };
 
@@ -547,7 +529,7 @@ export default function PortfolioDashboard() {
       const cached = sessionStorage.getItem("portfolioSections");
       if (cached) {
         setLoading(false);
-        loadPortfolioData(true);
+        loadPortfolioData();
       } else {
         setLoading(true);
         // Ensure loader never hangs permanently even if backend is waking up from cold boot
@@ -555,7 +537,7 @@ export default function PortfolioDashboard() {
           setLoading(false);
         }, 3500);
         try {
-          await loadPortfolioData(false);
+          await loadPortfolioData();
         } finally {
           setLoading(false);
           if (timerId) clearTimeout(timerId);
@@ -566,7 +548,7 @@ export default function PortfolioDashboard() {
     initialize();
 
     const interval = setInterval(() => {
-      loadPortfolioData(true);
+      loadPortfolioData();
     }, 15000); // 15 seconds auto-refresh
 
     return () => {
@@ -959,11 +941,6 @@ export default function PortfolioDashboard() {
   };
   const currencyMultiplier = getCurrencyRate();
 
-  const getAssetPriceInCurrency = (price: number, sectionId: string) => {
-    const priceUSD = sectionId === 'domestic' ? price / usdToInrRate : price;
-    return priceUSD * currencyMultiplier;
-  };
-
   const displayCurrency =
     portfolioCurrency === 'INR' ? '₹' :
       portfolioCurrency === 'EUR' ? '€' :
@@ -1055,7 +1032,6 @@ export default function PortfolioDashboard() {
   }, [virtualHoldings, sections, liveQuotes]);
 
   const currentSections = isSandboxMode ? virtualSections : sections;
-  const activeHubsCount = currentSections.filter(sec => sec.holdings.length > 0).length;
 
   const totalHoldingsValue = currentSections
     .filter(sec => activeMarket === 'all' || activeMarket === sec.id)
