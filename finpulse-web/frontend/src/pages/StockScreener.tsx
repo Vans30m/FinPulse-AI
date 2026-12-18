@@ -80,56 +80,10 @@ const PEER_GROUPS: Record<string, { category: string[]; peers: { name: string; s
       { name: 'Coal India Ltd.', symbol: 'COALINDIA.NS', price: 440.80, pe: 8.5, mCap: 27000, div: 5.20, npQtr: 9090, qtrProfitVar: 17.2, salesQtr: 36150, qtrSalesVar: 3.1, roce: 42.1 }
     ]
   },
-  DEFAULT: {
-    category: ['Industrials', 'Capital Goods', 'Aerospace & Defense'],
-    peers: [
-      { name: 'Bharat Electron', symbol: 'BEL.NS', price: 425.55, pe: 51.32, mCap: 31104.84, div: 0.56, npQtr: 2226.35, qtrProfitVar: 4.62, salesQtr: 10224.43, qtrSalesVar: 11.75, roce: 36.53 },
-      { name: 'Hind.Aeronautics', symbol: 'HAL.NS', price: 4440.60, pe: 32.58, mCap: 297023.17, div: 0.90, npQtr: 4196.04, qtrProfitVar: 5.52, salesQtr: 13942.40, qtrSalesVar: 1.77, roce: 31.96 },
-      { name: 'Bharat Dynamics', symbol: 'BDL.NS', price: 1409.60, pe: 122.82, mCap: 51627.88, div: 0.33, npQtr: 113.18, qtrProfitVar: -58.51, salesQtr: 480.20, qtrSalesVar: -72.98, roce: 13.84 },
-      { name: 'Garden Reach Sh.', symbol: 'GRSE.NS', price: 2765.70, pe: 42.39, mCap: 31701.26, div: 0.50, npQtr: 303.20, qtrProfitVar: 24.14, salesQtr: 2119.21, qtrSalesVar: 29.06, roce: 42.96 },
-      { name: 'Data Patterns', symbol: 'DATAPATTNS.NS', price: 4615.50, pe: 94.40, mCap: 25829.37, div: 0.22, npQtr: 138.38, qtrProfitVar: 21.30, salesQtr: 344.85, qtrSalesVar: -12.96, roce: 23.28 }
-    ]
-  }
-};
-
-const getPeerGroup = (symbol: string) => {
-  const sym = symbol.toUpperCase();
-  if (['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META'].includes(sym)) {
-    return PEER_GROUPS.TECH_US;
-  }
-  if (['TCS.NS', 'INFY.NS', 'WIPRO.NS', 'HCLTECH.NS', 'TECHM.NS'].includes(sym)) {
-    return PEER_GROUPS.IT_INDIA;
-  }
-  if (['HDFCBANK.NS', 'ICICIBANK.NS', 'SBIN.NS', 'AXISBANK.NS', 'KOTAKBANK.NS'].includes(sym)) {
-    return PEER_GROUPS.BANK_INDIA;
-  }
-  if (['RELIANCE.NS', 'ADANIENT.NS', 'TATAMOTORS.NS', 'ONGC.NS', 'COALINDIA.NS'].includes(sym)) {
-    return PEER_GROUPS.CONGLOMERATE_INDIA;
-  }
-  return PEER_GROUPS.DEFAULT;
-};
-
-const getResultDate = (symbol: string) => {
-  const sym = symbol.toUpperCase();
-  if (sym.includes('RELIANCE')) return '18 July 2026';
-  if (sym.includes('TCS')) return '11 July 2026';
-  if (sym.includes('INFY') || sym.includes('INFOSYS')) return '15 July 2026';
-  if (sym.includes('HDFCBANK')) return '16 July 2026';
-  if (sym.includes('AAPL') || sym.includes('APPLE')) return '29 October 2026';
-  if (sym.includes('MSFT') || sym.includes('MICROSOFT')) return '24 October 2026';
-  if (sym.includes('NVDA') || sym.includes('NVIDIA')) return '18 November 2026';
-
-  // Deterministic calculation
-  const day = 10 + (sym.charCodeAt(0) % 20);
-  const months = ['July', 'August', 'September', 'October', 'November'];
-  const month = months[sym.charCodeAt(sym.length - 1) % months.length];
-  return `${day} ${month} 2026`;
 };
 
 const ExpandableDescription = ({
   description,
-  maxLines = 5,
-  maxSentences,
   className = 'text-xs sm:text-[13px] leading-relaxed text-slate-650 dark:text-slate-350 font-normal',
   emptyText = 'Loading company description...'
 }: {
@@ -293,9 +247,6 @@ export default function StockScreener() {
     );
   };
 
-  const [shareholdingPeriod, setShareholdingPeriod] = useState<'quarterly' | 'yearly'>('yearly');
-  const [workbookTab, setWorkbookTab] = useState<'peers' | 'quarters' | 'pnl' | 'balance-sheet' | 'cash-flow' | 'ratios' | 'insights'>('quarters');
-  const [companyNews, setCompanyNews] = useState<any[]>([]);
   const [assetDetails, setAssetDetails] = useState<any>(null);
   const [fundamentalsTab, setFundamentalsTab] = useState<'income' | 'balance' | 'cash' | 'profitability' | 'health' | 'pershare' | 'dividends'>('income');
   const [isOverviewOpen, setIsOverviewOpen] = useState(false);
@@ -327,7 +278,7 @@ export default function StockScreener() {
           setIsMarketDataLoading(false);
           return;
         }
-      } catch (e) { }
+      } catch { }
     }
     try {
       const data = await getUnifiedAssetDetails(symbol);
@@ -447,7 +398,7 @@ export default function StockScreener() {
         if (Date.now() - parsed.timestamp < 4 * 60 * 60 * 1000) {
           cachedTS = parsed.data;
         }
-      } catch (e) { }
+      } catch { }
     }
 
     if (cachedTS) {
@@ -559,70 +510,6 @@ export default function StockScreener() {
   };
 
 
-  // Shareholding Pattern calculation
-  const shareholdingData = useMemo(() => {
-    if (!selectedStock) return null;
-
-    const quarters = [
-      'Jun 2023', 'Sep 2023', 'Dec 2023', 'Mar 2024',
-      'Jun 2024', 'Sep 2024', 'Dec 2024', 'Mar 2025',
-      'Jun 2025', 'Sep 2025', 'Dec 2025', 'Mar 2026'
-    ];
-
-    let hash = 0;
-    for (let i = 0; i < selectedStock.symbol.length; i++) {
-      hash = selectedStock.symbol.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const seed = Math.abs(hash) % 100;
-
-    const initialPromoters = 35 + (seed % 35);
-    const initialFIIs = 5 + ((seed * 7) % 20);
-    const initialDIIs = 5 + ((seed * 3) % 15);
-    const initialPublic = 100 - (initialPromoters + initialFIIs + initialDIIs);
-
-    const promotersValues: number[] = [];
-    const fiiValues: number[] = [];
-    const diiValues: number[] = [];
-    const publicValues: number[] = [];
-    const shareholdersValues: number[] = [];
-
-    let p = initialPromoters;
-    let f = initialFIIs;
-    let d = initialDIIs;
-    let pub = initialPublic;
-    let sh = 15000 + (seed * 2000);
-
-    for (let i = 0; i < quarters.length; i++) {
-      const driftSeed = Math.sin(seed + i);
-      const dp = parseFloat((driftSeed * 0.15).toFixed(2));
-      const df = parseFloat((Math.cos(seed + i) * 0.2).toFixed(2));
-      const dd = parseFloat((Math.sin(seed * 2 + i) * 0.1).toFixed(2));
-
-      p = parseFloat(Math.max(10, Math.min(95, p + dp)).toFixed(2));
-      f = parseFloat(Math.max(0, Math.min(50, f + df)).toFixed(2));
-      d = parseFloat(Math.max(0, Math.min(50, d + dd)).toFixed(2));
-      pub = parseFloat((100 - (p + f + d)).toFixed(2));
-
-      sh = Math.round(sh * (1 + (Math.sin(i * 1.5) * 0.05)));
-
-      promotersValues.push(p);
-      fiiValues.push(f);
-      diiValues.push(d);
-      publicValues.push(pub);
-      shareholdersValues.push(sh);
-    }
-
-    return {
-      quarters,
-      rows: [
-        { label: 'Promoters +', values: promotersValues, isPercent: true },
-        { label: 'FIIs +', values: fiiValues, isPercent: true },
-        { label: 'DIIs +', values: diiValues, isPercent: true },
-        { label: 'Public +', values: publicValues, isPercent: true },
-        { label: 'No. of Shareholders', values: shareholdersValues, isPercent: false }
-      ]
-    };
-  }, [selectedStock]);
   const healthScore = useMemo(() => {
     if (!selectedStock) return 50;
     let score = 50;
@@ -640,7 +527,6 @@ export default function StockScreener() {
 
   const isIndian = !!(selectedStock?.symbol.endsWith('.NS') || selectedStock?.symbol.endsWith('.BO'));
   const currencySymbol = isIndian ? '₹' : '$';
-  const peerData = selectedStock ? getPeerGroup(selectedStock.symbol) : null;
 
   const technicals = useMemo(() => {
     if (!selectedStock) return null;
@@ -1153,7 +1039,6 @@ export default function StockScreener() {
       loadTimerRef.current = null;
     }
 
-    setCompanyNews([]);
     setAssetDetails(null);
     setActiveTab('overview');
     setIsLoading(true);
@@ -1913,7 +1798,7 @@ export default function StockScreener() {
                                 ];
                               }
 
-                              return metricsList.map((metric, rIdx) => (
+                              return metricsList.map((metric) => (
                                 <tr key={metric} className="group hover:bg-slate-50/50 dark:hover:bg-[#171717] transition-all">
                                   <td
                                     className="py-2 px-2.5 sm:p-3 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 sticky left-0 bg-white dark:bg-[#111111] group-hover:bg-slate-50 dark:group-hover:bg-[#171717] z-10 border-r border-slate-200 dark:border-[#242424] max-w-[130px] sm:max-w-[220px] truncate"

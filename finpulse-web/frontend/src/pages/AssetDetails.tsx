@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   ExternalLink,
-  Scissors,
   Plus,
   Check,
   Loader2
@@ -687,7 +686,7 @@ const parseDateParts = (dateVal: any) => {
 function EtfDetails({ symbol, data, meta }: { symbol: string; data: any; meta: any }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
-  const [timeframe, setTimeframe] = useState("1Y");
+  const timeframe = "1Y";
 
   const resolvedType = useMemo(() => {
     if (data?.quote?.quoteType === "MUTUALFUND") return "Mutual Fund";
@@ -938,8 +937,7 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<any>(null);
   const [meta, setMeta] = useState<any>(null);
-  const [hasComparison, setHasComparison] = useState(false);
-  const [timeframe, setTimeframe] = useState("1Y");
+  const timeframe = "1Y";
   const [aiSentiment, setAiSentiment] = useState<{ score: number; label: string; reasons: string[] } | null>(null);
   const [sentimentLoading, setSentimentLoading] = useState(false);
 
@@ -1315,7 +1313,6 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
             <CandlestickChart
               symbol={symbol}
               timeframe={timeframe}
-              onCompareChange={(compareSym) => setHasComparison(!!compareSym)}
               onMetaLoaded={(incoming) => {
                 queueMicrotask(() => {
                   setMeta((prev: any) => ({
@@ -1794,8 +1791,6 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
                     summaryVerdict = "SELL";
                     verdictColor = "bg-orange-50 dark:bg-[#111111] border-orange-200 dark:border-orange-500/40 text-orange-700 dark:text-orange-400";
                   }
-
-                  const totalSignals = buyCount + sellCount + neutralCount;
 
                   return (
                     <div className="space-y-6">

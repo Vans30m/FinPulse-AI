@@ -7,8 +7,6 @@ import LoginModal from './features/auth/LoginModal';
 import { Toaster } from 'react-hot-toast';
 import { Routes, Route, Navigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import AssetChartModal from "./components/charts/AssetChartModal";
-import { useChart } from "./context/ChartContext";
 import { useQueryClient } from '@tanstack/react-query';
 import { useTheme } from './context/ThemeContext';
 import { profileService, clearProfileSessionCache } from './profile/services/profileService';
@@ -97,12 +95,6 @@ export default function App() {
     return () => window.removeEventListener('finpulse:force-login', handleForceLogin);
   }, []);
 
-  const {
-    chartOpen,
-    selectedAsset,
-    closeChart,
-  } = useChart();
-
   // Navigation items
   const navItems = [
     { id: 'pulse', label: 'Pulse' },
@@ -180,20 +172,6 @@ export default function App() {
           : 'max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8'
           }`}
       >
-        <AssetChartModal
-          open={chartOpen}
-          onClose={closeChart}
-          asset={
-            selectedAsset || {
-              symbol: "",
-              yahooSymbol: "",
-              name: "",
-              exchange: "",
-              type: "",
-            }
-          }
-        />
-
         <AnimatePresence mode="wait">
           <Suspense
             fallback={

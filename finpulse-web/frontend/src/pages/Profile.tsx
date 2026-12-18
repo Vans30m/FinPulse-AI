@@ -12,7 +12,7 @@ import {
   KeyRound
 } from "lucide-react";
 import { useAppData } from "../context/AppDataContext";
-import { useTheme, type ThemeMode } from "../context/ThemeContext";
+import { useTheme } from "../context/ThemeContext";
 import { profileService, type UserProfileData, type SessionData, type WatchlistSummaryData } from "../profile/services/profileService";
 import ProfileHeaderCard from "../components/profile/ProfileHeaderCard";
 import StatisticCard from "../components/profile/StatisticCard";
@@ -60,34 +60,8 @@ export default function Profile() {
   const [watchlistSummary, setWatchlistSummary] = useState<WatchlistSummaryData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Appearance & Privacy settings (derived from profileData.preferences)
+  // Appearance settings (derived from profileData.preferences)
   const [compactMode, setCompactMode] = useState(false);
-  const [animationsEnabled, setAnimationsEnabled] = useState(true);
-  const [tableDensity, setTableDensity] = useState("comfortable");
-
-  const [publicProfile, setPublicProfile] = useState(false);
-  const [analyticsConsent, setAnalyticsConsent] = useState(true);
-  const [marketingEmails, setMarketingEmails] = useState(false);
-
-  // Preference details
-  const [selectedMarkets, setSelectedMarkets] = useState<string[]>(["india", "us", "crypto"]);
-  const [aiPrefs, setAiPrefs] = useState({
-    aiMarketSummary: true,
-    buySellSuggestions: true,
-    newsSummary: true,
-    techAnalysis: false,
-    portfolioInsights: true,
-    dailyAiBrief: true
-  });
-  const [notifPrefs, setNotifPrefs] = useState({
-    priceAlerts: true,
-    newsAlerts: true,
-    portfolioAlerts: false,
-    aiAlerts: true,
-    marketOpen: false,
-    marketClose: false,
-    breakingNews: true
-  });
 
   // Modal Control States
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
@@ -124,27 +98,6 @@ export default function Profile() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Investment Profile Form State
-  const [investmentForm, setInvestmentForm] = useState({
-    riskProfile: "Moderate",
-    investmentGoal: "Growth",
-    investmentHorizon: "Medium-term (1-5 years)",
-    experienceLevel: "Intermediate",
-    preferredExchange: "NASDAQ",
-    baseCurrency: "USD",
-    taxCountry: "United States"
-  });
-
-  // Connected Accounts State
-  const [connectedAccounts, setConnectedAccounts] = useState({
-    google: true,
-    github: false,
-    apple: false,
-    microsoft: false
-  });
-
-
-
   // Load profile and related stats on mount
   const loadProfile = async () => {
     setIsLoading(true);
@@ -173,36 +126,9 @@ export default function Profile() {
         avatar: data.avatar || ""
       });
 
-      setInvestmentForm({
-        riskProfile: data.riskProfile || "Moderate",
-        investmentGoal: data.investmentGoal || "Growth",
-        investmentHorizon: data.investmentHorizon || "Medium-term (1-5 years)",
-        experienceLevel: data.experienceLevel || "Intermediate",
-        preferredExchange: data.preferredExchange || "NASDAQ",
-        baseCurrency: data.baseCurrency || "USD",
-        taxCountry: data.taxCountry || "United States"
-      });
-
-      if (data.connectedAccounts) {
-        setConnectedAccounts(data.connectedAccounts);
-      }
-
       if (data.preferences) {
         const prefs = data.preferences as any;
         if (prefs.compactMode !== undefined) setCompactMode(prefs.compactMode);
-        if (prefs.animationsEnabled !== undefined) setAnimationsEnabled(prefs.animationsEnabled);
-        if (prefs.tableDensity) setTableDensity(prefs.tableDensity);
-
-        if (prefs.publicProfile !== undefined) setPublicProfile(prefs.publicProfile);
-        if (prefs.analyticsConsent !== undefined) setAnalyticsConsent(prefs.analyticsConsent);
-        if (prefs.marketingEmails !== undefined) setMarketingEmails(prefs.marketingEmails);
-
-        if (prefs.selectedMarkets) setSelectedMarkets(prefs.selectedMarkets);
-        if (prefs.aiPrefs) setAiPrefs(prefs.aiPrefs);
-      }
-
-      if (data.notificationSettings) {
-        setNotifPrefs(data.notificationSettings as any);
       }
 
       // Fetch sessions, watchlist summary, and profile stats in parallel
@@ -256,54 +182,6 @@ export default function Profile() {
     reader.readAsDataURL(file);
   };
 
-  // Update App Theme in DB
-  const handleUpdatePreferences = async (newPrefs: any) => {
-    try {
-      const mergedPrefs = {
-        ...(profileData?.preferences || {}),
-        ...newPrefs
-      };
-      await profileService.updatePreferences({ preferences: mergedPrefs as any });
-      if (profileData) {
-        setProfileData({ ...profileData, preferences: mergedPrefs as any });
-      }
-    } catch (err) {
-      console.error("Failed to update preferences:", err);
-      toast.error("Failed to save settings");
-    }
-  };
-
-  // Toggle handlers for Preferences / Notification Settings
-  const handleToggleAi = async (key: keyof typeof aiPrefs) => {
-    const updated = { ...aiPrefs, [key]: !aiPrefs[key] };
-    setAiPrefs(updated);
-    try {
-      await handleUpdatePreferences({ aiPrefs: updated });
-      toast.success("AI preferences updated!");
-    } catch (err) {
-      setAiPrefs(aiPrefs);
-    }
-  };
-
-  const handleToggleNotif = async (key: keyof typeof notifPrefs) => {
-    const updated = { ...notifPrefs, [key]: !notifPrefs[key] };
-    setNotifPrefs(updated);
-    try {
-      await profileService.updatePreferences({ notificationSettings: updated });
-      toast.success("Notifications updated!");
-    } catch (err) {
-      setNotifPrefs(notifPrefs);
-    }
-  };
-
-  const handleToggleMarket = async (id: string) => {
-    const updated = selectedMarkets.includes(id)
-      ? selectedMarkets.filter((m) => m !== id)
-      : [...selectedMarkets, id];
-    setSelectedMarkets(updated);
-    await handleUpdatePreferences({ selectedMarkets: updated });
-  };
-
   // Edit Profile Submission
   const handleEditProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -333,17 +211,6 @@ export default function Profile() {
       toast.error(err.message || "Failed to update profile");
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  // Save Investment Profile
-  const handleSaveInvestmentProfile = async () => {
-    try {
-      await profileService.updateProfile(investmentForm);
-      toast.success("Investment profile updated successfully!");
-      loadProfile();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to save investment profile");
     }
   };
 
@@ -427,21 +294,6 @@ export default function Profile() {
       toast.error(err.message || "Failed to delete account");
     } finally {
       setIsDeletingAccount(false);
-    }
-  };
-
-  // Social Account Linking Toggle
-  const handleToggleAccountLink = async (provider: 'google' | 'github' | 'apple' | 'microsoft') => {
-    const updated = {
-      ...connectedAccounts,
-      [provider]: !connectedAccounts[provider]
-    };
-    setConnectedAccounts(updated);
-    try {
-      await profileService.updateProfile({ connectedAccounts: updated });
-      toast.success(`${provider.charAt(0).toUpperCase() + provider.slice(1)} account status updated`);
-    } catch (err) {
-      setConnectedAccounts(connectedAccounts);
     }
   };
 
@@ -543,7 +395,6 @@ export default function Profile() {
         currency={profileData?.currency || "INR (₹)"}
         market={profileData?.timezone || "Asia/Kolkata"}
         onEditProfile={() => setIsEditProfileOpen(true)}
-        onChangePassword={() => setIsChangePasswordOpen(true)}
       />
 
       {/* SECTION 2 - Investment Statistics Grid */}
