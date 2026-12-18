@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import CandlestickChart from "../../../components/charts/CandlestickChart";
-import { TrendingUp, ArrowUpRight, ArrowDownRight, Wallet, TrendingDown, DollarSign } from "lucide-react";
+import { TrendingUp, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface Props {
@@ -65,14 +65,6 @@ export default function PortfolioPerformanceChart({
       </div>
     );
   }
-
-  // Calculate summary stats using the last available data point
-  const lastPoint = initialData[initialData.length - 1];
-  const totalInvested = lastPoint?.invested ?? 0;
-  const currentValue = lastPoint?.value ?? 0;
-  const totalProfit = lastPoint?.profit ?? (currentValue - totalInvested);
-  const profitPercentage = totalInvested > 0 ? (totalProfit / totalInvested) * 100 : 0;
-  const isProfit = totalProfit >= 0;
 
   return (
     <div className="glass-panel p-6">

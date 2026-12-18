@@ -320,19 +320,6 @@ export default function BenchmarkRadarSection() {
     printWindow.document.close();
   };
 
-  const getScoreColor = (rating: string) => {
-    switch (rating) {
-      case "Excellent":
-        return "text-emerald-400 border-emerald-500/20 bg-emerald-500/5";
-      case "Good":
-        return "text-blue-600 dark:text-blue-400 border-blue-600/20 dark:border-blue-400/25 bg-blue-600/5 dark:bg-blue-400/10";
-      case "Average":
-        return "text-amber-400 border-amber-500/20 bg-amber-500/5";
-      default:
-        return "text-rose-400 border-rose-500/20 bg-rose-500/5";
-    }
-  };
-
   return (
     <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-[#263247] dark:bg-[#0d1424]">
 

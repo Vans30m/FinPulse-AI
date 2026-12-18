@@ -5,7 +5,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { PieChart as PieIcon, Layers3, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 
 interface Props {
   data: {
@@ -28,9 +28,6 @@ export default function PortfolioAllocationChart({
   currencySymbol = "$",
 }: Props) {
   const total = data.reduce((sum, item) => sum + item.value, 0);
-  const dominant = data.length > 0
-    ? [...data].sort((a, b) => b.value - a.value)[0]
-    : null;
 
   return (
     <div className="relative overflow-hidden p-1 transition-all duration-300">

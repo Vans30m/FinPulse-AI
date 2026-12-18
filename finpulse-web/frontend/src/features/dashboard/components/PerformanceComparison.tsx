@@ -7,14 +7,11 @@ import {
   Activity,
   PieChart as PieIcon,
   Layers,
-  Search,
-  ArrowUpDown,
   AlertCircle,
   CheckCircle as CheckCircle2
 } from "lucide-react";
 import { motion } from "framer-motion";
 import RollingCagrSection from "./performance/RollingCagrSection";
-import AiPerformanceCoachSection from "./performance/AiPerformanceCoachSection";
 import BenchmarkRadarSection from "./performance/BenchmarkRadarSection";
 import { getFundamentals } from "../../../services/marketService";
 import { getBenchmarkComparison } from "../../../services/portfolioService";
@@ -113,7 +110,7 @@ export default function PerformanceComparison() {
         try {
           setAdvisorData(JSON.parse(cachedAdvisor));
           setAdvisorLoading(false);
-        } catch (e) { }
+        } catch { }
       }
 
       fetch(`${API_BASE_URL}/api/ai/portfolio-advisor`, { headers })
@@ -214,7 +211,7 @@ export default function PerformanceComparison() {
           setUsdToInrRate(inrData.price);
           sessionStorage.setItem('usdToInrRate', inrData.price.toString());
         }
-      } catch (e) { }
+      } catch { }
     } else if (code === 'EUR') {
       try {
         const eurData = await getFundamentals('USDEUR=X');
@@ -222,7 +219,7 @@ export default function PerformanceComparison() {
           setUsdToEurRate(eurData.price);
           sessionStorage.setItem('usdToEurRate', eurData.price.toString());
         }
-      } catch (e) { }
+      } catch { }
     } else if (code === 'GBP') {
       try {
         const gbpData = await getFundamentals('USDGBP=X');
@@ -230,7 +227,7 @@ export default function PerformanceComparison() {
           setUsdToGbpRate(gbpData.price);
           sessionStorage.setItem('usdToGbpRate', gbpData.price.toString());
         }
-      } catch (e) { }
+      } catch { }
     }
   };
 
@@ -305,26 +302,6 @@ export default function PerformanceComparison() {
       yieldReturn
     };
   }, [holdings, usdToInrRate]);
-
-  const sectorAllocations = useMemo(() => {
-    if (holdings.length === 0) return [];
-    const sectorsMap: Record<string, number> = {};
-    let totalValue = 0;
-
-    holdings.forEach(h => {
-      const val = h.marketValue || (h.shares * h.currentPrice) || 0;
-      sectorsMap[h.sector || "Other"] = (sectorsMap[h.sector || "Other"] || 0) + val;
-      totalValue += val;
-    });
-
-    const colors = ["#3b82f6", "#10b981", "#a855f7", "#f59e42", "#ec4899", "#64748b"];
-    return Object.entries(sectorsMap).map(([name, count], index) => ({
-      name,
-      count: parseFloat(count.toFixed(2)),
-      val: parseFloat((totalValue > 0 ? (count / totalValue) * 100 : 0).toFixed(1)),
-      color: colors[index % colors.length]
-    }));
-  }, [holdings]);
 
   const contributors = useMemo(() => {
     return holdings

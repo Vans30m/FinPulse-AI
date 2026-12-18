@@ -11,8 +11,6 @@ import {
   Trophy,
 } from "lucide-react";
 import type { CagrTimeframe, RollingCagrPoint } from "./rollingCagrTypes";
-import RollingCagrKpiCards from "./RollingCagrKpiCards";
-import RollingCagrChart from "./RollingCagrChart";
 import API_BASE_URL from "../../../../config/api";
 import toast from "react-hot-toast";
 
@@ -72,7 +70,6 @@ export default function RollingCagrSection() {
   }, [timeframe]);
 
   const data = cagrData?.series || [];
-  const kpis = cagrData?.kpis || [];
 
   const latest = data[data.length - 1];
   const empty = data.length === 0;
