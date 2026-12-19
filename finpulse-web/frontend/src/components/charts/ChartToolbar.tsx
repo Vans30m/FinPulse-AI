@@ -10,20 +10,14 @@ import {
   LineChart,
   Check,
   Star,
-  Search,
   SlidersHorizontal,
-  Loader2
+  PenLine
 } from "lucide-react";
-import TimeframeSelector from "./TimeframeSelector";
-import API_BASE_URL from "../../config/api";
 
 interface ChartToolbarProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onReset: () => void;
-
-  currentTimeframe: string;
-  onTimeframeChange: (tf: string) => void;
 
   // Technical indicator props
   activeOverlays: string[];
@@ -37,9 +31,6 @@ interface ChartToolbarProps {
   onToggleFullscreen: () => void;
   onTakeScreenshot: () => void;
 
-  compareSymbol: string;
-  onCompareSymbol: (symbol: string) => void;
-
   settings: {
     gridVisible: boolean;
     lineThickness: number;
@@ -47,6 +38,10 @@ interface ChartToolbarProps {
   onSettingsChange: (settings: any) => void;
   currentInterval?: string;
   onIntervalChange?: (interval: string) => void;
+  showDrawingToggle?: boolean;
+  mobileDrawBarOpen?: boolean;
+  drawingToolActive?: boolean;
+  onToggleMobileDrawBar?: () => void;
 }
 
 const OVERLAYS = [
@@ -67,8 +62,6 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
   onZoomIn,
   onZoomOut,
   onReset,
-  currentTimeframe,
-  onTimeframeChange,
   activeOverlays,
   activePanes,
   onToggleOverlay,
@@ -77,24 +70,21 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
   isFullscreen,
   onToggleFullscreen,
   onTakeScreenshot,
-  compareSymbol,
-  onCompareSymbol,
   settings,
   onSettingsChange,
   currentInterval = "1 day",
   onIntervalChange,
+  showDrawingToggle = false,
+  mobileDrawBarOpen = false,
+  drawingToolActive = false,
+  onToggleMobileDrawBar,
 }) => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [showCompare, setShowCompare] = useState(false);
-  const [compareInput, setCompareInput] = useState("");
-  const [suggestions, setSuggestions] = useState<any[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
   const [showIntervals, setShowIntervals] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
-  const compareRef = useRef<HTMLDivElement>(null);
   const intervalsRef = useRef<HTMLDivElement>(null);
 
   // Favorites state persistent in LocalStorage
@@ -128,9 +118,6 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
       if (settingsRef.current && !settingsRef.current.contains(target)) {
         setShowSettings(false);
       }
-      if (compareRef.current && !compareRef.current.contains(target)) {
-        setShowCompare(false);
-      }
       if (intervalsRef.current && !intervalsRef.current.contains(target)) {
         setShowIntervals(false);
       }
@@ -141,31 +128,8 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
     };
   }, []);
 
-  // Debounced auto-complete logic for compare symbol search
-  useEffect(() => {
-    if (!compareInput.trim() || !showCompare) {
-      setSuggestions([]);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/search?q=${encodeURIComponent(compareInput)}`);
-        if (res.ok) {
-          const data = await res.json();
-          setSuggestions(Array.isArray(data) ? data : []);
-        }
-      } catch (err) {
-        console.error("Compare symbol lookup failed:", err);
-      } finally {
-        setIsSearching(false);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [compareInput, showCompare]);
-
   return (
-    <div className="flex flex-col gap-2.5 p-2 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/60 dark:border-[#242424] rounded-xl mb-4 relative z-30 md:flex-row md:items-center md:justify-between md:gap-3">
+    <div className="flex flex-col gap-2 p-1.5 sm:p-2 bg-slate-50 dark:bg-white/[0.01] border border-slate-200/60 dark:border-[#242424] rounded-xl mb-2.5 sm:mb-3 relative z-30 md:flex-row md:items-center md:justify-between md:gap-3">
       <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto justify-start">
 
         {/* Static Intervals Dropdown */}
@@ -371,6 +335,26 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
         >
           <RotateCcw size={15} />
         </button>
+
+        {showDrawingToggle && onToggleMobileDrawBar && (
+          <button
+            type="button"
+            onClick={onToggleMobileDrawBar}
+            title={mobileDrawBarOpen ? "Hide Drawing Tools" : "Show Drawing Tools"}
+            aria-label={mobileDrawBarOpen ? "Hide Drawing Tools" : "Show Drawing Tools"}
+            className={`md:hidden relative px-2.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              mobileDrawBarOpen || drawingToolActive
+                ? "bg-blue-600/15 dark:bg-blue-400/20 text-blue-600 dark:text-blue-400 border-blue-500/30"
+                : "bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700/60"
+            }`}
+          >
+            <PenLine size={14} />
+            <span className="hidden sm:inline">Draw</span>
+            {drawingToolActive && (
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            )}
+          </button>
+        )}
 
         {/* Screenshot PNG Export */}
         <button

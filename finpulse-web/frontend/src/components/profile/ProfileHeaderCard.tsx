@@ -11,7 +11,6 @@ interface ProfileHeaderCardProps {
   currency?: string;
   market?: string;
   onEditProfile?: () => void;
-  onChangePassword?: () => void;
 }
 
 export default function ProfileHeaderCard({
@@ -23,8 +22,7 @@ export default function ProfileHeaderCard({
   country = "India",
   currency = "INR (₹)",
   market = "NSE / BSE",
-  onEditProfile,
-  onChangePassword
+  onEditProfile
 }: ProfileHeaderCardProps) {
   return (
     <motion.div

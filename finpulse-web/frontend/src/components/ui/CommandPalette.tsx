@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { Search, X, Coins, PieChart, TrendingUp, Loader2, History } from 'lucide-react';
-import { useChart } from "../../context/ChartContext";
 import { StockLogo } from '../../utils/logo';
 import API_BASE_URL from "../../config/api";
 import { useNavigate } from 'react-router-dom';
@@ -14,7 +13,6 @@ interface SearchResult {
 }
 
 export default function CommandPalette() {
-  const { openAsset } = useChart();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -119,7 +117,6 @@ export default function CommandPalette() {
       if (activeTab === 'Crypto' && t.includes('crypto')) return true;
       if (activeTab === 'Stocks' && (t.includes('stock') || t.includes('equity'))) return true;
       if (activeTab === 'Currencies' && (t.includes('currency') || t.includes('fx') || t.includes('forex'))) return true;
-      if (activeTab === 'Commodities' && (t.includes('future') || t.includes('commodity') || t.includes('metal'))) return true;
       return false;
     });
 
