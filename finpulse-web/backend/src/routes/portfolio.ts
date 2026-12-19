@@ -433,8 +433,6 @@ router.get('/portfolio/rolling-cagr', protect, async (req: AuthenticatedRequest,
       }
     });
 
-    const isIndian = dbHoldings.some((h: any) => h.ticker.endsWith('.NS') || h.ticker.endsWith('.BO'));
-
     if (req.query.timeframe) {
       const timeframe = String(req.query.timeframe); // "1Y", "3Y", "5Y", "10Y", "MAX"
       const now = new Date();

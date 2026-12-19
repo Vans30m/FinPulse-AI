@@ -133,19 +133,3 @@ export function withInFlightDedup<T>(key: string, producer: () => Promise<T>): P
   inFlightRequests.set(key, promise);
   return promise;
 }
-
-/** Clear the entire AI cache (memory + disk) – useful for dev */
-export function clearAiCache(): void {
-  aiCache.clear();
-  try {
-    if (fs.existsSync(AI_DISK_CACHE_DIR)) {
-      for (const file of fs.readdirSync(AI_DISK_CACHE_DIR)) {
-        if (file.endsWith('.json')) {
-          fs.unlinkSync(path.join(AI_DISK_CACHE_DIR, file));
-        }
-      }
-    }
-  } catch {
-    // Non-fatal cleanup error
-  }
-}

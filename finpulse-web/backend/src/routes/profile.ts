@@ -440,10 +440,6 @@ profileRoutes.get('/export', protect, async (req, res) => {
     const user = await getOrCreateUser(req);
     const format = String(req.query.format || 'pdf').toLowerCase();
 
-    const portfolios = await prisma.portfolio.findMany({
-      where: { userId: user.id }
-    });
-
     const holdings = await prisma.holding.findMany({
       where: {
         userId: user.id,
