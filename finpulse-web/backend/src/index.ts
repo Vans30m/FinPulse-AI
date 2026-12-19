@@ -66,7 +66,7 @@ app.use(globalLimiter);
 app.use(sqlInjectionSanitizer);
 
 // Root endpoint
-app.get('/', (req: Request, res: Response) => {
+app.get('/', (_req: Request, res: Response) => {
   res.status(200).json({
     message: 'FinPulse AI Backend API is running.',
     healthCheck: '/health',
@@ -75,7 +75,7 @@ app.get('/', (req: Request, res: Response) => {
 });
 
 // Health check endpoint
-app.get('/health', (req: Request, res: Response) => {
+app.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),

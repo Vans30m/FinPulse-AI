@@ -67,7 +67,6 @@ async function setCachedData(key: string, data: any, ttlSeconds: number = CACHE_
 
 router.get('/asset-details/:symbol', async (req: Request, res: Response) => {
   const symbol = (typeof req.params.symbol === 'string' ? req.params.symbol : 'AAPL').toUpperCase();
-  const isIndian = symbol.endsWith('.NS') || symbol.endsWith('.BO');
 
   // Fetch real-time data from Yahoo Finance to inject as context
   let yahooContext: any = null;
@@ -895,7 +894,7 @@ router.get('/fundamentals-timeseries/valuation/:symbol', async (req: Request, re
 });
 
 // GET /api/global-indices
-router.get('/global-indices', async (req: Request, res: Response) => {
+router.get('/global-indices', async (_req: Request, res: Response) => {
   const cacheKey = 'global-indices';
   try {
     const cached = await getCachedData(cacheKey);

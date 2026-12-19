@@ -21,7 +21,7 @@ router.get('/company-news/:symbol', async (req: Request, res: Response) => {
 });
 
 // GET /api/news
-router.get('/news', async (req: Request, res: Response) => {
+router.get('/news', async (_req: Request, res: Response) => {
   try {
     const mapped = await fetchMarketNews();
     return res.json(mapped);
@@ -32,7 +32,7 @@ router.get('/news', async (req: Request, res: Response) => {
 });
 
 // GET /api/news/google
-router.get('/news/google', async (req: Request, res: Response) => {
+router.get('/news/google', async (_req: Request, res: Response) => {
   try {
     const mapped = await fetchMarketNews();
     return res.json(mapped);

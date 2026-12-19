@@ -596,7 +596,7 @@ router.post('/verify-pin', authLimiter, async (req: any, res: any) => {
 // 4. Traditional Email & Password Signup (Register)
 router.post('/register', authLimiter, async (req: any, res: any) => {
   try {
-    const { email, name, password } = req.body;
+    const { email, password } = req.body;
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
