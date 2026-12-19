@@ -1,10 +1,5 @@
-import {
-  createContext,
-  useContext,
-  useState,
-} from "react";
+import { createContext, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { isIndexSymbol } from "../utils/assetUtils";
 
 export interface ChartAsset {
   symbol: string;
@@ -18,21 +13,10 @@ export interface ChartAsset {
 }
 
 interface ChartContextType {
-  selectedAsset: ChartAsset | null;
-
-  chartOpen: boolean;
-
-  openChart: (
-    asset: ChartAsset
-  ) => void;
-
   /**
-   * Smart opener: navigates to /asset/:symbol for indices,
-   * opens the premium chart modal for all other asset types.
+   * Navigates to the full AssetDetails page for any asset.
    */
   openAsset: (asset: ChartAsset) => void;
-
-  closeChart: () => void;
 }
 
 const ChartContext =
@@ -45,31 +29,10 @@ export function ChartProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [
-    selectedAsset,
-    setSelectedAsset,
-  ] =
-    useState<ChartAsset | null>(
-      null
-    );
-
-  const [
-    chartOpen,
-    setChartOpen,
-  ] = useState(false);
-
   const navigate = useNavigate();
-
-  const openChart = (
-    asset: ChartAsset
-  ) => {
-    setSelectedAsset(asset);
-    setChartOpen(true);
-  };
 
   const openAsset = (asset: ChartAsset) => {
     const symbol = asset.yahooSymbol || asset.symbol;
-    // Always navigate to the full AssetDetails page for all assets
     navigate(`/asset/${encodeURIComponent(symbol)}`, {
       state: {
         name: asset.name,
@@ -81,18 +44,10 @@ export function ChartProvider({
     });
   };
 
-  const closeChart = () => {
-    setChartOpen(false);
-  };
-
   return (
     <ChartContext.Provider
       value={{
-        selectedAsset,
-        chartOpen,
-        openChart,
         openAsset,
-        closeChart,
       }}
     >
       {children}

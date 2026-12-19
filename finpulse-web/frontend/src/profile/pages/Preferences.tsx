@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 export default function Preferences() {
   const { data: profile } = useProfile();
   const { updatePreferences } = usePreferences();
-  const { theme: currentTheme, setTheme } = useTheme();
+  const { setTheme } = useTheme();
 
   const [preferences, setPreferences] = useState({
     theme: 'light',

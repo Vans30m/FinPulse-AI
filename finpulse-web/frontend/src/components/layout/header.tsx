@@ -12,9 +12,8 @@ import {
 import { useAppData } from "../../context/AppDataContext";
 import { useTheme } from '../../context/ThemeContext';
 import Logo from '../../assets/Logo.png';
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { motion, AnimatePresence } from 'framer-motion';
-import { useChart } from "../../context/ChartContext";
 
 interface NavItem {
   id: string;
@@ -28,7 +27,6 @@ interface HeaderProps {
 }
 
 export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderProps) {
-  const location = useLocation();
   const { theme, setTheme } = useTheme();
   const isDarkMode =
     theme === 'dark' ||
@@ -39,7 +37,6 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { chartOpen } = useChart();
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -67,10 +64,6 @@ export default function Header({ navItems, isLoggedIn, onLoginClick }: HeaderPro
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
-  if (chartOpen) {
-    return null;
-  }
 
   return (
     <motion.header
