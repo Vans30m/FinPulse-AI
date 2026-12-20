@@ -20,7 +20,8 @@ import {
   FileSpreadsheet,
   FileText,
   Image as ImageIcon,
-  ChevronDown
+  ChevronDown,
+  Check
 } from "lucide-react";
 const BENCHMARK_NAMES = ["NIFTY 50", "S&P 500", "NASDAQ", "Gold", "Bitcoin"];
 
@@ -321,10 +322,10 @@ export default function BenchmarkRadarSection() {
   };
 
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-[#263247] dark:bg-[#0d1424]">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-[#242424] dark:bg-[#111111]">
 
       {/* 1. HEADER */}
-      <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 sm:px-5 md:flex-row md:items-center md:justify-between md:gap-6 dark:border-[#263247]">
+      <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 sm:px-5 md:flex-row md:items-center md:justify-between md:gap-6 dark:border-[#242424]">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-[0.12em] text-slate-900 dark:text-white sm:text-base">
             <Award size={17} className="text-blue-600 dark:text-blue-400" />
@@ -341,32 +342,50 @@ export default function BenchmarkRadarSection() {
 
           <div className="relative w-full sm:w-auto" ref={dropdownRef}>
             <button
+              type="button"
               onClick={() => setDropdownOpen(!dropdownOpen)}
-              className="flex w-full sm:w-44 items-center justify-between gap-2 sm:gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 sm:py-2 text-[10px] font-black uppercase tracking-[0.08em] text-slate-800 shadow-sm transition-colors hover:bg-slate-100 dark:border-[#263247] dark:bg-[#080d17] dark:text-white dark:hover:bg-[#111a2b]"
+              aria-haspopup="listbox"
+              aria-expanded={dropdownOpen}
+              className={`flex w-full sm:w-44 items-center justify-between gap-2 sm:gap-3 rounded-xl border px-3 py-1.5 sm:py-2 text-[10px] font-black uppercase tracking-[0.08em] shadow-xs transition-colors cursor-pointer ${
+                dropdownOpen
+                  ? "border-blue-500/40 dark:border-blue-400/40 bg-blue-50/70 dark:bg-blue-400/10 text-slate-900 dark:text-white"
+                  : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-[#242424] dark:bg-[#141414] dark:text-white dark:hover:bg-[#1c1c1c]"
+              }`}
             >
               <span>{selectedBenchmark}</span>
-              <ChevronDown size={14} className="text-slate-500 dark:text-slate-400 transition-transform" />
+              <ChevronDown size={14} className={`text-slate-500 dark:text-slate-400 transition-transform ${dropdownOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""}`} />
             </button>
 
             <AnimatePresence>
               {dropdownOpen && (
                 <motion.div
+                  role="listbox"
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute right-0 z-50 mt-2 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl dark:border-[#263247] dark:bg-[#090e1a]"
+                  className="absolute right-0 z-50 mt-2 w-full sm:w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-[#242424] dark:bg-[#141414]"
                 >
-                  {BENCHMARK_NAMES.map((name) => (
-                    <button
-                      key={name}
-                      onClick={() => handleBenchmarkChange(name)}
-                      className={`block w-full px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-[0.06em] transition-colors hover:bg-slate-50 dark:hover:bg-[#111a2b] ${selectedBenchmark === name ? "text-blue-600 dark:text-blue-400 bg-slate-100 dark:bg-blue-400/10" : "text-slate-700 dark:text-slate-300"
+                  {BENCHMARK_NAMES.map((name) => {
+                    const isSelected = selectedBenchmark === name;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => handleBenchmarkChange(name)}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[10px] font-bold uppercase tracking-[0.06em] transition-colors cursor-pointer ${
+                          isSelected
+                            ? "text-blue-600 dark:text-blue-400 bg-blue-600/10 dark:bg-blue-400/15"
+                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
                         }`}
-                    >
-                      {name}
-                    </button>
-                  ))}
+                      >
+                        <span>{name}</span>
+                        {isSelected && <Check className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 stroke-[2.5] shrink-0" />}
+                      </button>
+                    );
+                  })}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -399,8 +418,8 @@ export default function BenchmarkRadarSection() {
         <div className="grid grid-cols-1 items-stretch gap-3 px-3 py-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-4">
 
           {/* LEFT: RADAR CHART CONTAINER */}
-          <div className="flex min-h-[350px] sm:min-h-[420px] flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 dark:border-[#263247] dark:bg-[#080e19] sm:p-4">
-            <div className="mb-1.5 flex flex-col gap-2 border-b border-slate-200/80 pb-2 sm:flex-row sm:items-center sm:justify-between dark:border-[#263247]">
+          <div className="flex min-h-[350px] sm:min-h-[420px] flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 dark:border-[#242424] dark:bg-[#141414] sm:p-4">
+            <div className="mb-1.5 flex flex-col gap-2 border-b border-slate-200/80 pb-2 sm:flex-row sm:items-center sm:justify-between dark:border-[#242424]">
               <div>
                 <span className="block text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Relative Alignment</span>
                 <span className="mt-0.5 block text-[9px] font-medium text-slate-400 dark:text-slate-500">Normalized 0-100 efficiency scale</span>
@@ -435,15 +454,15 @@ export default function BenchmarkRadarSection() {
             <div id="radar-chart-container" className="h-[290px] sm:h-[350px] w-full flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <RadarChart cx="50%" cy="50%" outerRadius={isMobile ? "68%" : "80%"} data={chartData}>
-                  <PolarGrid stroke={theme === "dark" ? "#263247" : "#cbd5e1"} strokeOpacity={0.9} radialLines={true} />
+                  <PolarGrid stroke={theme === "dark" ? "#242424" : "#cbd5e1"} strokeOpacity={0.9} radialLines={true} />
                   <PolarAngleAxis
                     dataKey="subject"
-                    tick={{ fill: theme === "dark" ? "#b5c0d1" : "#475569", fontSize: isMobile ? 8 : 10, fontWeight: 700 }}
+                    tick={{ fill: theme === "dark" ? "#a3a3a3" : "#475569", fontSize: isMobile ? 8 : 10, fontWeight: 700 }}
                   />
                   <PolarRadiusAxis
                     angle={30}
                     domain={[0, 100]}
-                    tick={{ fill: theme === "dark" ? "#64748b" : "#94a3b8", fontSize: 8 }}
+                    tick={{ fill: theme === "dark" ? "#737373" : "#94a3b8", fontSize: 8 }}
                     axisLine={false}
                   />
 
@@ -451,9 +470,9 @@ export default function BenchmarkRadarSection() {
                     <Radar
                       name="Portfolio"
                       dataKey="Portfolio"
-                      stroke="#818cf8"
-                      fill="#818cf8"
-                      fillOpacity={0.25}
+                      stroke="#3b82f6"
+                      fill="#3b82f6"
+                      fillOpacity={0.22}
                       strokeWidth={2}
                     />
                   )}
@@ -462,9 +481,9 @@ export default function BenchmarkRadarSection() {
                     <Radar
                       name={selectedBenchmark}
                       dataKey="Benchmark"
-                      stroke="#3b82f6"
-                      fill="#3b82f6"
-                      fillOpacity={0.15}
+                      stroke="#818cf8"
+                      fill="#818cf8"
+                      fillOpacity={0.16}
                       strokeWidth={2}
                     />
                   )}
@@ -474,19 +493,19 @@ export default function BenchmarkRadarSection() {
                       if (active && payload && payload.length) {
                         const data = payload[0].payload;
                         return (
-                          <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-left shadow-xl dark:border-[#263247] dark:bg-[#080d17]">
-                            <span className="block border-b border-slate-200 pb-1.5 text-[10px] font-black uppercase tracking-[0.08em] text-slate-500 dark:border-[#263247] dark:text-slate-400">
+                          <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl dark:border-[#242424] dark:bg-[#141414]">
+                            <span className="block border-b border-slate-200 pb-1.5 text-[10px] font-black uppercase tracking-[0.08em] text-slate-500 dark:border-[#242424] dark:text-slate-400">
                               {data.subject}
                             </span>
                             {showPortfolio && (
                               <div className="flex items-center justify-between gap-5 text-xs">
-                                <span className="font-bold text-indigo-600 dark:text-indigo-400">Portfolio</span>
+                                <span className="font-bold text-blue-600 dark:text-blue-400">Portfolio</span>
                                 <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{data.portfolioDisplay}</span>
                               </div>
                             )}
                             {showBenchmark && (
                               <div className="flex items-center justify-between gap-5 text-xs">
-                                <span className="font-bold text-blue-600 dark:text-blue-400">{selectedBenchmark}</span>
+                                <span className="font-bold text-indigo-600 dark:text-indigo-400">{selectedBenchmark}</span>
                                 <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{data.benchmarkDisplay}</span>
                               </div>
                             )}
@@ -510,11 +529,17 @@ export default function BenchmarkRadarSection() {
           <div className="flex flex-col gap-4">
 
             {/* Benchmark Verdict Scorecard */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 shadow-sm dark:border-[#263247] dark:bg-[#080e19]">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 shadow-sm dark:border-[#242424] dark:bg-[#141414]">
               <div className="flex items-start justify-between gap-4">
                 <div className="text-left">
                   <span className="block text-[9px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Benchmark Verdict</span>
-                  <span className="mt-1 block text-lg font-black uppercase tracking-tight text-emerald-600 dark:text-emerald-400">
+                  <span className={`mt-1 block text-lg font-black uppercase tracking-tight ${
+                    benchmarkData.rating === "Outperforming"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : benchmarkData.rating === "Balanced"
+                      ? "text-blue-600 dark:text-blue-400"
+                      : "text-rose-600 dark:text-rose-400"
+                  }`}>
                     {benchmarkData.rating}
                   </span>
                   <span className="mt-0.5 block text-[10px] font-medium text-slate-500 dark:text-slate-400">vs {selectedBenchmark}</span>
@@ -531,8 +556,8 @@ export default function BenchmarkRadarSection() {
 
             {/* Metrics outperformed/underperformed stats */}
             {comparisonDetails && (
-              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#263247] dark:bg-[#080e19]">
-                <span className="block border-b border-slate-200 pb-2 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:border-[#263247] dark:text-slate-400">Comparison Ledger</span>
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#242424] dark:bg-[#141414]">
+                <span className="block border-b border-slate-200 pb-2 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:border-[#242424] dark:text-slate-400">Comparison Ledger</span>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] px-2 py-2.5 text-center">
@@ -550,7 +575,7 @@ export default function BenchmarkRadarSection() {
 
                 <div className="space-y-2 pt-1 text-xs">
                   {/* Pills styled matching theme-aware style with rounded border */}
-                  <div className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-[#263247] dark:bg-[#0c1422] sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-[#242424] dark:bg-[#111111] sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-[9px] font-bold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Best Lead Margin</span>
                     {comparisonDetails.bestMetric ? (
                       <span className={`font-extrabold uppercase text-[10px] font-mono sm:text-right ${bestMetricTone}`}>
@@ -562,7 +587,7 @@ export default function BenchmarkRadarSection() {
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-[#263247] dark:bg-[#0c1422] sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-[#242424] dark:bg-[#111111] sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-[9px] font-bold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Narrowest Gap</span>
                     {comparisonDetails.weakestMetric ? (
                       <span className={`font-extrabold uppercase text-[10px] font-mono sm:text-right ${weakestMetricTone}`}>
@@ -579,34 +604,34 @@ export default function BenchmarkRadarSection() {
             )}
 
             {/* Export Engine Panel */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#263247] dark:bg-[#080e19]">
-              <span className="mb-3 block border-b border-slate-200 pb-2 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:border-[#263247] dark:text-slate-400">Export Comparison Report</span>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#242424] dark:bg-[#141414]">
+              <span className="mb-3 block border-b border-slate-200 pb-2 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:border-[#242424] dark:text-slate-400">Export Comparison Report</span>
 
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={exportPNG}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-700 shadow-sm transition-colors hover:bg-slate-50 active:scale-[0.98] dark:border-[#263247] dark:bg-[#0c1422] dark:text-slate-200 dark:hover:bg-[#111a2b]"
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-700 shadow-sm transition-colors hover:bg-slate-50 active:scale-[0.98] dark:border-[#242424] dark:bg-[#111111] dark:text-slate-200 dark:hover:bg-[#1c1c1c]"
                 >
                   <ImageIcon size={12} className="text-blue-600 dark:text-blue-400" />
                   PNG Chart
                 </button>
                 <button
                   onClick={exportPDF}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-700 shadow-sm transition-colors hover:bg-slate-50 active:scale-[0.98] dark:border-[#263247] dark:bg-[#0c1422] dark:text-slate-200 dark:hover:bg-[#111a2b]"
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-700 shadow-sm transition-colors hover:bg-slate-50 active:scale-[0.98] dark:border-[#242424] dark:bg-[#111111] dark:text-slate-200 dark:hover:bg-[#1c1c1c]"
                 >
                   <FileText size={12} className="text-indigo-500" />
                   PDF Report
                 </button>
                 <button
                   onClick={() => exportCSV(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-700 shadow-sm transition-colors hover:bg-slate-50 active:scale-[0.98] dark:border-[#263247] dark:bg-[#0c1422] dark:text-slate-200 dark:hover:bg-[#111a2b]"
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-700 shadow-sm transition-colors hover:bg-slate-50 active:scale-[0.98] dark:border-[#242424] dark:bg-[#111111] dark:text-slate-200 dark:hover:bg-[#1c1c1c]"
                 >
                   <FileSpreadsheet size={12} className="text-emerald-500" />
                   CSV Data
                 </button>
                 <button
                   onClick={() => exportCSV(true)}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-700 shadow-sm transition-colors hover:bg-slate-50 active:scale-[0.98] dark:border-[#263247] dark:bg-[#0c1422] dark:text-slate-200 dark:hover:bg-[#111a2b]"
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-700 shadow-sm transition-colors hover:bg-slate-50 active:scale-[0.98] dark:border-[#242424] dark:bg-[#111111] dark:text-slate-200 dark:hover:bg-[#1c1c1c]"
                 >
                   <FileSpreadsheet size={12} className="text-emerald-500" />
                   Excel Data
@@ -618,12 +643,12 @@ export default function BenchmarkRadarSection() {
         </div>
       )}      {/* 2. AI BENCHMARK INSIGHTS SECTION */}
       {benchmarkData && !loading && (
-        <div className="grid grid-cols-1 gap-3 border-t border-slate-200 px-4 pb-4 pt-4 sm:px-5 md:grid-cols-3 dark:border-[#263247]">
+        <div className="grid grid-cols-1 gap-3 border-t border-slate-200 px-4 pb-4 pt-4 sm:px-5 md:grid-cols-3 dark:border-[#242424]">
 
           {/* Strengths */}
-          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#263247] dark:bg-[#080e19]">
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#242424] dark:bg-[#141414]">
             <div>
-              <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2.5 text-emerald-600 dark:border-[#263247] dark:text-emerald-400">
+              <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2.5 text-emerald-600 dark:border-[#242424] dark:text-emerald-400">
                 <CheckCircle size={14} className="shrink-0" />
                 <span className="text-[10px] font-black uppercase tracking-[0.12em]">Outperformance Strengths</span>
               </div>
@@ -639,9 +664,9 @@ export default function BenchmarkRadarSection() {
           </div>
 
           {/* Weaknesses */}
-          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#263247] dark:bg-[#080e19]">
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#242424] dark:bg-[#141414]">
             <div>
-              <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2.5 text-rose-600 dark:border-[#263247] dark:text-rose-400">
+              <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2.5 text-rose-600 dark:border-[#242424] dark:text-rose-400">
                 <AlertTriangle size={14} className="shrink-0" />
                 <span className="text-[10px] font-black uppercase tracking-[0.12em]">Comparative Weaknesses</span>
               </div>
@@ -657,7 +682,7 @@ export default function BenchmarkRadarSection() {
           </div>
 
           {/* Recommendations */}
-          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#263247] dark:bg-[#080e19]">
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#242424] dark:bg-[#141414]">
             <div>
               <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2.5 text-blue-600 dark:border-[#242424] dark:text-blue-400">
                 <Award size={14} className="shrink-0" />

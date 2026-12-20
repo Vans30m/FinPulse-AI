@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   LineChart as LineChartIcon,
@@ -8,7 +8,9 @@ import {
   PieChart as PieIcon,
   Layers,
   AlertCircle,
-  CheckCircle as CheckCircle2
+  CheckCircle as CheckCircle2,
+  ChevronDown,
+  Check
 } from "lucide-react";
 import { motion } from "framer-motion";
 import RollingCagrSection from "./performance/RollingCagrSection";
@@ -43,6 +45,10 @@ export default function PerformanceComparison() {
   // Benchmark Comparison states
   const [benchmarkTicker, setBenchmarkTicker] = useState<string>("^GSPC");
   const [benchmarkTimeframe, setBenchmarkTimeframe] = useState<string>("1M");
+  const [showBenchmarkMenu, setShowBenchmarkMenu] = useState<boolean>(false);
+  const benchmarkMenuRef = useRef<HTMLDivElement>(null);
+  const lastRefreshAtRef = useRef<number>(0);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [comparisonLoading, setComparisonLoading] = useState<boolean>(true);
   const [comparisonError, setComparisonError] = useState<string | null>(null);
   const [comparisonData, setComparisonData] = useState<{ series: any[], stats: any, constituents: any[] } | null>(null);
@@ -60,29 +66,51 @@ export default function PerformanceComparison() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const BENCHMARK_OPTIONS = [
-    { name: "NIFTY 50", symbol: "^NSEI" },
-    { name: "SENSEX", symbol: "^BSESN" },
-    { name: "NASDAQ Composite", symbol: "^IXIC" },
-    { name: "S&P 500", symbol: "^GSPC" },
-    { name: "Dow Jones", symbol: "^DJI" },
-    { name: "Russell 2000", symbol: "^RUT" },
-    { name: "EURO STOXX 50", symbol: "^STOXX50E" },
-    { name: "FTSE 100", symbol: "^FTSE" },
-    { name: "DAX", symbol: "^GDAXI" },
-    { name: "CAC 40", symbol: "^FCHI" },
-    { name: "Nikkei 225", symbol: "^N225" },
-    { name: "Hang Seng", symbol: "^HSI" },
-    { name: "Taiwan Weighted", symbol: "^TWII" },
-    { name: "KOSPI", symbol: "^KS11" },
-    { name: "Gold", symbol: "GC=F" },
-    { name: "Silver", symbol: "SI=F" },
-    { name: "Bitcoin", symbol: "BTC-USD" },
-    { name: "Ethereum", symbol: "ETH-USD" }
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (benchmarkMenuRef.current && !benchmarkMenuRef.current.contains(event.target as Node)) {
+        setShowBenchmarkMenu(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowBenchmarkMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const BENCHMARK_OPTIONS: { name: string; symbol: string; category: "Indices" | "Assets" }[] = [
+    { name: "NIFTY 50", symbol: "^NSEI", category: "Indices" },
+    { name: "SENSEX", symbol: "^BSESN", category: "Indices" },
+    { name: "NASDAQ Composite", symbol: "^IXIC", category: "Indices" },
+    { name: "S&P 500", symbol: "^GSPC", category: "Indices" },
+    { name: "Dow Jones", symbol: "^DJI", category: "Indices" },
+    { name: "Russell 2000", symbol: "^RUT", category: "Indices" },
+    { name: "EURO STOXX 50", symbol: "^STOXX50E", category: "Indices" },
+    { name: "FTSE 100", symbol: "^FTSE", category: "Indices" },
+    { name: "DAX", symbol: "^GDAXI", category: "Indices" },
+    { name: "CAC 40", symbol: "^FCHI", category: "Indices" },
+    { name: "Nikkei 225", symbol: "^N225", category: "Indices" },
+    { name: "Hang Seng", symbol: "^HSI", category: "Indices" },
+    { name: "Taiwan Weighted", symbol: "^TWII", category: "Indices" },
+    { name: "KOSPI", symbol: "^KS11", category: "Indices" },
+    { name: "Gold", symbol: "GC=F", category: "Assets" },
+    { name: "Silver", symbol: "SI=F", category: "Assets" },
+    { name: "Bitcoin", symbol: "BTC-USD", category: "Assets" },
+    { name: "Ethereum", symbol: "ETH-USD", category: "Assets" }
   ];
 
-  const loadPerformanceData = async () => {
-    setLoading(true);
+  const loadPerformanceData = async (silent = false, forceAdvisor = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
+    lastRefreshAtRef.current = Date.now();
     try {
       const storedUser = JSON.parse(localStorage.getItem('finpulse-user') || '{}');
       const userId = storedUser.id;
@@ -103,7 +131,7 @@ export default function PerformanceComparison() {
         setHoldings(allHoldings);
       }
 
-      // Fetch AI Advisor data
+      // Fetch AI Advisor data on initial load, when uncached, or when explicitly recalculated
       const advisorCacheKey = `portfolioAdvisor:v4:${userId || "anonymous"}`;
       const cachedAdvisor = sessionStorage.getItem(advisorCacheKey);
       if (cachedAdvisor) {
@@ -113,50 +141,69 @@ export default function PerformanceComparison() {
         } catch { }
       }
 
-      fetch(`${API_BASE_URL}/api/ai/portfolio-advisor`, { headers })
-        .then(async res => {
-          if (res.ok) {
-            const data = await res.json();
-            setAdvisorData(data);
-            sessionStorage.setItem(advisorCacheKey, JSON.stringify(data));
-          }
-          setAdvisorLoading(false);
-        })
-        .catch(err => console.error("Advisor load failed:", err))
-        .finally(() => setAdvisorLoading(false));
-
+      if (!silent || forceAdvisor || !cachedAdvisor) {
+        fetch(`${API_BASE_URL}/api/ai/portfolio-advisor`, { headers })
+          .then(async res => {
+            if (res.ok) {
+              const data = await res.json();
+              setAdvisorData(data);
+              sessionStorage.setItem(advisorCacheKey, JSON.stringify(data));
+            }
+          })
+          .catch(err => console.error("Advisor load failed:", err))
+          .finally(() => setAdvisorLoading(false));
+      }
     } catch (err) {
       console.error("Failed to load performance data:", err);
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadPerformanceData();
+    loadPerformanceData(false);
     fetchSingleRate('INR');
 
-    // Auto-refresh performance data on window focus and periodic 30s intervals
+    // Silent background refresh every 30s without unmounting charts/tabs
     const interval = setInterval(() => {
-      loadPerformanceData();
+      if (!document.hidden) {
+        loadPerformanceData(true);
+      }
     }, 30000);
 
-    const handleFocusOrStorage = () => {
-      loadPerformanceData();
+    const handleFocus = () => {
+      if (!document.hidden && Date.now() - lastRefreshAtRef.current > 15000) {
+        loadPerformanceData(true);
+      }
     };
 
-    window.addEventListener('focus', handleFocusOrStorage);
-    window.addEventListener('storage', handleFocusOrStorage);
+    const handleStorage = (e: StorageEvent) => {
+      if (
+        !e.key ||
+        e.key.includes('finpulse_virtual_') ||
+        e.key.includes('finpulse_token') ||
+        e.key.includes('finpulse-user')
+      ) {
+        loadPerformanceData(true);
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('storage', handleStorage);
 
     return () => {
       clearInterval(interval);
-      window.removeEventListener('focus', handleFocusOrStorage);
-      window.removeEventListener('storage', handleFocusOrStorage);
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('storage', handleStorage);
     };
   }, []);
 
-  const fetchBenchmarkComparison = async (signal?: AbortSignal) => {
-    setComparisonLoading(true);
+  const fetchBenchmarkComparison = async (signal?: AbortSignal, silent = false) => {
+    if (!silent) {
+      setComparisonLoading(true);
+    }
     setComparisonError(null);
     try {
       const data = await getBenchmarkComparison(benchmarkTicker, benchmarkTimeframe, signal);
@@ -166,7 +213,7 @@ export default function PerformanceComparison() {
       console.error(err);
       setComparisonError(err.message || "Failed to load benchmark comparison");
     } finally {
-      if (!signal?.aborted) {
+      if (!signal?.aborted && !silent) {
         setComparisonLoading(false);
       }
     }
@@ -236,11 +283,18 @@ export default function PerformanceComparison() {
     fetchSingleRate(newCurrency);
   };
 
-  const handleRefresh = () => {
-    fetchSingleRate(portfolioCurrency);
-    if (portfolioCurrency !== 'INR') fetchSingleRate('INR');
-    loadPerformanceData();
-    fetchBenchmarkComparison();
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([
+        fetchSingleRate(portfolioCurrency),
+        portfolioCurrency !== 'INR' ? fetchSingleRate('INR') : Promise.resolve(),
+        loadPerformanceData(true, true),
+        fetchBenchmarkComparison(undefined, true),
+      ]);
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const isDomesticAsset = (marketId?: string, ticker?: string) => {
@@ -486,10 +540,11 @@ export default function PerformanceComparison() {
 
             <button
               onClick={handleRefresh}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[9px] font-black uppercase tracking-wider bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/5 shadow-sm transition-all min-h-[28px] sm:min-h-[30px] active:scale-95 cursor-pointer shrink-0"
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[9px] font-black uppercase tracking-wider bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/5 shadow-sm transition-all min-h-[28px] sm:min-h-[30px] active:scale-95 cursor-pointer shrink-0 disabled:opacity-60"
             >
-              <Activity className="h-3 w-3 text-blue-600 dark:text-blue-400" />
-              <span>Recalculate</span>
+              <Activity className={`h-3 w-3 text-blue-600 dark:text-blue-400 ${isRefreshing ? "animate-spin" : ""}`} />
+              <span>{isRefreshing ? "Refreshing" : "Recalculate"}</span>
             </button>
           </div>
         </div>
@@ -633,7 +688,7 @@ export default function PerformanceComparison() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Chart Block */}
                 <div className="lg:col-span-2 glass-panel rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.02] p-4 sm:p-5 shadow-xs dark:shadow-xl backdrop-blur-xl">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-3.5">
+                  <div className="relative z-20 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-3.5">
                     <div className="flex items-center gap-2.5">
                       <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-400/10 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-400/25 shadow-xs">
                         <LineChartIcon size={16} />
@@ -681,25 +736,73 @@ export default function PerformanceComparison() {
                         ))}
                       </div>
 
-                      <div className="relative inline-flex items-center justify-between w-full sm:w-auto rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-2.5 sm:px-3 py-1.5 text-[10px] font-bold text-slate-700 dark:text-slate-300 shadow-xs">
-                        <span className="text-slate-500 dark:text-slate-400 mr-1.5 uppercase text-[9px] font-bold shrink-0">Benchmark:</span>
-                        <select
-                          value={benchmarkTicker}
-                          onChange={(e) => setBenchmarkTicker(e.target.value)}
-                          className="appearance-none bg-transparent pr-5 text-[10px] font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer w-full sm:w-auto"
+                      <div className="relative z-30 w-full sm:w-auto" ref={benchmarkMenuRef}>
+                        <button
+                          type="button"
+                          onClick={() => setShowBenchmarkMenu((prev) => !prev)}
+                          aria-haspopup="listbox"
+                          aria-expanded={showBenchmarkMenu}
+                          className={`inline-flex items-center justify-between gap-2 w-full sm:w-auto rounded-xl border px-2.5 sm:px-3 py-1.5 text-[10px] font-bold transition-colors shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400 ${
+                            showBenchmarkMenu
+                              ? "border-blue-500/40 dark:border-blue-400/40 bg-blue-50/70 dark:bg-blue-400/10 text-slate-900 dark:text-white"
+                              : "border-slate-200 dark:border-[#242424] bg-slate-50 dark:bg-[#141414] hover:bg-slate-100 dark:hover:bg-[#1c1c1c] text-slate-700 dark:text-slate-300"
+                          }`}
                         >
-                          {BENCHMARK_OPTIONS.map((bench) => (
-                            <option key={bench.symbol} value={bench.symbol} className="bg-white dark:bg-[#0c1222] text-slate-900 dark:text-white">
-                              {bench.name}
-                            </option>
-                          ))}
-                        </select>
-                        <span className="pointer-events-none absolute right-2.5 text-[9px] text-slate-400">▼</span>
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-slate-500 dark:text-slate-400 uppercase text-[9px] font-bold shrink-0">Benchmark:</span>
+                            <span className="text-slate-900 dark:text-white font-bold truncate">{activeBenchmarkName}</span>
+                          </span>
+                          <ChevronDown className={`h-3.5 w-3.5 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-150 ${showBenchmarkMenu ? "rotate-180 text-blue-600 dark:text-blue-400" : ""}`} />
+                        </button>
+
+                        {showBenchmarkMenu && (
+                          <div
+                            role="listbox"
+                            aria-label="Select benchmark index or asset"
+                            className="absolute left-0 right-0 sm:left-auto sm:right-0 sm:w-56 mt-2 z-50 rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] shadow-xl p-1.5 max-h-64 sm:max-h-72 overflow-y-auto custom-scrollbar text-left"
+                          >
+                            {(["Indices", "Assets"] as const).map((groupName, groupIdx) => {
+                              const items = BENCHMARK_OPTIONS.filter((b) => b.category === groupName);
+                              return (
+                                <div key={groupName} className={groupIdx > 0 ? "mt-1.5 pt-1.5 border-t border-slate-100 dark:border-[#242424]" : ""}>
+                                  <span className="block px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                    {groupName === "Indices" ? "Market Indices" : "Assets (Commodities & Crypto)"}
+                                  </span>
+                                  <div className="space-y-0.5">
+                                    {items.map((bench) => {
+                                      const isSelected = benchmarkTicker === bench.symbol;
+                                      return (
+                                        <button
+                                          key={bench.symbol}
+                                          type="button"
+                                          role="option"
+                                          aria-selected={isSelected}
+                                          onClick={() => {
+                                            setBenchmarkTicker(bench.symbol);
+                                            setShowBenchmarkMenu(false);
+                                          }}
+                                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors text-left cursor-pointer ${
+                                            isSelected
+                                              ? "bg-blue-600/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-400 font-bold"
+                                              : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white"
+                                          }`}
+                                        >
+                                          <span className="truncate">{bench.name}</span>
+                                          {isSelected && <Check className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 stroke-[2.5] shrink-0" />}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
 
-                  <div className="w-full pt-2 sm:pt-4">
+                  <div className="relative z-10 w-full pt-2 sm:pt-4">
                     {(!comparisonData || processedSeries.length === 0) ? (
                       <div className="h-[260px] sm:h-[300px] flex items-center justify-center text-slate-500 text-xs font-extrabold uppercase tracking-widest bg-slate-50 dark:bg-white/[0.01] border border-slate-200 dark:border-white/5 rounded-2xl">
                         Not enough historical data available.
@@ -893,14 +996,14 @@ export default function PerformanceComparison() {
       )}
 
       {/* COMMON COMPLIANCE & GLOSSARY FOOTER */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-200/70 dark:border-white/5 mt-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-5 border-t border-slate-200/70 dark:border-white/5 mt-6">
         {/* Metric Glossary */}
-        <div className="glass-panel bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-xl p-3.5 sm:p-4 space-y-2.5 relative overflow-hidden backdrop-blur-xl shadow-xs dark:shadow-none before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-blue-600 dark:before:bg-blue-400">
+        <div className="glass-panel bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-xl p-4 space-y-3 relative overflow-hidden backdrop-blur-xl shadow-xs dark:shadow-none before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-blue-600 dark:before:bg-blue-400">
           <h4 className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5 pl-1.5">
             <Layers className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
             Performance Metrics Glossary
           </h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[10px] pl-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] sm:text-xs pl-1.5">
             <div className="space-y-0.5">
               <span className="font-extrabold text-blue-600 dark:text-blue-400 block">Alpha (Jensen's Alpha)</span>
               <p className="text-slate-600 dark:text-slate-400 leading-snug font-medium">Measures active return against benchmark. Positive alpha indicates outperforming the index.</p>
@@ -921,17 +1024,17 @@ export default function PerformanceComparison() {
         </div>
 
         {/* Compliance Card */}
-        <div className="glass-panel bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-xl p-3.5 sm:p-4 space-y-2.5 flex flex-col justify-between relative overflow-hidden backdrop-blur-xl shadow-xs dark:shadow-none before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-amber-500">
-          <div className="space-y-1.5 pl-1.5">
+        <div className="glass-panel bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 rounded-xl p-4 space-y-3 flex flex-col justify-between relative overflow-hidden backdrop-blur-xl shadow-xs dark:shadow-none before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-amber-500">
+          <div className="space-y-2 pl-1.5">
             <h4 className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
               <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
               Regulatory Compliance & Disclosures
             </h4>
-            <p className="text-[10px] text-slate-600 dark:text-slate-400 leading-snug font-medium">
+            <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
               All performance metrics, calculations, and simulated returns generated on this analytics dashboard are purely illustrative. FinPulse AI does not act as a registered investment advisor in any jurisdiction. Past or backtested results do not guarantee future asset performance.
             </p>
           </div>
-          <div className="flex items-center justify-between text-[8px] sm:text-[9px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider pt-2 border-t border-slate-100 dark:border-white/5 pl-1.5 mt-2">
+          <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider pt-2.5 border-t border-slate-100 dark:border-white/5 pl-1.5 mt-2.5">
             <span>Version 1.0.0 (Beta)</span>
           </div>
         </div>

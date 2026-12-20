@@ -2519,7 +2519,7 @@ export default function CandlestickChart({
         />
       )}
 
-      <div>
+      <div className="relative z-30">
         {hasSymbol ? (
           <ChartToolbar
             onZoomIn={zoomIn}
@@ -2653,7 +2653,7 @@ export default function CandlestickChart({
       </div>
 
       <div
-        className={`relative w-full ${
+        className={`relative z-10 w-full ${
           drawingsEnabled
             ? "flex flex-col md:flex-row items-stretch rounded-xl border border-slate-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0A0A0A] shadow-xs"
             : ""
@@ -2745,7 +2745,7 @@ export default function CandlestickChart({
               onSubmit={handleSaveTextAnnotation}
               onMouseDown={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute z-40 max-w-[calc(100%-16px)] flex items-center gap-1.5 p-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] shadow-2xl"
+              className="absolute z-20 max-w-[calc(100%-16px)] flex items-center gap-1.5 p-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] shadow-2xl"
               style={{ left: `${textEditor.screenX}px`, top: `${textEditor.screenY}px` }}
             >
               <input
