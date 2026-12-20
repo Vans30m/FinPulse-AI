@@ -161,17 +161,37 @@ const fmtDate = (val: any): string => {
 };
 
 async function fetchAssetBundle(symbol: string): Promise<LiveAssetData> {
-  const [uRes, tRes, sRes, nRes] = await Promise.allSettled([
+  const [uRes, tRes] = await Promise.allSettled([
     getUnifiedAssetDetails(symbol),
     getTechnicals(symbol),
-    getStockSentiment(symbol),
-    getCompanyNews(symbol),
   ]);
 
   const unified = uRes.status === "fulfilled" ? uRes.value : null;
   const technicals = tRes.status === "fulfilled" ? tRes.value : null;
-  const sentiment = sRes.status === "fulfilled" ? sRes.value : unified?.sentiment ?? null;
-  const newsRaw = nRes.status === "fulfilled" ? nRes.value : unified?.news ?? [];
+
+  // Reuse sentiment & news bundled inside /api/asset-details/:symbol; only fetch separately if missing
+  let sentiment = unified?.sentiment ?? null;
+  let newsRaw = unified?.news;
+
+  const fallbackCalls: Promise<void>[] = [];
+  if (unified && (sentiment?.score == null || (!sentiment?.label && !sentiment?.sentiment))) {
+    fallbackCalls.push(
+      getStockSentiment(symbol)
+        .then((res) => { sentiment = res; })
+        .catch(() => {})
+    );
+  }
+  if (unified && newsRaw === undefined) {
+    fallbackCalls.push(
+      getCompanyNews(symbol)
+        .then((res) => { newsRaw = res; })
+        .catch(() => {})
+    );
+  }
+  if (fallbackCalls.length > 0) {
+    await Promise.allSettled(fallbackCalls);
+  }
+
   const news = Array.isArray(newsRaw) ? newsRaw : Array.isArray(newsRaw?.articles) ? newsRaw.articles : [];
 
   const hasLiveAsset =
@@ -179,8 +199,13 @@ async function fetchAssetBundle(symbol: string): Promise<LiveAssetData> {
     Boolean(unified?.profile?.name) ||
     Boolean(unified?.quote?.quoteType);
 
+  const errReason = uRes.status === "rejected" ? String((uRes.reason as any)?.message || "") : "";
+  const isRateLimited = errReason.includes("(429)");
+
   const error = !unified
-    ? `Unable to load live data for ${symbol}.`
+    ? isRateLimited
+      ? `Rate limit reached while loading ${symbol}. Please wait a moment and try again.`
+      : `Unable to load live data for ${symbol}.`
     : !hasLiveAsset
     ? `No market data found for "${symbol}". Check the ticker symbol.`
     : null;
@@ -842,7 +867,7 @@ export default function ComparisonPage() {
 
       {/* Empty State when no stocks are selected */}
       {!leftSymbol && !rightSymbol ? (
-        <div className="rounded-2xl sm:rounded-3xl border border-dashed border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-5 sm:p-14 text-center space-y-4 sm:space-y-5 shadow-xs">
+        <div className="rounded-xl border border-dashed border-slate-200 dark:border-[#242424] bg-white dark:bg-[#111111] p-5 sm:p-14 text-center space-y-4 sm:space-y-5 shadow-xs dark:shadow-none">
           <div className="space-y-1.5">
             <h3 className="text-base sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
               Select two assets above to compare side by side
@@ -864,7 +889,7 @@ export default function ComparisonPage() {
                 key={preset.symbols}
                 type="button"
                 onClick={() => setSearchParams({ symbols: preset.symbols })}
-                className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-[11px] sm:text-xs font-semibold text-blue-600 dark:text-blue-400 hover:border-blue-500/40 dark:hover:border-blue-400/40 shadow-2xs transition-all cursor-pointer"
+                className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 hover:bg-white dark:bg-[#141414] dark:hover:bg-[#1c1c1c] text-[11px] sm:text-xs font-semibold text-blue-600 dark:text-blue-400 hover:border-blue-500/40 dark:hover:border-blue-400/40 shadow-2xs transition-all cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -883,7 +908,7 @@ export default function ComparisonPage() {
             return (
               <div
                 key={side}
-                className="rounded-2xl border border-dashed border-slate-200 dark:border-white/10 bg-white/70 dark:bg-white/[0.02] p-3.5 sm:p-5 flex items-center justify-center text-xs font-semibold text-slate-400 dark:text-slate-500"
+                className="rounded-xl border border-dashed border-slate-200 dark:border-[#242424] bg-white/70 dark:bg-[#111111] p-3.5 sm:p-5 flex items-center justify-center text-xs font-semibold text-slate-400 dark:text-slate-500"
               >
                 {placeholder}
               </div>
@@ -904,10 +929,10 @@ export default function ComparisonPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
               whileHover={{ y: -2 }}
-              className={`group relative overflow-hidden rounded-2xl border backdrop-blur-sm p-3 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:shadow-md transition-all duration-300 flex flex-col gap-2 ${
+              className={`group relative overflow-hidden rounded-xl border p-3 sm:p-5 shadow-xs dark:shadow-none hover:shadow-md transition-all duration-300 flex flex-col gap-2 ${
                 hasError
                   ? "border-rose-300/80 dark:border-rose-500/30 bg-rose-50/40 dark:bg-rose-500/[0.04]"
-                  : "border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] hover:border-blue-500/30 dark:hover:border-blue-400/30"
+                  : "border-slate-200/80 dark:border-[#242424] bg-white dark:bg-[#111111] hover:border-blue-500/30 dark:hover:border-blue-400/30"
               }`}
             >
               <div className="flex items-center justify-between gap-2.5 sm:gap-3">
@@ -971,7 +996,7 @@ export default function ComparisonPage() {
 
       {/* Head-to-Head Scorecard & Export Bar */}
       {!allAssetsErrored && (scorecard || Boolean(leftSymbol || rightSymbol)) && (
-        <div className="rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-xs">
+        <div className="rounded-xl border border-slate-200/80 dark:border-[#242424] bg-white dark:bg-[#111111] px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-xs dark:shadow-none">
           {scorecard && scorecard.comparableCount > 0 ? (
             <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
@@ -1030,7 +1055,7 @@ export default function ComparisonPage() {
 
       {/* Interactive Price Comparison Charts (All Asset Classes) */}
       {showChartSection && (
-      <section className="rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] flex flex-col gap-3 sm:gap-4">
+      <section className="rounded-xl border border-slate-200/80 dark:border-[#242424] bg-white dark:bg-[#111111] p-3 sm:p-5 shadow-xs dark:shadow-none flex flex-col gap-3 sm:gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 border-b border-slate-100 dark:border-[#242424] pb-2.5 sm:pb-3">
           <div className="flex items-center gap-2 sm:gap-2.5">
             <h2 className="text-[13px] sm:text-base font-black tracking-tight text-slate-900 dark:text-white">Price Comparison Chart</h2>
@@ -1038,7 +1063,7 @@ export default function ComparisonPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-            <div className="grid grid-cols-6 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-white/[0.03] w-full sm:w-auto">
+            <div className="grid grid-cols-6 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-[#141414] w-full sm:w-auto">
               {(["1D", "5D", "1M", "6M", "YTD", "1Y"] as const).map((tf) => (
                 <button
                   key={tf}
@@ -1055,7 +1080,7 @@ export default function ComparisonPage() {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-white/[0.03] w-full sm:w-auto">
+            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-[#141414] w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setChartMode("overlay")}
@@ -1081,7 +1106,7 @@ export default function ComparisonPage() {
             </div>
 
             {chartMode === "overlay" && (
-              <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-white/[0.03] w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200/90 dark:border-[#242424] bg-slate-50/80 dark:bg-[#141414] w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setChartStyle("line")}
@@ -1212,7 +1237,7 @@ export default function ComparisonPage() {
       {!allAssetsErrored && (
       <main className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-5 items-stretch">
         {!visibleInActiveFilter && (
-          <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+          <div className="lg:col-span-2 rounded-xl border border-slate-200/80 dark:border-[#242424] bg-white dark:bg-[#111111] p-6 text-center text-xs text-slate-500 dark:text-slate-400">
             No metrics in this category apply to the selected asset class.
           </div>
         )}
@@ -1362,7 +1387,7 @@ export default function ComparisonPage() {
               ].filter((c) => Boolean(c.sym)).map((col) => (
                 <div key={col.sym} className="flex flex-col gap-2">
                   {col.items.length === 0 ? (
-                    <div className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-2.5 sm:p-3 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414] p-2.5 sm:p-3 text-xs text-slate-500 dark:text-slate-400">
                       No recent news for {col.sym}
                     </div>
                   ) : (
@@ -1372,7 +1397,7 @@ export default function ComparisonPage() {
                         href={item.link || item.url || "#"}
                         target="_blank"
                         rel="noreferrer"
-                        className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-2.5 sm:p-3 flex flex-col gap-1 hover:border-blue-500/40 dark:hover:border-blue-400/40 transition-colors"
+                        className="rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414] p-2.5 sm:p-3 flex flex-col gap-1 hover:border-blue-500/40 dark:hover:border-blue-400/40 transition-colors"
                       >
                         <span className={`text-[11px] font-bold ${col.color}`}>
                           {col.sym} · {item.publisher || item.source || "Wire"}
@@ -1410,7 +1435,7 @@ function ModuleCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: "easeOut" }}
-      className="h-full rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.025] backdrop-blur-sm p-3 sm:p-5 shadow-xs dark:shadow-[0_10px_30px_-22px_rgba(15,23,42,0.65)] hover:border-blue-500/30 dark:hover:border-blue-400/30 flex flex-col gap-2.5 sm:gap-3 transition-all duration-300"
+      className="h-full rounded-xl border border-slate-200/80 dark:border-[#242424] bg-white dark:bg-[#111111] p-3 sm:p-5 shadow-xs dark:shadow-none hover:border-blue-500/30 dark:hover:border-blue-400/30 flex flex-col gap-2.5 sm:gap-3 transition-all duration-300"
     >
       <header className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-[#242424] pb-2.5 sm:pb-3">
         <h2 className="text-[13px] sm:text-base font-black tracking-tight text-slate-900 dark:text-white truncate min-w-0">{title}</h2>
@@ -1702,8 +1727,17 @@ function CandleComparisonView({
     if (mode !== "overlay" || lNorm.length === 0 || rNorm.length === 0) return 0;
     const overlapStart = Math.max(lNorm[0].time, rNorm[0].time);
     const overlapEnd = Math.min(lNorm[lNorm.length - 1].time, rNorm[rNorm.length - 1].time);
-    return overlapStart <= overlapEnd ? overlapStart : 0;
-  }, [mode, lNorm, rNorm]);
+    if (overlapStart > overlapEnd) return 0;
+    if (!isDaily) {
+      const lSpan = lNorm[lNorm.length - 1].time - lNorm[0].time;
+      const rSpan = rNorm[rNorm.length - 1].time - rNorm[0].time;
+      const minSpan = Math.min(lSpan, rSpan);
+      if (minSpan > 0 && overlapEnd - overlapStart < minSpan * 0.5) {
+        return 0;
+      }
+    }
+    return overlapStart;
+  }, [mode, lNorm, rNorm, isDaily]);
 
   const lAligned = useMemo(
     () => (commonStart > 0 ? lNorm.filter((c) => c.time >= commonStart) : lNorm),
@@ -1864,7 +1898,7 @@ function CandleComparisonView({
       : null;
 
   return (
-    <div className="rounded-xl border border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.03] p-2.5 sm:p-3">
+    <div className="rounded-xl border border-slate-200/80 dark:border-[#242424] bg-slate-50/70 dark:bg-[#141414] p-2.5 sm:p-3">
       {/* Live OHLC + % + Price Legend */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] sm:text-xs font-mono">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

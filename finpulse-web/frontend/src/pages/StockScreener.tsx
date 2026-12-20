@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowLeftRight, Download, Plus, Check, ChevronDown, ExternalLink, Loader2
 } from 'lucide-react';
@@ -172,6 +172,7 @@ const TrendlyneWidget = ({
 
 export default function StockScreener() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isScrollingRef = useRef(false);
   const loadTimerRef = useRef<number | null>(null);
   const fundamentalsScrollRef = useRef<HTMLDivElement>(null);
@@ -1033,7 +1034,7 @@ export default function StockScreener() {
 
 
   // Handle stock selection and fetch data lazily
-  const handleSelectStock = async (symbol: string, displayName?: string) => {
+  const handleSelectStock = async (symbol: string, displayName?: string, syncUrl = true) => {
     if (loadTimerRef.current) {
       window.clearTimeout(loadTimerRef.current);
       loadTimerRef.current = null;
@@ -1044,6 +1045,9 @@ export default function StockScreener() {
     setIsLoading(true);
 
     const normalizedSymbol = symbol.trim().toUpperCase();
+    if (syncUrl && searchParams.get('symbol')?.trim().toUpperCase() !== normalizedSymbol) {
+      setSearchParams({ symbol: normalizedSymbol });
+    }
     const details: StockDetails = {
       symbol: normalizedSymbol,
       name: displayName || normalizedSymbol,
@@ -1071,6 +1075,19 @@ export default function StockScreener() {
       setIsLoading(false);
     }
   };
+
+  // Keep selectedStock synced with ?symbol= so theme toggles/navigation/refresh preserve the opened stock
+  const urlSymbolParam = searchParams.get('symbol')?.trim().toUpperCase() || '';
+  useEffect(() => {
+    if (urlSymbolParam) {
+      if (selectedStock?.symbol.toUpperCase() !== urlSymbolParam) {
+        void handleSelectStock(urlSymbolParam, undefined, false);
+      }
+    } else if (selectedStock !== null) {
+      setSelectedStock(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlSymbolParam]);
 
   // Sync active sidebar/mobile section while scrolling across open sections
   useEffect(() => {
@@ -1220,6 +1237,9 @@ export default function StockScreener() {
                     }
                     setIsLoading(false);
                     setSelectedStock(null);
+                    if (searchParams.has('symbol')) {
+                      setSearchParams({});
+                    }
                   }}
                   className="screener-header-btn-search inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#171717] dark:hover:bg-[#202020] text-slate-700 hover:text-slate-900 dark:text-neutral-200 border border-slate-200 dark:border-[#242424] font-semibold text-xs transition-colors shrink-0 cursor-pointer"
                 >

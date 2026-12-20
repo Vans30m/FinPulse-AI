@@ -146,7 +146,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
 
           {showIntervals && (
             <div
-              className="absolute left-0 mt-2 w-36 bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl z-50 p-1.5 text-left space-y-0.5 max-h-60 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 duration-150 origin-top-left"
+              className="absolute left-0 mt-2 w-36 bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl z-50 p-1.5 text-left space-y-0.5 max-h-56 sm:max-h-64 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 duration-150 origin-top-left"
             >
               {[
                 "1 min",
@@ -207,7 +207,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
           {showDropdown && (
             <div
               role="menu"
-              className="absolute left-0 mt-2 w-60 bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl z-50 p-2.5 text-left space-y-2.5 max-h-96 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150 origin-top-left"
+              className="absolute left-0 mt-2 w-60 max-w-[calc(100vw-2.5rem)] bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl z-50 p-2.5 text-left space-y-2.5 max-h-72 sm:max-h-96 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150 origin-top-left"
             >
               <div>
                 <span className="text-[9px] uppercase font-black text-slate-400 dark:text-slate-500 tracking-wider block px-2 mb-1">
@@ -385,7 +385,7 @@ export const ChartToolbar = memo<ChartToolbarProps>(({
           {showSettings && (
             <div
               role="menu"
-              className="absolute left-1/2 -translate-x-1/2 md:left-auto md:right-0 md:translate-x-0 mt-2 w-56 max-w-[90vw] bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl z-50 p-3.5 text-left space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-150 origin-top"
+              className="absolute -right-10 sm:right-0 mt-2 w-56 max-w-[calc(100vw-2.5rem)] bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#242424] rounded-xl shadow-xl z-50 p-3.5 text-left space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-150 origin-top"
             >
               <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
                 Preferences

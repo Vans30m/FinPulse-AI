@@ -483,7 +483,7 @@ function IndexDetails({ symbol }: { symbol: string }) {
       {/* Interactive Chart + Sidebar Navigation (matches Stocks page layout) */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 sm:gap-6">
         {/* Left Side: Live Candlestick Chart Terminal */}
-        <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl flex flex-col overflow-hidden shadow-xs hover:border-slate-300 dark:hover:border-[#333333] transition-colors">
+        <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl flex flex-col overflow-visible shadow-xs hover:border-slate-300 dark:hover:border-[#333333] transition-colors">
           <div className="flex-1 min-h-[280px] sm:min-h-[360px] lg:min-h-[420px] relative p-2 sm:p-3 bg-slate-50/70 dark:bg-[#0A0A0A] rounded-xl">
             <CandlestickChart
               symbol={symbol}
@@ -1307,9 +1307,9 @@ function StandardAssetDetails({ symbol }: { symbol: string }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 sm:gap-6">
         {/* Left Side: Chart Terminal Frame */}
-        <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl sm:rounded-2xl flex flex-col overflow-hidden shadow-sm dark:shadow-2xl backdrop-blur-xl hover:border-slate-300 dark:hover:border-slate-700/50 transition-all duration-300">
+        <div className="bg-white dark:bg-[#111111] border border-slate-200 dark:border-[#242424] rounded-xl sm:rounded-2xl flex flex-col overflow-visible shadow-sm dark:shadow-2xl backdrop-blur-xl hover:border-slate-300 dark:hover:border-slate-700/50 transition-all duration-300">
           {/* Live Core Chart Port */}
-          <div className="flex-1 min-h-[280px] sm:min-h-[360px] lg:min-h-[420px] relative p-2 sm:p-3 bg-slate-50/70 dark:bg-[#0A0A0A] rounded-t-xl sm:rounded-t-2xl">
+          <div className="flex-1 min-h-[280px] sm:min-h-[360px] lg:min-h-[420px] relative p-2 sm:p-3 bg-slate-50/70 dark:bg-[#0A0A0A] rounded-xl sm:rounded-2xl">
             <CandlestickChart
               symbol={symbol}
               timeframe={timeframe}
