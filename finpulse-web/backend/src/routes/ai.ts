@@ -626,8 +626,9 @@ Return raw JSON ONLY (use exact live currentPrice from the candidates above):
 
 // GET /api/ai/portfolio-advisor
 router.get('/portfolio-advisor', protect, async (req: AuthenticatedRequest, res: Response) => {
-  const userId = req.userId;
-  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const userId = req.userId;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
   const holdings = await prisma.holding.findMany({
     where: { userId, shares: { not: 0 } },
@@ -819,7 +820,11 @@ Rules: Choose bestOpportunity ONLY from supplied tickers. Use supplied currentPr
     return result;
   });
 
-  res.json(result);
+    return res.json(result);
+  } catch (err: any) {
+    console.error('Portfolio advisor error:', err?.message || err);
+    return res.status(500).json({ error: err?.message || 'Failed to evaluate portfolio advisor' });
+  }
 });
 
 export default router;

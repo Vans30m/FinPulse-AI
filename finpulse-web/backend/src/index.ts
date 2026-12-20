@@ -20,6 +20,7 @@ const PORT = process.env.PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
 app.set('trust proxy', 1);
+app.set('etag', false);
 
 app.use(compression());
 
@@ -64,6 +65,14 @@ app.use(express.json());
 // Global security sanitizers & rate limiters
 app.use(globalLimiter);
 app.use(sqlInjectionSanitizer);
+
+// Prevent browser/proxy 304 caching on authenticated dynamic API responses
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  if (req.headers.authorization) {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+  }
+  next();
+});
 
 // Root endpoint
 app.get('/', (_req: Request, res: Response) => {
