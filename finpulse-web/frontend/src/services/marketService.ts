@@ -228,41 +228,6 @@ export async function getStockCandles(symbol: string, timeframe: string) {
   return response.json();
 }
 
-/**
- * Fetch historical close prices for a benchmark symbol.
- * Uses the existing /api/charts/:symbol endpoint.
- * Supports AbortController for request cancellation.
- */
-export async function getBenchmarkHistory(
-  symbol: string,
-  range: string,
-  interval: string,
-  signal?: AbortSignal
-): Promise<{ time: number; close: number }[]> {
-  const response = await fetch(
-    `${API_BASE_URL}/api/charts/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`,
-    { signal }
-  );
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch benchmark history for ${symbol}: ${response.status}`);
-  }
-
-  const data = await response.json();
-
-  // Normalise the response — backend returns {time, open, high, low, close} or {time, value}
-  const raw: any[] = Array.isArray(data) ? data : (data.candles ?? data.data ?? []);
-
-  return raw
-    .filter((bar: any) => bar && (bar.close !== undefined || bar.value !== undefined))
-    .map((bar: any) => ({
-      time: typeof bar.time === 'string' ? Math.floor(new Date(bar.time).getTime() / 1000) : Number(bar.time),
-      close: bar.close ?? bar.value ?? 0,
-    }))
-    .filter((bar) => bar.close > 0);
-}
-
-// Preserve all previous workspace interfaces untouched
 export async function getFundamentals(symbol: string): Promise<FundamentalData> {
   const response = await fetch(`${API_BASE_URL}/api/fundamentals/${symbol}`);
   if (!response.ok) throw new Error("Failed to fetch fundamentals");
@@ -299,21 +264,6 @@ export interface AIMarketBriefData {
   generatedAt: string;
 }
 
-export interface AIMarketDriversData {
-  question: string;
-  analysis: string[];
-  macroEvent: {
-    title: string;
-    impact: "High" | "Medium" | "Low";
-    description: string;
-  };
-  bullishFactors: string[];
-  bearishFactors: string[];
-  watchNext: string[];
-  summary: string;
-  generatedAt: string;
-}
-
 let aiSequenceQueue: Promise<any> = Promise.resolve();
 
 function enqueueAIRequest<T>(fetcher: () => Promise<T>): Promise<T> {
@@ -330,15 +280,6 @@ export async function getAIMarketBrief(forceRefresh = false): Promise<AIMarketBr
     const url = `${API_BASE_URL}/api/ai/market-brief${forceRefresh ? '?refresh=true' : ''}`;
     const response = await fetch(url);
     if (!response.ok) throw new Error("Failed to fetch AI market brief");
-    return response.json();
-  });
-}
-
-export async function getAIMarketDrivers(forceRefresh = false): Promise<AIMarketDriversData> {
-  return enqueueAIRequest(async () => {
-    const url = `${API_BASE_URL}/api/ai/market-drivers${forceRefresh ? '?refresh=true' : ''}`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Failed to fetch AI market drivers");
     return response.json();
   });
 }
@@ -407,18 +348,8 @@ export async function getAIPickOfTheDay(forceRefresh = false): Promise<AIPickOfT
   });
 }
 
-export async function getAISentiment() {
-  const response = await fetch(`${API_BASE_URL}/api/news-sentiment/sentiment`);
-  return response.json();
-}
-
 export async function getStockSentiment(symbol: string) {
   const response = await fetch(`${API_BASE_URL}/api/stock-sentiment/${symbol}`);
-  return response.json();
-}
-
-export async function getFinancialHealth(symbol: string) {
-  const response = await fetch(`${API_BASE_URL}/api/financial-health/${symbol}`);
   return response.json();
 }
 
@@ -427,20 +358,9 @@ export async function getTechnicals(symbol: string) {
   return response.json();
 }
 
-export async function getAnalystConsensus(symbol: string) {
-  const response = await fetch(`${API_BASE_URL}/api/analyst/${symbol}`);
-  return response.json();
-}
-
 export async function getCompanyNews(symbol: string) {
   const response = await fetch(`${API_BASE_URL}/api/company-news/${symbol}`);
   if (!response.ok) throw new Error("Failed to fetch company news");
-  return response.json();
-}
-
-export async function getNewsSentiment(symbol: string) {
-  const response = await fetch(`${API_BASE_URL}/api/news-sentiment/${symbol}`);
-  if (!response.ok) throw new Error("Failed to fetch news sentiment");
   return response.json();
 }
 
@@ -456,53 +376,10 @@ export async function fetchGlobalMarkets() {
   return response.json();
 }
 
-export async function getMarketHistory(symbol: string, range: string = "1mo") {
-  const points = [];
-  const now = Date.now();
-  const count = range === '1d' ? 24 : range === '1wk' ? 7 : range === '1mo' ? 30 : 365;
-  const interval = range === '1d' ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
-  let basePrice = 15000;
-  if (symbol === '^NSEI') basePrice = 24350;
-  else if (symbol === '^BSESN') basePrice = 79650;
-
-  for (let i = count; i >= 0; i--) {
-    const time = new Date(now - i * interval).toISOString().split('T')[0];
-    points.push({
-      time,
-      price: basePrice + Math.sin(i * 0.5) * (basePrice * 0.02) + (Math.random() - 0.5) * (basePrice * 0.005)
-    });
-  }
-  return points;
-}
-
 export async function getMarketScreener(market: string, type: string) {
   const endpoint = `/api/screener/global?type=${type}`;
   const response = await fetch(`${API_BASE_URL}${endpoint}`);
   if (!response.ok) throw new Error("Failed to fetch screener");
-  return response.json();
-}
-
-export async function getDomesticScreener(type: string) {
-  const response = await fetch(`${API_BASE_URL}/api/screener/india?type=${type}`);
-  if (!response.ok) throw new Error("Failed to fetch screener");
-  return response.json();
-}
-
-export async function getIndexSummary(symbol: string) {
-  const response = await fetch(`${API_BASE_URL}/api/index-summary/${encodeURIComponent(symbol)}`);
-  if (!response.ok) throw new Error("Failed to fetch index summary");
-  return response.json();
-}
-
-export async function getUpcomingEarnings(market: string) {
-  const response = await fetch(`${API_BASE_URL}/api/earnings/calendar/${encodeURIComponent(market)}`);
-  if (!response.ok) throw new Error(`Failed to fetch upcoming earnings: ${response.status}`);
-  return response.json();
-}
-
-export async function getAssetEvents(symbol: string) {
-  const response = await fetch(`${API_BASE_URL}/api/events/${encodeURIComponent(symbol)}`);
-  if (!response.ok) throw new Error("Failed to fetch asset events");
   return response.json();
 }
 
