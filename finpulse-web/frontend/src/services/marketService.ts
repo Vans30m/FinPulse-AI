@@ -1,5 +1,43 @@
 import API_BASE_URL from "../config/api";
 
+const marketInFlight = new Map<string, Promise<any>>();
+const marketCache = new Map<string, { data: any; expiresAt: number }>();
+
+async function fetchJsonDedup<T = any>(url: string, errorLabel: string, ttlMs = 30_000): Promise<T> {
+  const cached = marketCache.get(url);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data as T;
+  }
+
+  const existing = marketInFlight.get(url);
+  if (existing) {
+    return existing as Promise<T>;
+  }
+
+  const req = (async () => {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`${errorLabel} (${response.status})`);
+    }
+    const data = await response.json();
+    if (ttlMs > 0) {
+      marketCache.set(url, { data, expiresAt: Date.now() + ttlMs });
+      if (marketCache.size > 150) {
+        const oldest = marketCache.keys().next().value;
+        if (oldest) marketCache.delete(oldest);
+      }
+    }
+    return data as T;
+  })();
+
+  marketInFlight.set(url, req);
+  try {
+    return await req;
+  } finally {
+    marketInFlight.delete(url);
+  }
+}
+
 export interface FundamentalData {
   symbol?: string;
   name?: string;
@@ -217,29 +255,24 @@ export async function getStockCandles(symbol: string, timeframe: string) {
   // Graceful configuration extraction with fallback safety
   const config = TIMEFRAME_MAPPS[timeframe] || { range: "1y", interval: "1d" };
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/charts/${encodeURIComponent(symbol)}?range=${config.range}&interval=${config.interval}`
+  return fetchJsonDedup(
+    `${API_BASE_URL}/api/charts/${encodeURIComponent(symbol)}?range=${config.range}&interval=${config.interval}`,
+    "Failed to fetch chart data"
   );
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch chart data: ${response.status}`);
-  }
-
-  return response.json();
 }
 
 export async function getFundamentals(symbol: string): Promise<FundamentalData> {
-  const response = await fetch(`${API_BASE_URL}/api/fundamentals/${symbol}`);
-  if (!response.ok) throw new Error("Failed to fetch fundamentals");
-  return response.json();
+  return fetchJsonDedup<FundamentalData>(
+    `${API_BASE_URL}/api/fundamentals/${encodeURIComponent(symbol)}`,
+    "Failed to fetch fundamentals"
+  );
 }
 
-
-
 export async function getUnifiedAssetDetails(symbol: string): Promise<any> {
-  const response = await fetch(`${API_BASE_URL}/api/asset-details/${encodeURIComponent(symbol)}`);
-  if (!response.ok) throw new Error("Failed to fetch asset details");
-  return response.json();
+  return fetchJsonDedup(
+    `${API_BASE_URL}/api/asset-details/${encodeURIComponent(symbol)}`,
+    "Failed to fetch asset details"
+  );
 }
 
 export async function searchAssets(query: string) {
@@ -349,19 +382,24 @@ export async function getAIPickOfTheDay(forceRefresh = false): Promise<AIPickOfT
 }
 
 export async function getStockSentiment(symbol: string) {
-  const response = await fetch(`${API_BASE_URL}/api/stock-sentiment/${symbol}`);
-  return response.json();
+  return fetchJsonDedup(
+    `${API_BASE_URL}/api/stock-sentiment/${encodeURIComponent(symbol)}`,
+    "Failed to fetch stock sentiment"
+  );
 }
 
 export async function getTechnicals(symbol: string) {
-  const response = await fetch(`${API_BASE_URL}/api/technical/${symbol}`);
-  return response.json();
+  return fetchJsonDedup(
+    `${API_BASE_URL}/api/technical/${encodeURIComponent(symbol)}`,
+    "Failed to fetch technicals"
+  );
 }
 
 export async function getCompanyNews(symbol: string) {
-  const response = await fetch(`${API_BASE_URL}/api/company-news/${symbol}`);
-  if (!response.ok) throw new Error("Failed to fetch company news");
-  return response.json();
+  return fetchJsonDedup(
+    `${API_BASE_URL}/api/company-news/${encodeURIComponent(symbol)}`,
+    "Failed to fetch company news"
+  );
 }
 
 export async function getAIScore(symbol: string) {

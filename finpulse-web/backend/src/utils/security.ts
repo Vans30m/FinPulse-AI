@@ -1,15 +1,24 @@
 import type { Request, Response, NextFunction } from 'express';
 import rateLimit from 'express-rate-limit';
 
-// Global rate limiter (200 requests per 15 mins)
+const isProduction = process.env.NODE_ENV === 'production';
+
+function isLocalhostRequest(req: Request): boolean {
+  const ip = req.ip || req.socket?.remoteAddress || '';
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+}
+
+// Global rate limiter (1500 requests per 15 mins in production; localhost skipped in dev)
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 200, // Limit each IP to 200 requests per 15 minutes
+  limit: isProduction ? 1500 : 5000,
   standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
   legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+  skip: (req) => req.path === '/health' || (!isProduction && isLocalhostRequest(req)),
   message: {
     status: 429,
-    message: 'Too many requests from this IP, please try again after 15 minutes.'
+    error: 'Too many requests from this IP, please wait a moment and try again.',
+    message: 'Too many requests from this IP, please wait a moment and try again.'
   }
 });
 

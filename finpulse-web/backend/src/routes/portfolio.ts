@@ -22,7 +22,11 @@ interface CachedQuote {
 const quoteCache = new Map<string, CachedQuote>();
 const CACHE_TTL_MS = 30 * 1000; // 30 seconds TTL
 const FX_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes TTL
+const HIST_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes TTL
+const HIST_CACHE_MAX_ENTRIES = 250;
 let cachedUsdInr: { rate: number; timestamp: number } | null = null;
+const historicalQuoteCache = new Map<string, { data: { date: string; close: number }[]; timestamp: number }>();
+const inFlightHistRequests = new Map<string, Promise<{ date: string; close: number }[]>>();
 
 function isDomesticHolding(h: { marketId?: string | null; ticker: string }): boolean {
   const upper = h.ticker.toUpperCase();
@@ -736,52 +740,87 @@ router.get('/portfolio/analysis', protect, async (req: AuthenticatedRequest, res
   }
 });
 
-// Helper to fetch historical quotes from Yahoo Finance
+// Helper to fetch historical quotes from Yahoo Finance (with 10m cache + in-flight dedup)
 async function getHistoricalQuotes(symbol: string, timeframe: string): Promise<{ date: string; close: number }[]> {
+  const cleanSymbol = symbol.trim().toUpperCase();
+  const cleanRange = timeframe.toLowerCase().trim();
+  const cacheKey = `${cleanSymbol}:${cleanRange}`;
+  const now = Date.now();
+
+  const cached = historicalQuoteCache.get(cacheKey);
+  if (cached && now - cached.timestamp < HIST_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const pending = inFlightHistRequests.get(cacheKey);
+  if (pending) {
+    return pending;
+  }
+
   const getPeriod1ForRange = (r: string): Date => {
-    const now = new Date();
-    const lower = r.toLowerCase().trim();
-    if (lower === 'ytd') return new Date(now.getFullYear(), 0, 1);
-    if (lower === 'all' || lower === 'max') {
-      now.setFullYear(now.getFullYear() - 5);
-      return now;
+    const cur = new Date();
+    if (r === 'ytd') return new Date(cur.getFullYear(), 0, 1);
+    if (r === 'all' || r === 'max') {
+      cur.setFullYear(cur.getFullYear() - 5);
+      return cur;
     }
-    const match = lower.match(/^(\d+)(d|wk|mo|m|y)$/);
+    const match = r.match(/^(\d+)(d|wk|mo|m|y)$/);
     if (match) {
       const value = parseInt(match[1], 10);
       const unit = match[2];
-      if (unit === 'd') return new Date(now.getTime() - value * 24 * 60 * 60 * 1000);
-      if (unit === 'wk') return new Date(now.getTime() - value * 7 * 24 * 60 * 60 * 1000);
+      if (unit === 'd') return new Date(cur.getTime() - value * 24 * 60 * 60 * 1000);
+      if (unit === 'wk') return new Date(cur.getTime() - value * 7 * 24 * 60 * 60 * 1000);
       if (unit === 'mo' || unit === 'm') {
-        now.setMonth(now.getMonth() - value);
-        return now;
+        cur.setMonth(cur.getMonth() - value);
+        return cur;
       }
       if (unit === 'y') {
-        now.setFullYear(now.getFullYear() - value);
-        return now;
+        cur.setFullYear(cur.getFullYear() - value);
+        return cur;
       }
     }
-    now.setFullYear(now.getFullYear() - 1);
-    return now; // Default 1y
+    cur.setFullYear(cur.getFullYear() - 1);
+    return cur; // Default 1y
   };
 
-  try {
-    const res = await yahooFinance.chart(symbol, {
-      period1: getPeriod1ForRange(timeframe),
-      interval: '1d'
-    });
-    if (res && res.quotes) {
-      return res.quotes
-        .map((q: any) => ({
-          date: q.date instanceof Date ? q.date.toISOString().slice(0, 10) : new Date(q.date).toISOString().slice(0, 10),
-          close: q.close ?? q.adjClose ?? 0
-        }))
-        .filter((q: any) => q.close > 0);
+  const fetchPromise = (async (): Promise<{ date: string; close: number }[]> => {
+    try {
+      const res = await yahooFinance.chart(cleanSymbol, {
+        period1: getPeriod1ForRange(cleanRange),
+        interval: '1d'
+      });
+      if (res && res.quotes) {
+        const parsed = res.quotes
+          .filter((q: any) => q && q.date)
+          .map((q: any) => {
+            const d = q.date instanceof Date ? q.date : new Date(q.date);
+            if (isNaN(d.getTime())) return null;
+            return {
+              date: d.toISOString().slice(0, 10),
+              close: q.close ?? q.adjClose ?? 0
+            };
+          })
+          .filter((q: any): q is { date: string; close: number } => Boolean(q) && q.close > 0);
+        if (parsed.length > 0) {
+          if (historicalQuoteCache.size >= HIST_CACHE_MAX_ENTRIES) {
+            const oldestKey = historicalQuoteCache.keys().next().value;
+            if (oldestKey) historicalQuoteCache.delete(oldestKey);
+          }
+          historicalQuoteCache.set(cacheKey, { data: parsed, timestamp: Date.now() });
+        }
+        return parsed;
+      }
+    } catch (e: any) {
+      console.warn(`Chart fetch failed for ${cleanSymbol}:`, e.message);
+      if (cached) return cached.data;
     }
-  } catch (e: any) {
-    console.warn(`Chart fetch failed for ${symbol}:`, e.message);
-  }
-  return [];
+    return [];
+  })().finally(() => {
+    inFlightHistRequests.delete(cacheKey);
+  });
+
+  inFlightHistRequests.set(cacheKey, fetchPromise);
+  return fetchPromise;
 }
 
 async function getPortfolioHistory(userId: string, period1: Date, period2: Date) {
@@ -797,24 +836,30 @@ async function getPortfolioHistory(userId: string, period1: Date, period2: Date)
           period2,
           interval: '1d'
         });
-        return { 
-          ticker: h.ticker, 
-          shares: h.shares, 
-          avgCost: h.avgCost, 
+        const quoteMap = new Map<string, number>();
+        for (const q of (res.quotes || []) as any[]) {
+          if (!q || !q.date) continue;
+          const d = q.date instanceof Date ? q.date : new Date(q.date);
+          const close = Number(q.close ?? q.adjClose ?? 0);
+          if (!isNaN(d.getTime()) && close > 0) {
+            quoteMap.set(d.toISOString().slice(0, 10), close);
+          }
+        }
+        return {
+          ticker: h.ticker,
+          shares: h.shares,
+          avgCost: h.avgCost,
           marketId: h.marketId,
-          quotes: (res.quotes || []).map((q: any) => ({
-            date: q.date instanceof Date ? q.date.toISOString().slice(0, 10) : new Date(q.date).toISOString().slice(0, 10),
-            close: q.close ?? q.adjClose ?? 0
-          })).filter((q: any) => q.close > 0)
+          quoteMap
         };
-      } catch (err) {
-        return { ticker: h.ticker, shares: h.shares, avgCost: h.avgCost, marketId: h.marketId, quotes: [] };
+      } catch {
+        return { ticker: h.ticker, shares: h.shares, avgCost: h.avgCost, marketId: h.marketId, quoteMap: new Map<string, number>() };
       }
     })
   );
 
   const allDates = Array.from(new Set(
-    histories.flatMap(h => h.quotes.map(q => q.date))
+    histories.flatMap(h => Array.from(h.quoteMap.keys()))
   )).sort();
 
   const lastPrices: Record<string, number> = {};
@@ -826,9 +871,9 @@ async function getPortfolioHistory(userId: string, period1: Date, period2: Date)
   const series = allDates.map(date => {
     let portfolioVal = 0;
     histories.forEach(h => {
-      const quote = h.quotes.find(q => q.date === date);
-      if (quote && quote.close > 0) {
-        lastPrices[h.ticker] = quote.close;
+      const close = h.quoteMap.get(date);
+      if (close && close > 0) {
+        lastPrices[h.ticker] = close;
       }
       const rawVal = Math.abs(h.shares) * lastPrices[h.ticker];
       const valUSD = isDomesticHolding(h) ? rawVal / usdToInr : rawVal;
@@ -875,7 +920,8 @@ router.get('/portfolio/benchmark-comparison', protect, async (req: Authenticated
       holdingsHistories = await Promise.all(
         userHoldings.map(async (h) => {
           const quotes = await getHistoricalQuotes(h.ticker, timeframe);
-          return { ticker: h.ticker, shares: h.shares, avgCost: h.avgCost, quotes };
+          const quoteMap = new Map(quotes.map((q) => [q.date, q.close]));
+          return { ticker: h.ticker, shares: h.shares, avgCost: h.avgCost, marketId: h.marketId, quoteMap };
         })
       );
     }
@@ -895,9 +941,9 @@ router.get('/portfolio/benchmark-comparison', protect, async (req: Authenticated
       for (const date of sortedDates) {
         let portfolioVal = 0;
         holdingsHistories.forEach((h: any) => {
-          const quoteOnDate = h.quotes.find((q: any) => q.date === date);
-          if (quoteOnDate && quoteOnDate.close > 0) {
-            lastPrices[h.ticker] = quoteOnDate.close;
+          const close = h.quoteMap.get(date);
+          if (close && close > 0) {
+            lastPrices[h.ticker] = close;
           }
           const rawVal = Math.abs(h.shares) * lastPrices[h.ticker];
           const valUSD = isDomesticHolding(h) ? rawVal / usdToInr : rawVal;

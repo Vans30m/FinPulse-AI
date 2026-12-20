@@ -158,16 +158,22 @@ export async function fetchYahooChart(
 
   return withInFlightDedup(cacheKey, async () => {
     let payload: YahooChartPayload | null = null;
+    const isOneDay = range.toLowerCase() === '1d';
 
     // 1. Primary: yahoo-finance2 (maintains Yahoo cookie/crumb session)
     try {
+      // Look back 4 days for 1d so weekends/holidays still return the latest trading session
+      const period1 = isOneDay
+        ? new Date(Date.now() - 4 * 24 * 60 * 60 * 1000)
+        : getPeriod1ForRange(range);
+
       const libraryResult = await yahooFinance.chart(upper, {
-        period1: getPeriod1ForRange(range),
+        period1,
         interval: interval as any,
       });
 
       if (libraryResult?.quotes?.length) {
-        const quotes: ChartCandleQuote[] = libraryResult.quotes
+        let quotes: ChartCandleQuote[] = libraryResult.quotes
           .filter(
             (q: any) =>
               typeof q?.open === 'number' &&
@@ -184,6 +190,26 @@ export async function fetchYahooChart(
             adjClose: typeof q.adjClose === 'number' ? q.adjClose : q.close,
             volume: Number(q.volume) || 0,
           }));
+
+        if (isOneDay && quotes.length > 0) {
+          const gmtoffsetSec =
+            typeof libraryResult.meta?.gmtoffset === 'number' && Number.isFinite(libraryResult.meta.gmtoffset)
+              ? libraryResult.meta.gmtoffset
+              : 0;
+          const lastRawMs = Date.parse(quotes[quotes.length - 1].date);
+          const lastLocal = new Date(lastRawMs + gmtoffsetSec * 1000);
+          const targetY = lastLocal.getUTCFullYear();
+          const targetM = lastLocal.getUTCMonth();
+          const targetD = lastLocal.getUTCDate();
+          const latestDayQuotes = quotes.filter((q) => {
+            const d = new Date(Date.parse(q.date) + gmtoffsetSec * 1000);
+            return d.getUTCFullYear() === targetY && d.getUTCMonth() === targetM && d.getUTCDate() === targetD;
+          });
+          quotes =
+            latestDayQuotes.length >= 6
+              ? latestDayQuotes
+              : quotes.filter((q) => lastRawMs - Date.parse(q.date) <= 24 * 60 * 60 * 1000);
+        }
 
         if (quotes.length > 0) {
           payload = { meta: libraryResult.meta || {}, quotes };
