@@ -1733,6 +1733,8 @@ export default function CandlestickChart({
     };
   }, [activePanes, candles, loading, settings.gridVisible, settings.lineThickness]);
 
+  const isTouchUI = viewportWidth < 768;
+
   // Sync drawings state into Lightweight Charts primitive
   useEffect(() => {
     if (!drawingsEnabled || !drawingsPrimitiveRef.current) return;
@@ -1747,6 +1749,7 @@ export default function CandlestickChart({
       snapPoint: snapPreview,
       measurePair,
       isDark: isDarkTheme,
+      isTouchUI,
     });
   }, [
     drawingsEnabled,
@@ -1760,6 +1763,7 @@ export default function CandlestickChart({
     snapPreview,
     measurePair,
     isDarkTheme,
+    isTouchUI,
     loading,
   ]);
 
@@ -1768,6 +1772,7 @@ export default function CandlestickChart({
   const drawingsRef = useRef<ChartDrawing[]>(drawings);
   const draftDrawingRef = useRef<ChartDrawing | null>(draftDrawing);
   const hoveredDrawingIdRef = useRef<string | null>(hoveredDrawingId);
+  const selectedDrawingIdRef = useRef<string | null>(selectedDrawingId);
   const magnetEnabledRef = useRef<boolean>(magnetEnabled);
   const stayInDrawingModeRef = useRef<boolean>(stayInDrawingMode);
   const allLockedRef = useRef<boolean>(allLocked);
@@ -1777,6 +1782,7 @@ export default function CandlestickChart({
   useEffect(() => { drawingsRef.current = drawings; }, [drawings]);
   useEffect(() => { draftDrawingRef.current = draftDrawing; }, [draftDrawing]);
   useEffect(() => { hoveredDrawingIdRef.current = hoveredDrawingId; }, [hoveredDrawingId]);
+  useEffect(() => { selectedDrawingIdRef.current = selectedDrawingId; }, [selectedDrawingId]);
   useEffect(() => { magnetEnabledRef.current = magnetEnabled; }, [magnetEnabled]);
   useEffect(() => { stayInDrawingModeRef.current = stayInDrawingMode; }, [stayInDrawingMode]);
   useEffect(() => { allLockedRef.current = allLocked; }, [allLocked]);
@@ -1802,21 +1808,76 @@ export default function CandlestickChart({
           drawingId: string;
           startPoint: DrawingPoint;
           startLogical: number;
+          downScreen: { x: number; y: number };
+          isTouch: boolean;
+          movedPastThreshold: boolean;
           initialPoints: DrawingPoint[];
           initialLogicals: number[];
+        }
+      | {
+          kind: "touch-place-single";
+          tool: "hline" | "longPos" | "shortPos";
+        }
+      | {
+          kind: "touch-place-text";
+          point: DrawingPoint;
+          screenX: number;
+          screenY: number;
+        }
+      | {
+          kind: "touch-aim-p1";
+          downScreen: { x: number; y: number };
         }
       | {
           kind: "draft-two-or-three";
           downScreen: { x: number; y: number };
         }
       | {
+          kind: "touch-place-next";
+          downScreen: { x: number; y: number };
+        }
+      | {
           kind: "ruler-drag" | "ruler-click-wait";
           startPoint: DrawingPoint;
           downScreen: { x: number; y: number };
+          touchWaitCommit?: boolean;
         };
 
     let drag: DragState = { kind: "none" };
     let activePointerId: number | null = null;
+
+    const buildPositionPoints = (
+      posTool: "longPos" | "shortPos",
+      entryPoint: DrawingPoint
+    ): DrawingPoint[] => {
+      const candlesArr = candlesRef.current;
+      const step = getMedianBarStep(candlesArr);
+      const curLogical = timestampToLogical(entryPoint.time, candlesArr) ?? candlesArr.length - 1;
+      const visRange = chartRef.current?.timeScale().getVisibleLogicalRange();
+      const visibleBars = visRange ? Math.max(10, visRange.to - visRange.from) : 60;
+      const barWidth = Math.max(4, Math.min(20, Math.round(visibleBars * 0.16)));
+      const endTime = logicalToTimestamp(curLogical + barWidth, candlesArr) ?? entryPoint.time + step * barWidth;
+
+      const paneH = chartRef.current?.paneSize().height || 340;
+      const topP = candleSeriesRef.current?.coordinateToPrice(0);
+      const botP = candleSeriesRef.current?.coordinateToPrice(paneH);
+      const visibleSpan =
+        topP !== null && botP !== null && Number.isFinite(topP) && Number.isFinite(botP)
+          ? Math.abs(topP - botP)
+          : 0;
+      const tpStep = visibleSpan > 0 ? visibleSpan * 0.18 : entryPoint.price * 0.04;
+      const slStep = visibleSpan > 0 ? visibleSpan * 0.09 : entryPoint.price * 0.02;
+
+      const targetPrice = posTool === "longPos" ? entryPoint.price + tpStep : entryPoint.price - tpStep;
+      const stopPrice =
+        posTool === "longPos" ? Math.max(0.000001, entryPoint.price - slStep) : entryPoint.price + slStep;
+
+      return [
+        entryPoint,
+        { time: endTime, price: targetPrice },
+        { time: endTime, price: stopPrice },
+      ];
+    };
 
     const getStyleForTool = (tool: ChartDrawing["tool"]) => {
       const defaults = DEFAULT_TOOL_STYLE[tool] || {};
@@ -1918,8 +1979,13 @@ export default function CandlestickChart({
           );
           if (hit) {
             const target = curDrawings.find((d) => d.id === hit.drawingId);
+            const wasAlreadySelected = selectedDrawingIdRef.current === hit.drawingId;
             setSelectedDrawingId(hit.drawingId);
             setMeasurePair(null);
+            // On touch, first tap selects unselected bodies without hijacking chart pan; handles & selected shapes drag immediately
+            if (isTouch && hit.handleIndex === null && !wasAlreadySelected) {
+              return;
+            }
             if (target && !allLockedRef.current && !target.locked) {
               e.stopPropagation();
               e.preventDefault();
@@ -1943,6 +2009,9 @@ export default function CandlestickChart({
                   drawingId: hit.drawingId,
                   startPoint: point,
                   startLogical,
+                  downScreen: { x, y },
+                  isTouch,
+                  movedPastThreshold: false,
                   initialPoints: target.points.map((p) => ({ ...p })),
                   initialLogicals: target.points.map(
                     (p) => timestampToLogical(p.time, candlesRef.current) ?? startLogical
@@ -1965,6 +2034,12 @@ export default function CandlestickChart({
 
       if (curTool === "ruler") {
         if (drag.kind === "ruler-click-wait") {
+          if (isTouch) {
+            setMeasurePair([drag.startPoint, point]);
+            drag = { kind: "ruler-drag", startPoint: drag.startPoint, downScreen: { x, y }, touchWaitCommit: true };
+            beginPointerCapture(e.pointerId);
+            return;
+          }
           setMeasurePair([drag.startPoint, point]);
           drag = { kind: "none" };
           restoreChartControls();
@@ -1977,6 +2052,16 @@ export default function CandlestickChart({
       }
 
       if (curTool === "text") {
+        if (isTouch) {
+          drag = {
+            kind: "touch-place-text",
+            point,
+            screenX: Math.min(x, Math.max(20, pane.width - 210)),
+            screenY: Math.max(14, y - 42),
+          };
+          beginPointerCapture(e.pointerId);
+          return;
+        }
         setTextEditor({
           mode: "create",
           point,
@@ -1988,35 +2073,24 @@ export default function CandlestickChart({
       }
 
       if (curTool === "longPos" || curTool === "shortPos") {
-        const candlesArr = candlesRef.current;
-        const step = getMedianBarStep(candlesArr);
-        const curLogical = timestampToLogical(point.time, candlesArr) ?? candlesArr.length - 1;
-        const visRange = chart.timeScale().getVisibleLogicalRange();
-        const visibleBars = visRange ? Math.max(10, visRange.to - visRange.from) : 60;
-        const barWidth = Math.max(4, Math.min(20, Math.round(visibleBars * 0.16)));
-        const endTime = logicalToTimestamp(curLogical + barWidth, candlesArr) ?? point.time + step * barWidth;
-
-        const topP = series.coordinateToPrice(0);
-        const botP = series.coordinateToPrice(pane.height);
-        const visibleSpan =
-          topP !== null && botP !== null && Number.isFinite(topP) && Number.isFinite(botP)
-            ? Math.abs(topP - botP)
-            : 0;
-        const tpStep = visibleSpan > 0 ? visibleSpan * 0.18 : point.price * 0.04;
-        const slStep = visibleSpan > 0 ? visibleSpan * 0.09 : point.price * 0.02;
-
-        const targetPrice = curTool === "longPos" ? point.price + tpStep : point.price - tpStep;
-        const stopPrice =
-          curTool === "longPos" ? Math.max(0.000001, point.price - slStep) : point.price + slStep;
-
+        const pts = buildPositionPoints(curTool, point);
+        if (isTouch) {
+          const previewDraft: ChartDrawing = {
+            id: "draft",
+            tool: curTool,
+            points: pts,
+            style: getStyleForTool(curTool),
+          };
+          draftDrawingRef.current = previewDraft;
+          setDraftDrawing(previewDraft);
+          drag = { kind: "touch-place-single", tool: curTool };
+          beginPointerCapture(e.pointerId);
+          return;
+        }
         const created: ChartDrawing = {
           id: createDrawingId(),
           tool: curTool,
-          points: [
-            point,
-            { time: endTime, price: targetPrice },
-            { time: endTime, price: stopPrice },
-          ],
+          points: pts,
           style: getStyleForTool(curTool),
         };
         commitDrawings((prev) => [...prev, created]);
@@ -2026,6 +2100,19 @@ export default function CandlestickChart({
 
       const required = getToolRequiredPoints(curTool);
       if (required === 1) {
+        if (isTouch && curTool === "hline") {
+          const previewDraft: ChartDrawing = {
+            id: "draft",
+            tool: "hline",
+            points: [point],
+            style: getStyleForTool("hline"),
+          };
+          draftDrawingRef.current = previewDraft;
+          setDraftDrawing(previewDraft);
+          drag = { kind: "touch-place-single", tool: "hline" };
+          beginPointerCapture(e.pointerId);
+          return;
+        }
         const created: ChartDrawing = {
           id: createDrawingId(),
           tool: curTool as ChartDrawing["tool"],
@@ -2048,7 +2135,22 @@ export default function CandlestickChart({
         };
         draftDrawingRef.current = nextDraft;
         setDraftDrawing(nextDraft);
-        drag = { kind: "draft-two-or-three", downScreen: { x, y } };
+        drag = isTouch
+          ? { kind: "touch-aim-p1", downScreen: { x, y } }
+          : { kind: "draft-two-or-three", downScreen: { x, y } };
+        beginPointerCapture(e.pointerId);
+      } else if (isTouch) {
+        // On touch, allow sliding/aiming Point 2 or Point 3 until finger lifts (onPointerUp)
+        const pts = [...curDraft.points];
+        if (curDraft.tool === "channel" && pts.length === 3) {
+          pts[2] = normalizeChannelControlPoint(pts[0], pts[1], point, candlesRef.current);
+        } else {
+          pts[pts.length - 1] = point;
+        }
+        const updatedDraft = { ...curDraft, points: pts };
+        draftDrawingRef.current = updatedDraft;
+        setDraftDrawing(updatedDraft);
+        drag = { kind: "touch-place-next", downScreen: { x, y } };
         beginPointerCapture(e.pointerId);
       } else if (required === 3 && curDraft.points.length < 3) {
         const thirdInit =
@@ -2179,6 +2281,13 @@ export default function CandlestickChart({
       }
 
       if (drag.kind === "move-body" && resolved) {
+        if (!drag.movedPastThreshold) {
+          const threshold = drag.isTouch ? 6 : 2;
+          if (Math.hypot(resolved.x - drag.downScreen.x, resolved.y - drag.downScreen.y) < threshold) {
+            return;
+          }
+          drag.movedPastThreshold = true;
+        }
         const curLogical = timestampToLogical(resolved.point.time, candlesRef.current) ?? drag.startLogical;
         const dLogical = curLogical - drag.startLogical;
         const dPrice = resolved.point.price - drag.startPoint.price;
@@ -2193,6 +2302,45 @@ export default function CandlestickChart({
             return { ...d, points: nextPts };
           })
         );
+        return;
+      }
+
+      if (drag.kind === "touch-place-single" && resolved && draftDrawingRef.current) {
+        const pts =
+          drag.tool === "hline"
+            ? [resolved.point]
+            : buildPositionPoints(drag.tool, resolved.point);
+        const nextDraft = { ...draftDrawingRef.current, points: pts };
+        draftDrawingRef.current = nextDraft;
+        setDraftDrawing(nextDraft);
+        setSnapPreview(resolved.snapped ? resolved.point : null);
+        return;
+      }
+
+      if (drag.kind === "touch-place-text" && resolved) {
+        drag.point = resolved.point;
+        drag.screenX = Math.min(resolved.x, Math.max(20, resolved.pane.width - 210));
+        drag.screenY = Math.max(14, resolved.y - 42);
+        setSnapPreview(resolved.snapped ? resolved.point : null);
+        return;
+      }
+
+      if (drag.kind === "touch-aim-p1" && resolved && draftDrawingRef.current) {
+        const dist = Math.hypot(resolved.x - drag.downScreen.x, resolved.y - drag.downScreen.y);
+        if (dist >= 24) {
+          // User dragged continuously: lock Point 1 and switch to dragging Point 2
+          const prev = draftDrawingRef.current;
+          const nextDraft = { ...prev, points: [prev.points[0], resolved.point] };
+          draftDrawingRef.current = nextDraft;
+          setDraftDrawing(nextDraft);
+          drag = { kind: "draft-two-or-three", downScreen: drag.downScreen };
+        } else {
+          // Fine-tune Point 1 smoothly under fingertip
+          const nextDraft = { ...draftDrawingRef.current, points: [resolved.point, resolved.point] };
+          draftDrawingRef.current = nextDraft;
+          setDraftDrawing(nextDraft);
+        }
+        setSnapPreview(resolved.snapped ? resolved.point : null);
         return;
       }
 
@@ -2283,14 +2431,87 @@ export default function CandlestickChart({
         return;
       }
 
+      if (drag.kind === "touch-place-single" && draftDrawingRef.current) {
+        const curDraft = draftDrawingRef.current;
+        const created: ChartDrawing = {
+          id: createDrawingId(),
+          tool: curDraft.tool,
+          points: curDraft.points,
+          style: curDraft.style,
+        };
+        draftDrawingRef.current = null;
+        setDraftDrawing(null);
+        drag = { kind: "none" };
+        restoreChartControls();
+        commitDrawings((prev) => [...prev, created]);
+        finishOrStay(created.id);
+        return;
+      }
+
+      if (drag.kind === "touch-place-text") {
+        const { point: finalPt, screenX, screenY } = drag;
+        drag = { kind: "none" };
+        restoreChartControls();
+        setSnapPreview(null);
+        setTextEditor({
+          mode: "create",
+          point: finalPt,
+          screenX,
+          screenY,
+          value: "",
+        });
+        return;
+      }
+
+      if (drag.kind === "touch-aim-p1") {
+        // Point 1 placed cleanly on tap release; keep draft active awaiting Tap 2
+        drag = { kind: "none" };
+        restoreChartControls();
+        setSnapPreview(null);
+        return;
+      }
+
+      if (drag.kind === "touch-place-next" && draftDrawingRef.current) {
+        drag = { kind: "none" };
+        restoreChartControls();
+        setSnapPreview(null);
+        const curDraft = draftDrawingRef.current;
+        const required = getToolRequiredPoints(curDraft.tool);
+        if (required === 3 && curDraft.points.length < 3) {
+          const thirdInit =
+            curDraft.tool === "channel"
+              ? normalizeChannelControlPoint(curDraft.points[0], curDraft.points[1], curDraft.points[1], candlesRef.current, 0)
+              : curDraft.points[1];
+          const nextDraft: ChartDrawing = {
+            ...curDraft,
+            points: [curDraft.points[0], curDraft.points[1], thirdInit],
+          };
+          draftDrawingRef.current = nextDraft;
+          setDraftDrawing(nextDraft);
+        } else {
+          const created: ChartDrawing = {
+            id: createDrawingId(),
+            tool: curDraft.tool,
+            points: curDraft.points,
+            style: curDraft.style,
+          };
+          draftDrawingRef.current = null;
+          setDraftDrawing(null);
+          commitDrawings((prev) => [...prev, created]);
+          finishOrStay(created.id);
+        }
+        return;
+      }
+
       if (drag.kind === "ruler-drag") {
+        const wasTouchCommit = Boolean(drag.touchWaitCommit);
         const moved =
           Math.hypot(
             e.clientX - container.getBoundingClientRect().left - drag.downScreen.x,
             e.clientY - container.getBoundingClientRect().top - drag.downScreen.y
           ) > 6;
         restoreChartControls();
-        if (moved) {
+        if (wasTouchCommit || moved) {
           drag = { kind: "none" };
         } else {
           drag = { kind: "ruler-click-wait", startPoint: drag.startPoint, downScreen: drag.downScreen };
@@ -2353,6 +2574,43 @@ export default function CandlestickChart({
       if (hoveredDrawingIdRef.current !== null) setHoveredDrawingId(null);
     };
 
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      if (activeToolRef.current !== "cursor") {
+        e.preventDefault();
+        return;
+      }
+      if (allHiddenRef.current) return;
+      const chart = chartRef.current;
+      const series = candleSeriesRef.current;
+      if (!chart || !series || !candlesRef.current.length) return;
+      const touch = e.touches[0];
+      const rect = container.getBoundingClientRect();
+      const x = touch.clientX - rect.left;
+      const y = touch.clientY - rect.top;
+      const pane = chart.paneSize();
+      if (x < 0 || y < 0 || x > pane.width || y > pane.height) return;
+      const hit = hitTestDrawings(
+        x,
+        y,
+        drawingsRef.current,
+        candlesRef.current,
+        chart.timeScale(),
+        series,
+        pane.width,
+        pane.height,
+        true
+      );
+      if (hit) {
+        const target = drawingsRef.current.find((d) => d.id === hit.drawingId);
+        const canDragTouch = hit.handleIndex !== null || hit.drawingId === selectedDrawingIdRef.current;
+        if (canDragTouch && target && !allLockedRef.current && !target.locked) {
+          e.preventDefault();
+        }
+      }
+    };
+
+    container.addEventListener("touchstart", onTouchStart, { passive: false, capture: true });
     container.addEventListener("pointerdown", onPointerDown, { capture: true });
     container.addEventListener("dblclick", onDoubleClick, { capture: true });
     window.addEventListener("pointermove", onPointerMove);
@@ -2361,6 +2619,7 @@ export default function CandlestickChart({
     container.addEventListener("pointerleave", onPointerLeave);
 
     return () => {
+      container.removeEventListener("touchstart", onTouchStart, { capture: true });
       container.removeEventListener("pointerdown", onPointerDown, { capture: true });
       container.removeEventListener("dblclick", onDoubleClick, { capture: true });
       window.removeEventListener("pointermove", onPointerMove);
@@ -2737,6 +2996,7 @@ export default function CandlestickChart({
                 });
               }}
               onDelete={handleDeleteSelectedDrawing}
+              onClose={() => setSelectedDrawingId(null)}
             />
           )}
 
@@ -2745,8 +3005,8 @@ export default function CandlestickChart({
               onSubmit={handleSaveTextAnnotation}
               onMouseDown={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute z-20 max-w-[calc(100%-16px)] flex items-center gap-1.5 p-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] shadow-2xl"
-              style={{ left: `${textEditor.screenX}px`, top: `${textEditor.screenY}px` }}
+              className="absolute z-30 left-2 right-2 top-2 md:left-auto md:right-auto max-w-[calc(100%-16px)] flex items-center gap-1.5 p-1.5 rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] shadow-2xl"
+              style={isTouchUI ? undefined : { left: `${textEditor.screenX}px`, top: `${textEditor.screenY}px` }}
             >
               <input
                 autoFocus
@@ -2760,23 +3020,77 @@ export default function CandlestickChart({
                   }
                 }}
                 placeholder="Type note..."
-                className="w-36 sm:w-44 px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-slate-50 dark:bg-[#0A0A0A] text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                className="flex-1 min-w-0 md:w-44 px-2.5 py-1.5 md:px-2 md:py-1 text-xs rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-slate-50 dark:bg-[#0A0A0A] text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
               />
               <button
                 type="submit"
-                className="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold cursor-pointer"
+                className="px-2.5 py-1.5 md:px-2 md:py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold cursor-pointer shrink-0"
               >
                 Save
               </button>
               <button
                 type="button"
                 onClick={() => setTextEditor(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                aria-label="Cancel text note"
+                className="p-1.5 md:p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </form>
           )}
+
+          {drawingsEnabled &&
+            isTouchUI &&
+            !loading &&
+            !selectedDrawing &&
+            !textEditor &&
+            (activeTool !== "cursor" || Boolean(draftDrawing) || Boolean(measurePair)) && (
+              <div
+                onPointerDown={(e) => e.stopPropagation()}
+                className="absolute bottom-8 left-2 z-20 max-w-[calc(100%-64px)] flex items-center gap-2 px-2.5 py-1 rounded-lg border border-slate-200/90 dark:border-[#2a2a2a] bg-white/90 dark:bg-[#141414]/90 backdrop-blur-md shadow-md text-[11px]"
+              >
+                <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                  {(() => {
+                    if (activeTool === "hline") return "H-Line · Touch & slide, release to set";
+                    if (activeTool === "longPos") return "Long · Touch & slide entry, release";
+                    if (activeTool === "shortPos") return "Short · Touch & slide entry, release";
+                    if (activeTool === "text") return "Text · Tap location to add note";
+                    if (activeTool === "ruler") {
+                      return measurePair ? "Ruler measurement" : "Ruler · Tap or drag 2 points";
+                    }
+                    if (activeTool === "channel") {
+                      if (!draftDrawing) return "Channel · Tap/drag start (1/3)";
+                      if (draftDrawing.points.length < 3) return "Channel · Tap/slide end (2/3)";
+                      return "Channel · Tap/slide width (3/3)";
+                    }
+                    const labels: Record<string, string> = {
+                      trendline: "Trend Line",
+                      ray: "Ray",
+                      fib: "Fib",
+                      rect: "Zone",
+                      priceRange: "Range",
+                    };
+                    const name = labels[activeTool] || "Draw";
+                    return draftDrawing ? `${name} · Tap/slide 2nd point` : `${name} · Tap 2 points or drag`;
+                  })()}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftDrawing(null);
+                    setMeasurePair(null);
+                    setSnapPreview(null);
+                    if (activeTool !== "ruler" || !measurePair) {
+                      setActiveTool("cursor");
+                    }
+                  }}
+                  aria-label="Cancel or exit drawing tool"
+                  className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-semibold text-[10px] hover:bg-slate-200 dark:hover:bg-white/15 shrink-0 cursor-pointer"
+                >
+                  {draftDrawing ? "Cancel" : measurePair ? "Clear" : "Done"}
+                </button>
+              </div>
+            )}
 
           <div
             ref={chartContainerRef}

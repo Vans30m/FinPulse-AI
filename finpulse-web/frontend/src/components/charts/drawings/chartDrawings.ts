@@ -467,8 +467,8 @@ export function hitTestDrawings(
   paneHeight: number,
   isTouch = false
 ): HitTestResult | null {
-  const HANDLE_RADIUS = isTouch ? 16 : 9;
-  const LINE_TOL = isTouch ? 14 : 8;
+  const HANDLE_RADIUS = isTouch ? 22 : 9;
+  const LINE_TOL = isTouch ? 18 : 8;
 
   // Iterate topmost (last) first
   for (let idx = drawings.length - 1; idx >= 0; idx--) {

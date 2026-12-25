@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Check, ChevronUp, Redo2, Undo2 } from "lucide-react";
+import { Check, ChevronUp, Redo2, Undo2, X } from "lucide-react";
 import type { DrawingToolId } from "./chartDrawings";
 
 interface ToolOption {
@@ -261,7 +261,7 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const close = (e: MouseEvent) => {
+    const close = (e: Event) => {
       if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
         setOpenMenuId(null);
       }
@@ -271,10 +271,10 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
         setOpenMenuId(null);
       }
     };
-    document.addEventListener("mousedown", close);
+    document.addEventListener("pointerdown", close);
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", close);
+      document.removeEventListener("pointerdown", close);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
@@ -290,11 +290,16 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
   };
 
   const handleMobileGroupClick = (group: ToolGroup, isActive: boolean, hasSubmenu: boolean) => {
-    if (hasSubmenu && isActive) {
-      setOpenMenuId((prev) => (prev === group.id ? null : group.id));
+    const tool = getGroupDisplayTool(group);
+    if (hasSubmenu) {
+      if (isActive) {
+        setOpenMenuId((prev) => (prev === group.id ? null : group.id));
+      } else {
+        onSelectTool(tool);
+        setOpenMenuId(group.id);
+      }
       return;
     }
-    const tool = getGroupDisplayTool(group);
     onSelectTool(tool === "ruler" && activeTool === "ruler" ? "cursor" : tool);
     setOpenMenuId(null);
   };
@@ -308,7 +313,9 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
   const desktopBtnClass =
     "relative group w-[32px] h-[29px] lg:w-[36px] lg:h-[31px] rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer shrink-0";
   const mobileBtnClass =
-    "relative w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer shrink-0";
+    "relative w-9 h-9 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer shrink-0 active:scale-95";
+  const mobileUtilBtnClass =
+    "relative h-8 px-2.5 rounded-lg flex items-center justify-center gap-1 transition-all duration-150 cursor-pointer shrink-0 active:scale-95";
 
   const activeMobileGroup = openMenuId ? ALL_TOOL_GROUPS.find((g) => g.id === openMenuId) : null;
 
@@ -396,11 +403,12 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
         mobileOpen ? "flex flex-col md:flex-row" : "hidden md:flex md:flex-row"
       }`}
     >
-      {/* MOBILE / COMPACT TOP HORIZONTAL BAR (< md) */}
+      {/* MOBILE / COMPACT TOP TWO-ROW BAR (< md): zero offscreen scrolling */}
       {mobileOpen && (
-        <div className="flex md:hidden flex-col border-b border-slate-200/80 dark:border-white/[0.07] bg-slate-50/95 dark:bg-[#111111] rounded-t-xl">
-          <div className="flex items-center gap-1 px-1.5 py-1.5">
-            <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto scrollbar-none">
+        <div className="relative flex md:hidden flex-col border-b border-slate-200/80 dark:border-white/[0.07] bg-slate-50/95 dark:bg-[#111111] rounded-t-xl">
+          {/* Row 1: Primary Drawing Tools */}
+          <div className="flex items-center justify-between gap-1 px-2 pt-1.5 pb-1">
+            <div className="flex items-center justify-between flex-1 min-w-0 max-w-md">
               {ALL_TOOL_GROUPS.map((group) => {
                 const displayTool = getGroupDisplayTool(group);
                 const isActive =
@@ -413,29 +421,49 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
                     type="button"
                     onClick={() => handleMobileGroupClick(group, isActive, hasSubmenu)}
                     title={group.items?.find((i) => i.id === displayTool)?.label || group.label}
+                    aria-label={group.items?.find((i) => i.id === displayTool)?.label || group.label}
                     className={`${mobileBtnClass} ${
                       isActive
-                        ? "bg-blue-600/15 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 ring-1 ring-inset ring-blue-500/25"
+                        ? "bg-blue-600/15 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 ring-1 ring-inset ring-blue-500/30"
                         : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.07] hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
                     <ToolSvgIcon tool={displayTool} />
                     {hasSubmenu && (
-                      <span className="absolute right-[2px] bottom-[2px] text-slate-400 dark:text-slate-500">
+                      <span className="absolute right-[3px] bottom-[3px] text-slate-400 dark:text-slate-500">
                         <SubmenuCornerWedge />
                       </span>
                     )}
                   </button>
                 );
               })}
+            </div>
 
-              <div className="w-px h-5 bg-slate-200 dark:bg-white/[0.08] mx-0.5 shrink-0" />
+            {onCloseMobileBar && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenMenuId(null);
+                  onCloseMobileBar();
+                }}
+                title="Collapse Drawing Bar"
+                aria-label="Collapse Drawing Bar"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.07] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] ml-1 pl-1.5 cursor-pointer"
+              >
+                <ChevronUp className="w-4 h-4" />
+              </button>
+            )}
+          </div>
 
+          {/* Row 2: Modes & History (Always Visible) */}
+          <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-1 border-t border-slate-200/60 dark:border-white/[0.05]">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={onToggleMagnet}
                 title={magnetEnabled ? "Magnet Mode ON (OHLC Snap)" : "Magnet Mode OFF"}
-                className={`${mobileBtnClass} ${
+                aria-label={magnetEnabled ? "Magnet Mode ON" : "Magnet Mode OFF"}
+                className={`${mobileUtilBtnClass} ${
                   magnetEnabled
                     ? "bg-sky-500/15 text-sky-600 dark:bg-sky-400/20 dark:text-sky-400 ring-1 ring-inset ring-sky-500/25"
                     : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.07]"
@@ -448,7 +476,8 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
                 type="button"
                 onClick={onToggleStayInMode}
                 title={stayInDrawingMode ? "Stay in Drawing Mode: ON" : "Stay in Drawing Mode: OFF"}
-                className={`${mobileBtnClass} ${
+                aria-label={stayInDrawingMode ? "Stay in Drawing Mode ON" : "Stay in Drawing Mode OFF"}
+                className={`${mobileUtilBtnClass} ${
                   stayInDrawingMode
                     ? "bg-blue-600/15 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 ring-1 ring-inset ring-blue-500/25"
                     : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.07]"
@@ -461,7 +490,8 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
                 type="button"
                 onClick={onToggleLockAll}
                 title={allLocked ? "Unlock All Drawings" : "Lock All Drawings"}
-                className={`${mobileBtnClass} ${
+                aria-label={allLocked ? "Unlock All Drawings" : "Lock All Drawings"}
+                className={`${mobileUtilBtnClass} ${
                   allLocked
                     ? "bg-amber-500/15 text-amber-600 dark:bg-amber-400/20 dark:text-amber-400 ring-1 ring-inset ring-amber-500/25"
                     : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.07]"
@@ -474,7 +504,8 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
                 type="button"
                 onClick={onToggleHideAll}
                 title={allHidden ? "Show All Drawings" : "Hide All Drawings"}
-                className={`${mobileBtnClass} ${
+                aria-label={allHidden ? "Show All Drawings" : "Hide All Drawings"}
+                className={`${mobileUtilBtnClass} ${
                   allHidden
                     ? "bg-rose-500/15 text-rose-600 dark:bg-rose-400/20 dark:text-rose-400 ring-1 ring-inset ring-rose-500/25"
                     : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.07]"
@@ -482,15 +513,18 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
               >
                 <EyeIcon hidden={allHidden} />
               </button>
+            </div>
 
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 disabled={!canUndo}
                 onClick={onUndo}
                 title="Undo Last Drawing (Ctrl+Z)"
-                className={`${mobileBtnClass} ${
+                aria-label="Undo Drawing"
+                className={`${mobileUtilBtnClass} ${
                   canUndo
-                    ? "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/[0.07]"
+                    ? "text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.07] hover:bg-slate-200/70"
                     : "text-slate-300 dark:text-neutral-700 cursor-not-allowed"
                 }`}
               >
@@ -502,37 +536,34 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
                 disabled={!canRedo}
                 onClick={onRedo}
                 title="Redo Drawing (Ctrl+Y)"
-                className={`${mobileBtnClass} ${
+                aria-label="Redo Drawing"
+                className={`${mobileUtilBtnClass} ${
                   canRedo
-                    ? "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/[0.07]"
+                    ? "text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.07] hover:bg-slate-200/70"
                     : "text-slate-300 dark:text-neutral-700 cursor-not-allowed"
                 }`}
               >
                 <Redo2 className="w-[15px] h-[15px]" />
               </button>
             </div>
-
-            {onCloseMobileBar && (
-              <button
-                type="button"
-                onClick={() => {
-                  setOpenMenuId(null);
-                  onCloseMobileBar();
-                }}
-                title="Collapse Drawing Bar"
-                aria-label="Collapse Drawing Bar"
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.07] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] ml-0.5 pl-1 cursor-pointer"
-              >
-                <ChevronUp className="w-4 h-4" />
-              </button>
-            )}
           </div>
 
+          {/* Floating Mobile Subtool Picker (no layout jump on chart canvas) */}
           {activeMobileGroup?.items && (
-            <div className="flex flex-wrap items-center gap-1 px-2 py-1.5 border-t border-slate-200/70 dark:border-white/[0.06] bg-white/95 dark:bg-[#141414]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">
-                {activeMobileGroup.label}:
-              </span>
+            <div className="absolute top-full left-0 right-0 z-40 mt-1 mx-1.5 rounded-xl border border-slate-200 dark:border-[#2a2a2a] bg-white/95 dark:bg-[#141414]/95 backdrop-blur-md shadow-2xl p-2 flex flex-wrap items-center gap-1.5">
+              <div className="w-full flex items-center justify-between px-1 pb-1 border-b border-slate-100 dark:border-[#242424]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  {activeMobileGroup.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setOpenMenuId(null)}
+                  aria-label="Close tool variants"
+                  className="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
               {activeMobileGroup.items.map((item) => {
                 const selected = activeTool === item.id;
                 return (
@@ -540,9 +571,9 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => handleSubToolSelect(activeMobileGroup.id, item.id)}
-                    className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                       selected
-                        ? "bg-blue-600/15 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 font-semibold"
+                        ? "bg-blue-600/15 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 font-semibold ring-1 ring-inset ring-blue-500/25"
                         : "text-slate-700 dark:text-slate-300 bg-slate-100/80 dark:bg-white/[0.04] hover:bg-slate-200/70 dark:hover:bg-white/[0.08]"
                     }`}
                   >

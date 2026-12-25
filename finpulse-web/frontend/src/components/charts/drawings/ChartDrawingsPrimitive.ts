@@ -36,6 +36,7 @@ export interface DrawingsRenderState {
   snapPoint: DrawingPoint | null;
   measurePair: [DrawingPoint, DrawingPoint] | null;
   isDark: boolean;
+  isTouchUI?: boolean;
 }
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -199,6 +200,7 @@ class DrawingsPaneRenderer implements ISeriesPrimitivePaneRenderer {
         snapPoint,
         measurePair,
         isDark,
+        isTouchUI = false,
       } = this._state;
 
       const toScreen = (pt: DrawingPoint) => pointToScreen(pt, candles, timeScale, series);
@@ -608,9 +610,10 @@ class DrawingsPaneRenderer implements ISeriesPrimitivePaneRenderer {
         }
 
         // Anchor control handles when hovered, selected, or drafting channel
-        if (isSelected || isHovered || (isDraft && d.tool === "channel")) {
+        if (isSelected || isHovered || (isDraft && (d.tool === "channel" || isTouchUI))) {
           ctx.save();
           ctx.setLineDash([]);
+          const baseRadius = isTouchUI ? (isSelected ? 6.5 : 5.5) : (isSelected ? 5 : 4);
           for (const hp of pts) {
             ctx.fillStyle = isDark ? "#0a0a0a" : "#ffffff";
             ctx.strokeStyle = isLocked
@@ -620,7 +623,7 @@ class DrawingsPaneRenderer implements ISeriesPrimitivePaneRenderer {
               : color;
             ctx.lineWidth = isSelected ? 2.5 : 2;
             ctx.beginPath();
-            ctx.arc(hp.x, hp.y, isSelected ? 5 : 4, 0, Math.PI * 2);
+            ctx.arc(hp.x, hp.y, baseRadius, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
           }
